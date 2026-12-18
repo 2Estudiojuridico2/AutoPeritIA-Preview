@@ -939,6 +939,10 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     return;
   }
 
+  // Al cambiar de expediente, liberar las referencias temporales a originales
+  // que quedaron en caché durante la captura y el autoguardado anterior.
+  window.AutoPeritIAAdjuntosLocales.limpiarCacheMemoria();
+
   const tx = db.transaction(["informes"], "readonly");
   const req = tx.objectStore("informes").get(id);
 
