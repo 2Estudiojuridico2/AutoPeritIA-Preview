@@ -1605,6 +1605,7 @@ function importarBackupJSON(event) {
       return;
     }
 
+    let paquetesImportacion = new Map();
     let registrosVerificados = 0;
     let registrosHeredados = 0;
     let registrosOmitidosPorEliminacion = 0;
@@ -1658,7 +1659,6 @@ function importarBackupJSON(event) {
     let conflictos = 0;
     let eliminadosPorSincronizacion = 0;
     let errorTransaccion = null;
-    let paquetesImportacion = new Map();
     try {
       // Todas las importaciones consultan las marcas de eliminación dentro de
       // la misma transacción que incorpora registros. Esto cierra la ventana
