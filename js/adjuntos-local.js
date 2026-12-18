@@ -334,7 +334,7 @@
     return hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], opciones);
   }
 
-  async function hidratarRegistrosDesdeAdjuntos(db, registros) {
+  async function hidratarRegistrosDesdeAdjuntos(db, registros, opciones = {}) {
     if (!Array.isArray(registros)) throw new Error('La lista de pericias para hidratar no es válida.');
     const adjuntos = await leerAdjuntosPorPericia(db, registros);
     const salida = [];
@@ -344,12 +344,38 @@
       const bloque = registros.slice(inicio, inicio + 3);
       const hidratados = await Promise.all(bloque.map(registro =>
         Number(registro?.versionAlmacenamientoAdjuntos) === 1
-          ? hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], { incluirOriginales: true })
+          ? hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], opciones)
           : clonarRegistro(registro)
       ));
       salida.push(...hidratados);
     }
     return salida;
+  }
+
+  async function hidratarOriginalesDeRegistroDesdeAdjuntos(db, registro) {
+    if (!registro || Number(registro.versionAlmacenamientoAdjuntos) !== 1 ||
+        !Array.isArray(registro.fotos)) return clonarRegistro(registro);
+    const adjuntos = await leerAdjuntosPorPericia(db, [registro]);
+    const mapa = new Map((adjuntos.get(String(registro.id)) || []).map(adjunto => [adjunto.clave, adjunto]));
+    const resultado = clonarRegistro(registro);
+    for (const foto of resultado.fotos) {
+      if (typeof foto.dataUrlOriginal === 'string' && foto.dataUrlOriginal) continue;
+      const clave = foto.referenciasAdjuntos?.['foto-original'];
+      if (!clave) continue;
+      const adjunto = mapa.get(clave);
+      if (!adjunto || !(adjunto.blob instanceof Blob) ||
+          adjunto.blob.size !== Number(adjunto.tamano) ||
+          !MIME_PERMITIDOS.test(String(adjunto.mimeType || '')) ||
+          adjunto.blob.type !== adjunto.mimeType) {
+        throw new Error('Falta el original de una fotografía o su metadata no coincide.');
+      }
+      const huella = await calcularHuellaBlob(adjunto.blob);
+      if (huella.toLowerCase() !== String(adjunto.sha256 || '').toLowerCase()) {
+        throw new Error('La verificación SHA-256 de un original fotográfico falló.');
+      }
+      foto.dataUrlOriginal = await leerBlobComo(adjunto.blob, 'dataurl');
+    }
+    return resultado;
   }
 
   function limpiarCacheMemoria() {
@@ -373,6 +399,7 @@
     reubicarRegistroPreparado,
     hidratarRegistroDesdeAdjuntos,
     hidratarRegistrosDesdeAdjuntos,
+    hidratarOriginalesDeRegistroDesdeAdjuntos,
     limpiarCacheMemoria,
     eliminarAdjuntosEnTransaccion
   });
