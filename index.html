@@ -143,6 +143,10 @@
         <input type="checkbox" id="aiIncluirImagenes" style="margin-top:3px;flex:0 0 auto;">
         <span><strong>Autorizar análisis visual de fotografías</strong><br><small>Desactivado por defecto. Si lo marcás, se enviarán una sola vez al proveedor externo hasta 6 fotografías optimizadas del Anexo I, junto con sus epígrafes. La autorización se desactiva automáticamente después de iniciar la redacción. No se envían los originales. Revisá que estés autorizado a transmitirlas.</small></span>
       </label>
+      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="checkbox" id="aiIncluirCroquis" style="margin-top:3px;flex:0 0 auto;">
+        <span><strong>Autorizar análisis visual del croquis fijado</strong><br><small>Desactivado por defecto. Si lo marcás, se transmitirá una copia del croquis del Anexo II junto con el texto de la solicitud. No se transmite si no existe un croquis fijado.</small></span>
+      </label>
       <div class="api-bar ai-actions">
         <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
@@ -670,7 +674,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./js/ai-providers.js?v=20261217-multimodal-optin-v2"></script>
-  <script src="./js/core.js?v=20261218-sesion-ia-config-v3"></script>
+  <script src="./js/core.js?v=20261218-contexto-croquis-visual-v4"></script>
 <script src="./js/croquis.js?v=20261202-senalizacion-pericial-2"></script>
 <script src="./js/export.js?v=20261205-fotografias-originales"></script>
 <script src="./js/adjuntos-local.js?v=20261217-blob-storage-foundation-v3"></script>

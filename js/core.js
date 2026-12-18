@@ -704,16 +704,17 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     sectorToma: foto.sectorToma || '',
     vehiculoAsociado: foto.vehiculoId || 'No asociado'
   }));
-  const contextoCroquis = (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis))
-    ? elementosCroquis.map((elemento, indice) => ({
-        numero: indice + 1,
-        tipo: elemento.tipo || '',
-        etiqueta: elemento.texto || elemento.etiqueta || '',
-        x: elemento.x ?? null,
-        y: elemento.y ?? null,
-        rotacion: elemento.rotacion ?? null
-      }))
-    : [];
+  const elementosCroquisIA = Array.isArray(window.elementosCroquisAnexoII)
+    ? window.elementosCroquisAnexoII
+    : (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis) ? elementosCroquis : []);
+  const contextoCroquis = elementosCroquisIA.map((elemento, indice) => ({
+    numero: indice + 1,
+    tipo: elemento.tipo || '',
+    etiqueta: elemento.texto || elemento.etiqueta || '',
+    x: elemento.x ?? null,
+    y: elemento.y ?? null,
+    rotacion: elemento.rotacion ?? null
+  }));
   const contextoGPS = window.AutoPeritIAGPS || null;
   const controlConsentimientoImagenes = document.getElementById('aiIncluirImagenes');
   const incluirImagenes = controlConsentimientoImagenes?.checked === true;
@@ -732,7 +733,22 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         };
       }).filter(Boolean)
     : [];
-  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS:\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n\nANÁLISIS VISUAL: ${imagenesParaIA.length ? 'Se adjuntan ' + imagenesParaIA.length + ' fotografía(s) optimizada(s) seleccionada(s) expresamente por el usuario. Describí solo rasgos visuales observables, indicando límites de resolución, perspectiva u oclusión; no infieras causalidad ni identidad.' : 'No se transmitieron imágenes. Solo se proporcionan epígrafes y metadatos; no afirmes haber examinado fotografías.'}\n`;
+  const controlCroquisIA = document.getElementById('aiIncluirCroquis');
+  const incluirCroquisIA = controlCroquisIA?.checked === true;
+  if (controlCroquisIA && incluirCroquisIA) controlCroquisIA.checked = false;
+  if (incluirCroquisIA) {
+    const dataUrlCroquis = String(window.croquisFijadoDataUrl || croquisFijadoDataUrl || '');
+    const coincidenciaCroquis = dataUrlCroquis.match(/^data:(image[/](?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+    if (coincidenciaCroquis && dataUrlCroquis.length <= 8 * 1024 * 1024) {
+      imagenesParaIA.push({
+        mimeType: coincidenciaCroquis[1].toLowerCase(),
+        data: coincidenciaCroquis[2],
+        dataUrl: dataUrlCroquis,
+        label: 'Croquis vial fijado · Anexo II'
+      });
+    }
+  }
+  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS:\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n\nANÁLISIS VISUAL: ${imagenesParaIA.length ? 'Se adjuntan ' + imagenesParaIA.length + ' imagen(es) seleccionada(s) expresamente por el usuario (fotografías y/o croquis). Diferenciá fotografías del croquis por sus rótulos; describí solo rasgos observables, indicando límites de resolución, perspectiva u oclusión; no infieras causalidad ni identidad.' : 'No se transmitieron imágenes. Solo se proporcionan epígrafes y metadatos; no afirmes haber examinado fotografías ni croquis.'}\n`;
 
   const modelo = aiConfig.model;
   const btn = document.getElementById('btnGenerar');
