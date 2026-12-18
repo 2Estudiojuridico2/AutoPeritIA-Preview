@@ -1323,6 +1323,8 @@ async function exportarPericiaIndividual(id) {
       // Completa el respaldo local de los anexos sin alterar los datos originales de IndexedDB.
       const erroresAnexos = [];
       let fotosGuardadas = 0;
+      let fotosOriginalesGuardadas = 0;
+      let fondoPlanoGuardado = false;
       let croquisGuardados = 0;
       const nombreSeguro = valor => String(valor || '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1350,18 +1352,30 @@ async function exportarPericiaIndividual(id) {
 
       for (let indice = 0; indice < (Array.isArray(registro.fotos) ? registro.fotos.length : 0); indice++) {
         const foto = registro.fotos[indice];
+        const baseFoto = 'Foto_' + String(indice + 1).padStart(3, '0') + '_' +
+          nombreSeguro(foto && foto.sectorToma || 'Fotografia') + '_' +
+          nombreSeguro(foto && foto.id != null ? foto.id : String(indice + 1));
         try {
-          const blobFoto = await convertirDataURLABlob(foto && foto.dataUrl);
-          const extension = blobFoto.type.includes('png') ? 'png' :
-            (blobFoto.type.includes('webp') ? 'webp' : 'jpg');
-          const sector = nombreSeguro(foto && foto.sectorToma || 'Fotografia');
-          const idFoto = nombreSeguro(foto && foto.id != null ? foto.id : String(indice + 1));
-          const nombreFoto = 'Foto_' + String(indice + 1).padStart(3, '0') +
-            '_' + sector + '_' + idFoto + '.' + extension;
-          await escribirArchivo(carpetaFotos, nombreFoto, blobFoto);
+          const blobVista = await convertirDataURLABlob(foto && foto.dataUrl);
+          const extensionVista = blobVista.type.includes('png') ? 'png' :
+            (blobVista.type.includes('webp') ? 'webp' : 'jpg');
+          await escribirArchivo(carpetaFotos, baseFoto + '_Vista.' + extensionVista, blobVista);
           fotosGuardadas++;
-        } catch (errorFoto) {
-          erroresAnexos.push('Fotografía ' + (indice + 1) + ': ' + String(errorFoto && errorFoto.message || errorFoto));
+        } catch (errorVista) {
+          erroresAnexos.push('Vista de fotografía ' + (indice + 1) + ': ' +
+            String(errorVista && errorVista.message || errorVista));
+        }
+        if (foto && foto.dataUrlOriginal) {
+          try {
+            const blobOriginal = await convertirDataURLABlob(foto.dataUrlOriginal);
+            const extensionOriginal = blobOriginal.type.includes('png') ? 'png' :
+              (blobOriginal.type.includes('webp') ? 'webp' : 'jpg');
+            await escribirArchivo(carpetaFotos, baseFoto + '_Original.' + extensionOriginal, blobOriginal);
+            fotosOriginalesGuardadas++;
+          } catch (errorOriginal) {
+            erroresAnexos.push('Original de fotografía ' + (indice + 1) + ': ' +
+              String(errorOriginal && errorOriginal.message || errorOriginal));
+          }
         }
       }
 
@@ -1406,6 +1420,18 @@ async function exportarPericiaIndividual(id) {
           croquisGuardados++;
         } catch (errorCroquis) {
           erroresAnexos.push('Imagen del croquis: ' + String(errorCroquis && errorCroquis.message || errorCroquis));
+        }
+      }
+      if (registro.fondoPlanoDataUrl) {
+        try {
+          const blobFondo = await convertirDataURLABlob(registro.fondoPlanoDataUrl);
+          const extensionFondo = blobFondo.type.includes('png') ? 'png' :
+            (blobFondo.type.includes('webp') ? 'webp' : 'jpg');
+          await escribirArchivo(carpetaCroquis, 'Fondo_Plano_Original.' + extensionFondo, blobFondo);
+          fondoPlanoGuardado = true;
+          croquisGuardados++;
+        } catch (errorFondo) {
+          erroresAnexos.push('Fondo del plano: ' + String(errorFondo && errorFondo.message || errorFondo));
         }
       }
       if (Array.isArray(registro.croquisElementos) && registro.croquisElementos.length) {
@@ -1458,9 +1484,11 @@ async function exportarPericiaIndividual(id) {
         ? '\nEl informe formal también quedó guardado en “Informe”.'
         : (textoInforme.trim() ? '\nNo se pudo guardar el informe formal: ' + motivoErrorInforme :
           '\nNo se generó un informe formal porque el registro no contiene texto final.');
-      const detalleAnexos = '\nFotografías guardadas: ' + fotosGuardadas + ' de ' +
+      const detalleAnexos = '\nVistas fotográficas guardadas: ' + fotosGuardadas + ' de ' +
         (Array.isArray(registro.fotos) ? registro.fotos.length : 0) +
-        '\nArchivos de croquis guardados: ' + croquisGuardados + '.' +
+        '\nFotografías originales guardadas: ' + fotosOriginalesGuardadas +
+        '\nArchivos de croquis/fondo guardados: ' + croquisGuardados +
+        (fondoPlanoGuardado ? ' (incluye fondo de plano).' : '.') +
         (erroresAnexos.length ? '\n\nAdvertencias en anexos:\n' + erroresAnexos.slice(0, 5).join('\n') : '');
       alert('Respaldo guardado y carpetas creadas en:\nAUTO PERITIA / ' + identificadorPericia +
         '\n\nEl archivo JSON quedó en “Respaldo de datos”.' + detalleInforme + detalleAnexos);
