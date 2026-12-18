@@ -283,7 +283,7 @@
     return resultado;
   }
 
-  async function hidratarRegistroConAdjuntos(registro, adjuntos) {
+  async function hidratarRegistroConAdjuntos(registro, adjuntos, opciones = {}) {
     if (!registro) return null;
     if (Number(registro.versionAlmacenamientoAdjuntos) !== 1) return clonarRegistro(registro);
     const mapa = new Map((adjuntos || []).map(adjunto => [adjunto.clave, adjunto]));
@@ -316,6 +316,9 @@
         // como Blob en IndexedDB y su referencia viaja con la fotografía.
         foto.dataUrl = await recuperar(refs['foto-preview']);
         if (!foto.dataUrl) throw new Error('Una fotografía no tiene vista optimizada asociada.');
+        if (opciones.incluirOriginales && refs['foto-original']) {
+          foto.dataUrlOriginal = await recuperar(refs['foto-original']);
+        }
       }
     }
     const refs = resultado.referenciasAdjuntos;
@@ -341,7 +344,7 @@
       const bloque = registros.slice(inicio, inicio + 3);
       const hidratados = await Promise.all(bloque.map(registro =>
         Number(registro?.versionAlmacenamientoAdjuntos) === 1
-          ? hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [])
+          ? hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], { incluirOriginales: true })
           : clonarRegistro(registro)
       ));
       salida.push(...hidratados);
