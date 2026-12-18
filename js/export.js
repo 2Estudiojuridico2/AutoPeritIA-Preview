@@ -315,19 +315,21 @@ function encolarProcesamientoFoto(
       const [resultadoOriginal, resultadoVista] = await Promise.all([
         blobOriginalPendiente, blobVistaPendiente
       ]);
-      const dataUrlOriginal = resultadoOriginal.dataUrl || (resultadoOriginal.blob
-        ? await convertirBlobFotoADataURL(resultadoOriginal.blob)
+      const blobOriginal = resultadoOriginal.blob || (resultadoOriginal.dataUrl
+        ? await (await fetch(resultadoOriginal.dataUrl)).blob()
         : null);
       const dataUrl = resultadoVista.dataUrl || (resultadoVista.blob
         ? await convertirBlobFotoADataURL(resultadoVista.blob)
         : null);
 
-      if (!dataUrl || !dataUrlOriginal) throw new Error('El navegador no pudo conservar la fotografía original y su vista optimizada.');
+      if (!dataUrl || !(blobOriginal instanceof Blob) || !blobOriginal.size) {
+        throw new Error('El navegador no pudo conservar la fotografía original y su vista optimizada.');
+      }
 
       fotosAnexo.push({
         id: Date.now() + Math.random(),
         dataUrl,
-        dataUrlOriginal,
+        blobOriginal,
         sectorToma,
         vehiculoId,
         epigrafe: construirEpigrafeFoto(sectorToma)
