@@ -144,7 +144,7 @@ function cargarFotos(event, sectorTomaForzado = null) {
           fotosAnexo.push({
             id: Date.now() + Math.random(),
             dataUrl: compressedUrl,
-            dataUrlOriginal: originalDataUrl,
+            blobOriginal: file,
             sectorToma,
             vehiculoId,
             epigrafe: construirEpigrafeFoto(sectorToma)
