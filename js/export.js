@@ -118,12 +118,14 @@ function cargarFotos(event, sectorTomaForzado = null) {
   actualizarEstadoColaFotos();
 
   files.forEach(file => {
+    colaCargaFotos = colaCargaFotos.catch(() => {}).then(() => new Promise(resolveArchivo => {
     let finalizado = false;
     const finalizarProcesamiento = () => {
       if (finalizado) return;
       finalizado = true;
       fotosPendientesProcesamiento = Math.max(0, fotosPendientesProcesamiento - 1);
       actualizarEstadoColaFotos();
+      resolveArchivo();
     };
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -175,6 +177,7 @@ function cargarFotos(event, sectorTomaForzado = null) {
     };
     reader.onabort = finalizarProcesamiento;
     reader.readAsDataURL(file);
+    }));
   });
 }
 
@@ -227,6 +230,7 @@ function construirEpigrafeFoto(sectorToma = '') {
 }
 
 let colaProcesamientoFotos = Promise.resolve();
+let colaCargaFotos = Promise.resolve();
 let fotosPendientesProcesamiento = 0;
 let secuenciaCapturaFotos = 0;
 
