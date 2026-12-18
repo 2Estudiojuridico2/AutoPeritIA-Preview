@@ -208,7 +208,10 @@ VEHÍCULO ${i + 1}:
 
   const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial respetando el formalismo, giros y estructura del modelo oficial, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado.
 
-REGLAS ESTRICTAS DE FIDELIDAD Y CANTIDAD DE VEHÍCULOS:
+REGLAS ESTRICTAS DE FIDELIDAD, TRAZABILIDAD Y CANTIDAD DE VEHÍCULOS:
+0. Antes de redactar, contrastá los datos del relevamiento, referencias fotográficas, GPS y croquis. No afirmes haber observado imágenes: sólo recibís sus epígrafes y metadatos, no el contenido visual.
+0 bis. Diferenciá expresamente hechos constatados, datos aportados por terceros, referencias cartográficas aproximadas, inferencias y datos pendientes. Nunca conviertas una inferencia en hecho.
+0 ter. Señalá contradicciones y omisiones relevantes con [VERIFICAR], sin resolverlas por conjetura. No inventes medidas, distancias, orientación cardinal, intersecciones ni correspondencias entre fotos y vehículos.
 1. NO resumas ni recortes información: conservá íntegramente todos los detalles de inspección ocular, posición final, daños y sistemas aportados.
 2. Cantidad exacta de vehículos: Se proporcionan exactamente ${vehiculosList.length} vehículo(s). Si hay 1 vehículo, redacta ÚNICAMENTE "VEHÍCULO 1" (prohibido agregar VEHÍCULO 2). Si hay 2, 3 o más, numéralos correlativamente (VEHÍCULO 1, VEHÍCULO 2, VEHÍCULO 3...).
 3. NO inventes datos técnicos no mencionados. Si falta un dato administrativo obligatorio, escribe "[Completar]".
@@ -257,7 +260,7 @@ Las descripciones vertidas en el presente cuerpo del informe recogen la totalida
 
 Es todo cuanto tengo para informar.-`;
 
-  const datosUsuario = `
+  let datosUsuario = `
 Fecha del informe: ${fechaEscrito}
 N° Informe Técnico: ${document.getElementById('numInforme').value || '[Completar]'}
 Sumario: ${document.getElementById('sumario').value || '[Completar]'}
