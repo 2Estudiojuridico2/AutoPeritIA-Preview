@@ -998,6 +998,10 @@ async function cargarDesdeBD(id, mantenerTab = false) {
 
     fotosAnexo = Array.isArray(r.fotos) ? r.fotos : [];
     elementosCroquis = Array.isArray(r.croquisElementos) ? r.croquisElementos : [];
+    // Reemplazar también los snapshots globales: la IA y las integraciones
+    // deben recibir únicamente el croquis de la pericia que acaba de abrirse.
+    window.elementosCroquisAnexoII = JSON.parse(JSON.stringify(elementosCroquis));
+    window.croquisFijadoDataUrl = r.croquisFijadoDataUrl || null;
 
     establecerValor('croquisCondicion', r.croquisCondicion);
     establecerValor('croquisCooperacion', r.croquisCooperacion);
@@ -1151,6 +1155,10 @@ async function nuevoInforme() {
   // Reiniciar todos los estados transitorios y gráficos del croquis.
   croquisFijadoDataUrl = null;
   elementosCroquis = [];
+  // Evitar que una pericia nueva herede referencias visuales de la anterior.
+  window.croquisFijadoDataUrl = null;
+  window.elementosCroquisAnexoII = [];
+  window.nivelDetalleCroquisAnexoII = 'simple';
   fondoPlanoImg = null;
   lineaEnCurso = null;
   elementoSeleccionadoIdx = -1;
