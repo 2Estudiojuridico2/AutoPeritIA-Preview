@@ -289,19 +289,44 @@ function insertarEnCampo(idCampo, texto) {
   area.value += (area.value && !area.value.endsWith(' ') ? ' ' : '') + texto;
 }
 
+async function resolverReferenciaGPS(latitude, longitude) {
+  if (!navigator.onLine) return '';
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.search = new URLSearchParams({
+      format: 'jsonv2', lat: String(latitude), lon: String(longitude),
+      zoom: '18', addressdetails: '1'
+    }).toString();
+    const response = await fetch(url.toString(), { headers: { 'Accept-Language': 'es' } });
+    if (!response.ok) return '';
+    const address = (await response.json()).address || {};
+    const calle = [address.road || address.pedestrian || address.residential, address.house_number].filter(Boolean).join(' ');
+    const localidad = address.suburb || address.neighbourhood || address.city_district || address.city || address.town || address.village || '';
+    return [calle, localidad].filter(Boolean).join(', ');
+  } catch (error) {
+    console.warn('No se pudo resolver la referencia cartográfica del GPS:', error);
+    return '';
+  }
+}
+
 function obtenerGPS() {
   if (!navigator.geolocation) return alert('GPS no disponible.');
   const input = document.getElementById('lugarHecho');
-  const prev = input.value;
-  input.value = 'Obteniendo GPS...';
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const coords = `(GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
-      input.value = prev ? `${prev} ${coords}` : coords;
-      sincronizarResumenVehiculos();
-    },
-    () => { input.value = prev; alert('Permiso de GPS denegado.'); }
-  );
+  const anterior = input.value.trim();
+  input.value = 'Obteniendo ubicación GPS...';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const referencia = await resolverReferenciaGPS(latitude, longitude);
+    const coordenadas = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (precisión estimada ±${Math.round(accuracy)} m)`;
+    const detalle = [referencia ? `Referencia cartográfica aproximada: ${referencia}` : '', coordenadas].filter(Boolean).join(' · ');
+    input.value = [anterior, detalle].filter(Boolean).join(' | ');
+    window.AutoPeritIAGPS = { latitude, longitude, accuracy, reference: referencia, timestamp: new Date().toISOString() };
+    sincronizarResumenVehiculos();
+  }, error => {
+    input.value = anterior;
+    const mensajes = { 1: 'Permiso de GPS denegado.', 2: 'Ubicación no disponible.', 3: 'Se agotó el tiempo de espera.' };
+    alert(mensajes[error.code] || 'No se pudo obtener la ubicación GPS.');
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 
 let recognition;
@@ -672,6 +697,25 @@ ${bloquesVehiculos}
 NOTAS ADICIONALES / DICTADO EN CAMPO:
 ${document.getElementById('notasExtra').value || 'Ninguna.'}
   `.trim();
+
+  const contextoFotografico = (Array.isArray(fotosAnexo) ? fotosAnexo : []).map((foto, indice) => ({
+    numero: indice + 1,
+    epigrafe: foto.epigrafe || '',
+    sectorToma: foto.sectorToma || '',
+    vehiculoAsociado: foto.vehiculoId || 'No asociado'
+  }));
+  const contextoCroquis = (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis))
+    ? elementosCroquis.map((elemento, indice) => ({
+        numero: indice + 1,
+        tipo: elemento.tipo || '',
+        etiqueta: elemento.texto || elemento.etiqueta || '',
+        x: elemento.x ?? null,
+        y: elemento.y ?? null,
+        rotacion: elemento.rotacion ?? null
+      }))
+    : [];
+  const contextoGPS = window.AutoPeritIAGPS || null;
+  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS (solo metadatos; las imágenes no se transmiten):\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n`;
 
   const modelo = aiConfig.model;
   const btn = document.getElementById('btnGenerar');
