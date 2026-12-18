@@ -1636,6 +1636,15 @@ function importarBackupJSON(event) {
         registrosOmitidosPorEliminacion = Number(preparacion.omitidos) || 0;
         registrosRecreadosPorEliminacion = Number(preparacion.recreados) || 0;
       }
+      // Preparar todos los anexos binarios antes de abrir la transacción IndexedDB.
+      // Así la restauración y la transferencia no vuelven a guardar imágenes Base64
+      // dentro de la tabla de informes.
+      const paquetesImportacion = new Map();
+      for (const registro of datos) {
+        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
+        paquetesImportacion.set(String(registro.id), paquete);
+      }
+      window.__autoPeritIAPaquetesImportacion = paquetesImportacion;
     } catch (errorIntegridad) {
       console.error('Falló la verificación de integridad del respaldo:', errorIntegridad);
       alert('No se importó ningún registro. Falló la verificación de integridad: ' +
@@ -1719,8 +1728,37 @@ function importarBackupJSON(event) {
           );
           registrosOmitidosPorEliminacion += datos.length - datosAImportar.length;
 
+          const paquetesImportacion = window.__autoPeritIAPaquetesImportacion;
+          if (!(paquetesImportacion instanceof Map)) {
+            throw new Error('No se prepararon los anexos binarios. No se importó ningún registro.');
+          }
+          const programarGuardadoImportado = (paqueteBase, idDestino, identidadDestino) => {
+            if (!paqueteBase) throw new Error('Falta el paquete binario de una pericia importada.');
+            const paquete = String(paqueteBase.registro.id) === String(idDestino)
+              ? paqueteBase
+              : window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paqueteBase, idDestino);
+            paquete.registro.identidadRegistro = identidadDestino ||
+              paquete.registro.identidadRegistro || String(idDestino);
+            const storeAdjuntos = tx.objectStore('adjuntos');
+            const consultaAdjuntos = storeAdjuntos.index('periciaId').getAllKeys(
+              IDBKeyRange.only(String(idDestino))
+            );
+            consultaAdjuntos.onsuccess = () => {
+              (consultaAdjuntos.result || []).forEach(clave => storeAdjuntos.delete(clave));
+              paquete.adjuntos.forEach(adjunto => storeAdjuntos.put(adjunto));
+              store.put(paquete.registro);
+            };
+            consultaAdjuntos.onerror = () => {
+              errorTransaccion = consultaAdjuntos.error ||
+                new Error('No se pudieron reemplazar los anexos de la pericia importada.');
+              try { tx.abort(); } catch (_) {}
+            };
+            return paquete.registro;
+          };
+
           datosAImportar.forEach(itemOriginal => {
             const item = { ...itemOriginal };
+            const paqueteOriginal = paquetesImportacion.get(String(item.id));
             const firma = obtenerFirmaPericia(item);
 
             const copiaConflicto = existentes.find(registro =>
@@ -1741,15 +1779,15 @@ function importarBackupJSON(event) {
                   (identidadAbierta && identidadAbierta === String(identidad || ''))
                 );
                 if (editorAbierto) {
-                  // No reemplazar el contenido que permanece visible en el editor:
-                  // la versión recibida queda preservada como conflicto separado.
                   const copia = crearCopiaConflictoPericia(item, item.id);
-                  store.put(copia);
+                  const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                    paqueteOriginal, copia.id
+                  );
+                  programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
                   existentes.push(copia);
                   conflictos++;
                 } else {
-                  window.AutoPeritIAAdjuntosLocales.eliminarAdjuntosEnTransaccion(tx, mismoRegistro.id);
-                  store.put({ ...item, id: mismoRegistro.id, identidadRegistro: identidad || undefined });
+                  programarGuardadoImportado(paqueteOriginal, mismoRegistro.id, identidad);
                   actualizados++;
                 }
               }
@@ -1759,7 +1797,10 @@ function importarBackupJSON(event) {
             const mismoId = existentes.find(registro => String(registro.id) === String(item.id));
             if (mismoId) {
               const copia = crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                paqueteOriginal, copia.id
+              );
+              programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               existentes.push(copia);
               conflictos++;
               return;
@@ -1770,33 +1811,42 @@ function importarBackupJSON(event) {
               obtenerClaveIdentidadPericia(registro) === claveNatural
             );
             if (mismaClaveNatural) {
-              // COP/sumario/año/período coincidentes con identidad distinta:
-              // conservar el contenido recibido como conflicto explícito, no como
-              // una segunda pericia aparentemente normal.
               const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              if (String(copia.id) !== String(item.id)) {
+                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                  paqueteOriginal, copia.id
+                );
+                programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
+              } else {
+                programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
+              }
               existentes.push(copia);
               conflictos++;
               return;
             }
 
-            // El COP debe ser único dentro del mismo año y período aunque cambie
-            // el sumario. Los datos importados se preservan como conflicto.
             const mismaNumeracionCOP = buscarDuplicadoCOP(item, existentes);
             if (mismaNumeracionCOP) {
               const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              if (String(copia.id) !== String(item.id)) {
+                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                  paqueteOriginal, copia.id
+                );
+                programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
+              } else {
+                programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
+              }
               existentes.push(copia);
               conflictos++;
               return;
             }
 
             item.identidadRegistro = item.identidadRegistro || obtenerIdentidadLegadaPericia(item) || undefined;
-            store.put(item);
+            programarGuardadoImportado(paqueteOriginal, item.id, item.identidadRegistro);
             existentes.push(item);
             importados++;
           });
@@ -1828,6 +1878,7 @@ function importarBackupJSON(event) {
       };
 
       tx.oncomplete = () => {
+        window.__autoPeritIAPaquetesImportacion = null;
         actualizarContadorBD();
         renderizarBD();
         notificarCambioBaseLocal('importacion');
@@ -1845,6 +1896,7 @@ function importarBackupJSON(event) {
         console.error('Error al importar el respaldo:', errorTransaccion || tx.error);
       };
       tx.onabort = () => {
+        window.__autoPeritIAPaquetesImportacion = null;
         console.error('Importación cancelada:', errorTransaccion || tx.error);
         alert('No se confirmó la importación. ' +
           (errorTransaccion?.message || 'La base local revirtió la transacción completa.'));
