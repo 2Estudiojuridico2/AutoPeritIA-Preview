@@ -1271,7 +1271,7 @@ async function exportarPericiaIndividual(id) {
       alert('No se encontró la pericia seleccionada en la base local.');
       return;
     }
-    const registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, registroLeido);
+    const registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, registroLeido, { incluirOriginales: true });
 
     // La huella se calcula sobre el contenido completo de una sola pericia.
     // No se incorpora a IndexedDB: pertenece únicamente al archivo exportado.
