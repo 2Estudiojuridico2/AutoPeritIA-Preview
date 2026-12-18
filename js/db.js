@@ -1639,13 +1639,13 @@ function importarBackupJSON(event) {
       // Preparar todos los anexos binarios antes de abrir la transacción IndexedDB.
       // Así la restauración y la transferencia no vuelven a guardar imágenes Base64
       // dentro de la tabla de informes.
-      const paquetesImportacion = new Map();
+      paquetesImportacion = new Map();
       for (const registro of datos) {
         const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
         paquetesImportacion.set(String(registro.id), paquete);
       }
-      window.__autoPeritIAPaquetesImportacion = paquetesImportacion;
     } catch (errorIntegridad) {
+      paquetesImportacion.clear();
       console.error('Falló la verificación de integridad del respaldo:', errorIntegridad);
       alert('No se importó ningún registro. Falló la verificación de integridad: ' +
         (errorIntegridad?.message || 'sello inválido.'));
@@ -1658,6 +1658,7 @@ function importarBackupJSON(event) {
     let conflictos = 0;
     let eliminadosPorSincronizacion = 0;
     let errorTransaccion = null;
+    let paquetesImportacion = new Map();
     try {
       // Todas las importaciones consultan las marcas de eliminación dentro de
       // la misma transacción que incorpora registros. Esto cierra la ventana
@@ -1728,7 +1729,6 @@ function importarBackupJSON(event) {
           );
           registrosOmitidosPorEliminacion += datos.length - datosAImportar.length;
 
-          const paquetesImportacion = window.__autoPeritIAPaquetesImportacion;
           if (!(paquetesImportacion instanceof Map)) {
             throw new Error('No se prepararon los anexos binarios. No se importó ningún registro.');
           }
@@ -1878,7 +1878,7 @@ function importarBackupJSON(event) {
       };
 
       tx.oncomplete = () => {
-        window.__autoPeritIAPaquetesImportacion = null;
+        paquetesImportacion.clear();
         actualizarContadorBD();
         renderizarBD();
         notificarCambioBaseLocal('importacion');
@@ -1896,7 +1896,7 @@ function importarBackupJSON(event) {
         console.error('Error al importar el respaldo:', errorTransaccion || tx.error);
       };
       tx.onabort = () => {
-        window.__autoPeritIAPaquetesImportacion = null;
+        paquetesImportacion.clear();
         console.error('Importación cancelada:', errorTransaccion || tx.error);
         alert('No se confirmó la importación. ' +
           (errorTransaccion?.message || 'La base local revirtió la transacción completa.'));
