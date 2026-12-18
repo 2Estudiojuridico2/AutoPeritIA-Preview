@@ -228,7 +228,7 @@ window.onload = () => {
 function guardarApiKey() {
   try {
     const config = window.AutoPeritIAAI.saveConfig();
-    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} guardado en este dispositivo`;
+    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} aplicado. La clave queda solo en memoria hasta cerrar o recargar esta sesión.`;
   } catch (error) {
     document.getElementById('apiStatus').textContent = error.message;
   }
