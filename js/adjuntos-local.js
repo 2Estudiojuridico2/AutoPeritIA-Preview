@@ -352,6 +352,10 @@
     return salida;
   }
 
+  function limpiarCacheMemoria() {
+    cacheAdjuntosMemoria.clear();
+  }
+
   function eliminarAdjuntosEnTransaccion(tx, idPericia) {
     const store = tx.objectStore(STORE);
     const req = store.index('periciaId').getAllKeys(IDBKeyRange.only(String(idPericia)));
@@ -369,6 +373,7 @@
     reubicarRegistroPreparado,
     hidratarRegistroDesdeAdjuntos,
     hidratarRegistrosDesdeAdjuntos,
+    limpiarCacheMemoria,
     eliminarAdjuntosEnTransaccion
   });
 })(window);
