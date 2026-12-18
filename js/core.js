@@ -663,7 +663,7 @@ No redactes una sección CONCLUSIÓN, no incluyas una recomendación de derivaci
 
   const cantidadFotosAnexo = Array.isArray(fotosAnexo) ? fotosAnexo.length : 0;
 
-  const datosUsuario = `
+  let datosUsuario = `
 DATOS ADMINISTRATIVOS LITERALES — NO MODIFICAR, NORMALIZAR, COMPLETAR NI REESCRIBIR:
 - Número de Informe Técnico: ${document.getElementById('numInforme').value || '[Completar]'}
 - Referencia de Sumario: ${document.getElementById('sumario').value || '[Completar]'}
