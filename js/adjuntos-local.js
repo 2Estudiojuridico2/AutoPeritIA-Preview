@@ -277,10 +277,6 @@
       errorOperacion = anteriores.error || new Error('No se pudieron consultar los anexos anteriores.');
       try { tx.abort(); } catch (_) {}
     };
-    existentes.onerror = () => {
-      errorOperacion = existentes.error || new Error('No se pudieron comprobar las pericias existentes.');
-      try { tx.abort(); } catch (_) {}
-    };
 
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve({ guardado: true, registro: preparado.registro });
