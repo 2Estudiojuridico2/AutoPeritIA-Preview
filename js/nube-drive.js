@@ -1152,51 +1152,43 @@
     };
     let indice = agruparPorPericia(archivosDatos);
     const preparados = [];
-    const faltantes = [];
+    const idsFaltantes = [];
     const huellasFaltantes = new Map();
+
+    // Se procesa una pericia por vez. Los originales locales se recuperan solo
+    // para calcular la huella completa y, si corresponde, subirlos a Drive.
+    // No quedan retenidos en una colección con todas las pericias del dispositivo.
     for (const registroOriginal of registros) {
-      const registro = { ...registroOriginal };
+      let registro = { ...registroOriginal };
       delete registro._integridad;
       registro.identidadRegistro = registro.identidadRegistro ||
         (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
+
+      const necesitaOriginales = Number(registro.versionAlmacenamientoAdjuntos) === 1 &&
+        Array.isArray(registro.fotos) &&
+        registro.fotos.some(foto => foto?.referenciasAdjuntos?.['foto-original'] &&
+          !(typeof foto.dataUrlOriginal === 'string' && foto.dataUrlOriginal));
+      if (necesitaOriginales) {
+        registro = await window.AutoPeritIAAdjuntosLocales.hidratarOriginalesDeRegistroDesdeAdjuntos(db, registro);
+      }
+
       const huellaCompleta = await calcularHuellaSHA256(JSON.stringify(registro));
       if (!huellaCompleta) throw new Error('No se pudo calcular la huella documental de la pericia ' + registro.id + '.');
-      const archivos = indice.get(String(registro.id)) || [];
-      const coincidencias = archivos.filter(archivo =>
+      const coincidencias = (indice.get(String(registro.id)) || []).filter(archivo =>
         archivo.appProperties?.huellaCompleta === huellaCompleta);
       if (coincidencias.length > 1) {
         throw new Error('Hay varios documentos con la misma versión de la pericia ' + registro.id +
           '. Se detuvo la publicación para evitar una referencia ambigua.');
       }
-      preparados.push({ registro, huellaCompleta, archivo: coincidencias[0] || null });
       if (!coincidencias.length) {
-        faltantes.push(registro);
+        await archivarPericiasEnDrive([registro], carpetaId,
+          new Map([[String(registro.id), huellaCompleta]]));
+        idsFaltantes.push(String(registro.id));
         huellasFaltantes.set(String(registro.id), huellaCompleta);
       }
-    }
-    if (faltantes.length) {
-      await archivarPericiasEnDrive(faltantes, carpetaId, huellasFaltantes);
-      const idsReconsultados = new Set(faltantes.map(registro => String(registro.id)));
-      const archivosReconsultados = await listarDocumentosDatosPorPericias(faltantes);
-      archivosDatos = archivosDatos.filter(archivo =>
-        !idsReconsultados.has(String(archivo.appProperties?.idPericia || ''))
-      );
-      archivosDatos.push(...archivosReconsultados);
-      indice = agruparPorPericia(archivosDatos);
-    }
-    const compactos = [];
-    for (const preparado of preparados) {
-      const { registro, huellaCompleta } = preparado;
-      const coincidencias = (indice.get(String(registro.id)) || []).filter(archivo =>
-        archivo.appProperties?.huellaCompleta === huellaCompleta);
-      if (coincidencias.length !== 1 || !coincidencias[0].id) {
-        throw new Error('No se pudo localizar un documento único e inmutable para la versión actual de la pericia ' +
-          registro.id + '. No se publicó el estado compacto.');
-      }
-      const firmaCompleta = typeof obtenerFirmaPericia === 'function'
-        ? obtenerFirmaPericia(registro)
-        : '';
-      const compacto = { ...registro, _firmaPericiaCompleta: firmaCompleta };
+
+      const compacto = { ...registro, _firmaPericiaCompleta:
+        typeof obtenerFirmaPericia === 'function' ? obtenerFirmaPericia(registro) : '' };
       if (Array.isArray(compacto.fotos)) {
         compacto.fotos = compacto.fotos.map(foto => {
           const metadatos = { ...(foto || {}) };
@@ -1207,6 +1199,32 @@
       }
       delete compacto.croquisFijadoDataUrl;
       delete compacto.fondoPlanoDataUrl;
+      preparados.push({ compacto, huellaCompleta });
+      // Evita conservar referencias de Data URL originales entre iteraciones.
+      registro = null;
+    }
+
+    if (idsFaltantes.length) {
+      const reconsultados = await listarDocumentosDatosPorPericias(
+        idsFaltantes.map(id => ({ id }))
+      );
+      archivosDatos = archivosDatos.filter(archivo =>
+        !idsFaltantes.includes(String(archivo.appProperties?.idPericia || ''))
+      );
+      archivosDatos.push(...reconsultados);
+      indice = agruparPorPericia(archivosDatos);
+    }
+
+    const compactos = [];
+    for (const preparado of preparados) {
+      const compacto = preparado.compacto;
+      const huellaCompleta = preparado.huellaCompleta;
+      const coincidencias = (indice.get(String(compacto.id)) || []).filter(archivo =>
+        archivo.appProperties?.huellaCompleta === huellaCompleta);
+      if (coincidencias.length !== 1 || !coincidencias[0].id) {
+        throw new Error('No se pudo localizar un documento único e inmutable para la versión actual de la pericia ' +
+          compacto.id + '. No se publicó el estado compacto.');
+      }
       compacto.referenciaDocumental = {
         version: 1,
         archivoDatosId: coincidencias[0].id,
