@@ -176,7 +176,12 @@ function cargarFotos(event, sectorTomaForzado = null) {
       finalizarProcesamiento();
     };
     reader.onabort = finalizarProcesamiento;
-    reader.readAsDataURL(file);
+    try {
+      reader.readAsDataURL(file);
+    } catch (errorLectura) {
+      console.error('No se pudo iniciar la lectura de una fotografía:', errorLectura);
+      finalizarProcesamiento();
+    }
     }));
   });
 }
