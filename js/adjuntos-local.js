@@ -88,10 +88,10 @@
 
   async function prepararRegistroParaPersistencia(registro) {
     if (!registro || registro.id == null) throw new Error('No se puede preparar un registro sin identificador.');
-    if (Number(registro.versionAlmacenamientoAdjuntos) === 1) {
-      throw new Error('La pericia ya utiliza referencias binarias. Debe hidratarse antes de volver a guardarse.');
-    }
     const preparado = clonarRegistro(registro);
+    const referenciasPrevias = Number(preparado.versionAlmacenamientoAdjuntos) === 1
+      ? (preparado.referenciasAdjuntos || {})
+      : {};
     const adjuntos = [];
     const referencias = { version: 1 };
     const idsFoto = new Set();
@@ -105,11 +105,15 @@
         let fotoId = String(foto.id ?? ('indice-' + indice));
         if (idsFoto.has(fotoId)) fotoId = fotoId + '-indice-' + indice;
         idsFoto.add(fotoId);
-        const refsFoto = {};
+        const refsFoto = { ...(foto.referenciasAdjuntos || {}) };
         for (const [campo, rol] of [['dataUrl', 'foto-preview'], ['dataUrlOriginal', 'foto-original']]) {
           const valor = foto[campo];
           if (valor == null || valor === '') {
-            if (campo === 'dataUrl') throw new Error('La fotografía ' + (indice + 1) + ' no contiene su vista optimizada.');
+            if (campo === 'dataUrl' && !refsFoto[rol]) {
+              throw new Error('La fotografía ' + (indice + 1) + ' no contiene su vista optimizada.');
+            }
+            // Una referencia original no hidratada se conserva: el guardado no
+            // debe borrar ni reemplazar el Blob original por ausencia de Data URL.
             continue;
           }
           const adjunto = await crearAdjunto(registro.id, rol, fotoId, valor);
@@ -136,7 +140,11 @@
       delete preparado[campo];
     }
 
-    preparado.referenciasAdjuntos = referencias;
+    preparado.referenciasAdjuntos = {
+      ...referenciasPrevias,
+      ...referencias,
+      version: 1
+    };
     preparado.versionAlmacenamientoAdjuntos = 1;
     return { registro: preparado, adjuntos };
   }
@@ -201,7 +209,18 @@
           try { tx.abort(); } catch (_) {}
           return;
         }
-        (anteriores.result || []).forEach(adjunto => storeAdjuntos.delete(adjunto.clave));
+        const clavesConservadas = new Set();
+        (preparado.registro.fotos || []).forEach(foto => {
+          Object.values(foto?.referenciasAdjuntos || {}).forEach(clave => {
+            if (clave) clavesConservadas.add(clave);
+          });
+        });
+        Object.values(preparado.registro.referenciasAdjuntos || {}).forEach(clave => {
+          if (typeof clave === 'string' && clave) clavesConservadas.add(clave);
+        });
+        (anteriores.result || []).forEach(adjunto => {
+          if (!clavesConservadas.has(adjunto.clave)) storeAdjuntos.delete(adjunto.clave);
+        });
         preparado.adjuntos.forEach(adjunto => storeAdjuntos.put(adjunto));
         storeInformes.put(preparado.registro);
       } catch (error) {
@@ -293,17 +312,15 @@
     if (Array.isArray(resultado.fotos)) {
       for (const foto of resultado.fotos) {
         const refs = foto.referenciasAdjuntos || {};
+        // La apertura recupera solo la vista optimizada. El original permanece
+        // como Blob en IndexedDB y su referencia viaja con la fotografía.
         foto.dataUrl = await recuperar(refs['foto-preview']);
         if (!foto.dataUrl) throw new Error('Una fotografía no tiene vista optimizada asociada.');
-        if (refs['foto-original']) foto.dataUrlOriginal = await recuperar(refs['foto-original']);
-        delete foto.referenciasAdjuntos;
       }
     }
     const refs = resultado.referenciasAdjuntos;
     resultado.croquisFijadoDataUrl = await recuperar(refs.croquisFijado);
     resultado.fondoPlanoDataUrl = await recuperar(refs.fondoPlano);
-    delete resultado.referenciasAdjuntos;
-    delete resultado.versionAlmacenamientoAdjuntos;
     return resultado;
   }
 
