@@ -184,6 +184,7 @@ function cargarFotos(event, sectorTomaForzado = null) {
         if (canvas) { canvas.width = 1; canvas.height = 1; }
         fotosPendientesProcesamiento = Math.max(0, fotosPendientesProcesamiento - 1);
         actualizarEstadoColaFotos();
+        if (!fotosPendientesProcesamiento) window.programarAutoguardadoPeritIA?.(1200);
       }
     });
   });
