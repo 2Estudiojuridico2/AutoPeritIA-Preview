@@ -228,7 +228,7 @@ window.onload = () => {
 function guardarApiKey() {
   try {
     const config = window.AutoPeritIAAI.saveConfig();
-    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} guardado en este dispositivo`;
+    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} aplicado. La clave queda solo en memoria hasta cerrar o recargar esta sesión.`;
   } catch (error) {
     document.getElementById('apiStatus').textContent = error.message;
   }
@@ -289,19 +289,44 @@ function insertarEnCampo(idCampo, texto) {
   area.value += (area.value && !area.value.endsWith(' ') ? ' ' : '') + texto;
 }
 
+async function resolverReferenciaGPS(latitude, longitude) {
+  if (!navigator.onLine) return '';
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.search = new URLSearchParams({
+      format: 'jsonv2', lat: String(latitude), lon: String(longitude),
+      zoom: '18', addressdetails: '1'
+    }).toString();
+    const response = await fetch(url.toString(), { headers: { 'Accept-Language': 'es' } });
+    if (!response.ok) return '';
+    const address = (await response.json()).address || {};
+    const calle = [address.road || address.pedestrian || address.residential, address.house_number].filter(Boolean).join(' ');
+    const localidad = address.suburb || address.neighbourhood || address.city_district || address.city || address.town || address.village || '';
+    return [calle, localidad].filter(Boolean).join(', ');
+  } catch (error) {
+    console.warn('No se pudo resolver la referencia cartográfica del GPS:', error);
+    return '';
+  }
+}
+
 function obtenerGPS() {
   if (!navigator.geolocation) return alert('GPS no disponible.');
   const input = document.getElementById('lugarHecho');
-  const prev = input.value;
-  input.value = 'Obteniendo GPS...';
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const coords = `(GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
-      input.value = prev ? `${prev} ${coords}` : coords;
-      sincronizarResumenVehiculos();
-    },
-    () => { input.value = prev; alert('Permiso de GPS denegado.'); }
-  );
+  const anterior = input.value.trim();
+  input.value = 'Obteniendo ubicación GPS...';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const referencia = await resolverReferenciaGPS(latitude, longitude);
+    const coordenadas = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (precisión estimada ±${Math.round(accuracy)} m)`;
+    const detalle = [referencia ? `Referencia cartográfica aproximada: ${referencia}` : '', coordenadas].filter(Boolean).join(' · ');
+    input.value = [anterior, detalle].filter(Boolean).join(' | ');
+    window.AutoPeritIAGPS = { latitude, longitude, accuracy, reference: referencia, timestamp: new Date().toISOString() };
+    sincronizarResumenVehiculos();
+  }, error => {
+    input.value = anterior;
+    const mensajes = { 1: 'Permiso de GPS denegado.', 2: 'Ubicación no disponible.', 3: 'Se agotó el tiempo de espera.' };
+    alert(mensajes[error.code] || 'No se pudo obtener la ubicación GPS.');
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 
 let recognition;
@@ -576,7 +601,7 @@ VEHÍCULO ${i + 1}:
 - Sistemas de seguridad / mecánica: ${v.sistemas || 'No evaluados'}
 `).join('\n');
 
-  const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial mejorando la sintaxis, cohesión técnica y ortografía, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado.
+  const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial mejorando la sintaxis, cohesión técnica y ortografía, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado. Si se adjuntan fotografías, examiná únicamente lo que resulte visualmente observable, describí cada imagen con su epígrafe y límites perceptivos, y nunca infieras causalidad, mecánica, identidad ni correspondencias no demostradas.
 
 REGLAS ESTRICTAS DE FIDELIDAD Y CANTIDAD DE VEHÍCULOS:
 1. NO resumas ni recortes información: desarrolla íntegramente todos los detalles de inspección ocular, posición final, daños y sistemas aportados.
@@ -638,7 +663,7 @@ No redactes una sección CONCLUSIÓN, no incluyas una recomendación de derivaci
 
   const cantidadFotosAnexo = Array.isArray(fotosAnexo) ? fotosAnexo.length : 0;
 
-  const datosUsuario = `
+  let datosUsuario = `
 DATOS ADMINISTRATIVOS LITERALES — NO MODIFICAR, NORMALIZAR, COMPLETAR NI REESCRIBIR:
 - Número de Informe Técnico: ${document.getElementById('numInforme').value || '[Completar]'}
 - Referencia de Sumario: ${document.getElementById('sumario').value || '[Completar]'}
@@ -673,6 +698,58 @@ NOTAS ADICIONALES / DICTADO EN CAMPO:
 ${document.getElementById('notasExtra').value || 'Ninguna.'}
   `.trim();
 
+  const contextoFotografico = (Array.isArray(fotosAnexo) ? fotosAnexo : []).map((foto, indice) => ({
+    numero: indice + 1,
+    epigrafe: foto.epigrafe || '',
+    sectorToma: foto.sectorToma || '',
+    vehiculoAsociado: foto.vehiculoId || 'No asociado'
+  }));
+  const elementosCroquisIA = Array.isArray(window.elementosCroquisAnexoII)
+    ? window.elementosCroquisAnexoII
+    : (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis) ? elementosCroquis : []);
+  const contextoCroquis = elementosCroquisIA.map((elemento, indice) => ({
+    numero: indice + 1,
+    tipo: elemento.tipo || '',
+    etiqueta: elemento.texto || elemento.etiqueta || '',
+    x: elemento.x ?? null,
+    y: elemento.y ?? null,
+    rotacion: elemento.rotacion ?? null
+  }));
+  const contextoGPS = window.AutoPeritIAGPS || null;
+  const controlConsentimientoImagenes = document.getElementById('aiIncluirImagenes');
+  const incluirImagenes = controlConsentimientoImagenes?.checked === true;
+  // La autorización vale para una sola generación; nunca queda activada para la pericia siguiente.
+  if (controlConsentimientoImagenes && incluirImagenes) controlConsentimientoImagenes.checked = false;
+  const imagenesParaIA = incluirImagenes
+    ? (Array.isArray(fotosAnexo) ? fotosAnexo : []).slice(0, 6).map(foto => {
+        const dataUrl = String(foto.dataUrl || '');
+        const coincidencia = dataUrl.match(/^data:(image[/](?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+        if (!coincidencia) return null;
+        return {
+          mimeType: coincidencia[1].toLowerCase(),
+          data: coincidencia[2],
+          dataUrl,
+          label: [foto.epigrafe || '', foto.sectorToma || ''].filter(Boolean).join(' · ')
+        };
+      }).filter(Boolean)
+    : [];
+  const controlCroquisIA = document.getElementById('aiIncluirCroquis');
+  const incluirCroquisIA = controlCroquisIA?.checked === true;
+  if (controlCroquisIA && incluirCroquisIA) controlCroquisIA.checked = false;
+  if (incluirCroquisIA) {
+    const dataUrlCroquis = String(window.croquisFijadoDataUrl || croquisFijadoDataUrl || '');
+    const coincidenciaCroquis = dataUrlCroquis.match(/^data:(image[/](?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+    if (coincidenciaCroquis && dataUrlCroquis.length <= 8 * 1024 * 1024) {
+      imagenesParaIA.push({
+        mimeType: coincidenciaCroquis[1].toLowerCase(),
+        data: coincidenciaCroquis[2],
+        dataUrl: dataUrlCroquis,
+        label: 'Croquis vial fijado · Anexo II'
+      });
+    }
+  }
+  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS:\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n\nANÁLISIS VISUAL: ${imagenesParaIA.length ? 'Se adjuntan ' + imagenesParaIA.length + ' imagen(es) seleccionada(s) expresamente por el usuario (fotografías y/o croquis). Diferenciá fotografías del croquis por sus rótulos; describí solo rasgos observables, indicando límites de resolución, perspectiva u oclusión; no infieras causalidad ni identidad.' : 'No se transmitieron imágenes. Solo se proporcionan epígrafes y metadatos; no afirmes haber examinado fotografías ni croquis.'}\n`;
+
   const modelo = aiConfig.model;
   const btn = document.getElementById('btnGenerar');
   const output = document.getElementById('resultadoInforme');
@@ -689,6 +766,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         ...aiConfig,
         systemPrompt: SYSTEM_PROMPT,
         userPrompt: datosUsuario,
+        images: imagenesParaIA,
         signal: controlador.signal
       });
     } catch (error) {

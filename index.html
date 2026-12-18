@@ -16,7 +16,8 @@
 <div class="container">
   <header>
     <div>
-      <h1>Sección Investigación Científica Vial - CABA</h1>
+      <h1>AutoPeritIA <span style="font-size:.72em;font-weight:500;opacity:.8;">· Asistencia pericial vial</span></h1>
+      <span>Entorno de trabajo · Sección Investigación Científica Vial - CABA</span>
       <span>Perito Actuante: OFL Mayor Lionel ZURITA (LP 11500) • Origen: <strong id="origenDispositivo">PC</strong></span>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -138,12 +139,20 @@
           <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Pegá tu clave API">
         </label>
       </div>
+      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="checkbox" id="aiIncluirImagenes" style="margin-top:3px;flex:0 0 auto;">
+        <span><strong>Autorizar análisis visual de fotografías</strong><br><small>Desactivado por defecto. Si lo marcás, se enviarán una sola vez al proveedor externo hasta 6 fotografías optimizadas del Anexo I, junto con sus epígrafes. La autorización se desactiva automáticamente después de iniciar la redacción. No se envían los originales. Revisá que estés autorizado a transmitirlas.</small></span>
+      </label>
+      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="checkbox" id="aiIncluirCroquis" style="margin-top:3px;flex:0 0 auto;">
+        <span><strong>Autorizar análisis visual del croquis fijado</strong><br><small>Desactivado por defecto. Si lo marcás, se transmitirá una copia del croquis del Anexo II junto con el texto de la solicitud. No se transmite si no existe un croquis fijado.</small></span>
+      </label>
       <div class="api-bar ai-actions">
-        <button type="button" onclick="guardarApiKey()">💾 Guardar configuración</button>
+        <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
         <span class="api-status" id="apiStatus" aria-live="polite"></span>
       </div>
-      <p class="ai-security-note"><strong>Privacidad:</strong> las claves se guardan en el almacenamiento local de este navegador. La llamada se realiza directamente al proveedor seleccionado. No se envían datos del informe al probar conexión; al redactar, se transmite el contenido necesario para generar el texto. No uses equipos compartidos y revocá las claves que ya no utilices.</p>
+      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> la clave API se conserva únicamente en la memoria de esta sesión y no se guarda en el almacenamiento local. La conexión se realiza directamente desde el navegador al proveedor seleccionado; por eso la clave puede quedar expuesta en el entorno del equipo y en las comunicaciones del navegador. Este mecanismo todavía no utiliza un servidor intermediario seguro y no está habilitado para uso institucional con datos reales o sensibles. La prueba de conexión transmite solo un texto de prueba; al redactar, se envían al proveedor los datos incorporados al informe y los metadatos de fotos, GPS y croquis.</p>
     </div>
   </details>
 
@@ -664,12 +673,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./js/ai-providers.js?v=20261217-multimodelo-v1"></script>
-  <script src="./js/core.js?v=20261205-progreso-etapas"></script>
+<script src="./js/ai-providers.js?v=20261217-multimodal-optin-v2"></script>
+  <script src="./js/core.js?v=20261218-contexto-croquis-visual-v4"></script>
 <script src="./js/croquis.js?v=20261202-senalizacion-pericial-2"></script>
 <script src="./js/export.js?v=20261205-fotografias-originales"></script>
 <script src="./js/adjuntos-local.js?v=20261217-blob-storage-foundation-v3"></script>
-<script src="./js/db.js?v=20261217-blob-storage-local-first-v3"></script>
+<script src="./js/db.js?v=20261218-respaldo-originales-fotos-v5"></script>
 <script src="./js/dispositivos.js?v=20261216-limite-transferencia-v1"></script>
 <script src="./js/nube-drive.js?v=20261217-drive-blob-atomic-v1"></script>
 

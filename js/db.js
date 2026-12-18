@@ -998,6 +998,10 @@ async function cargarDesdeBD(id, mantenerTab = false) {
 
     fotosAnexo = Array.isArray(r.fotos) ? r.fotos : [];
     elementosCroquis = Array.isArray(r.croquisElementos) ? r.croquisElementos : [];
+    // Reemplazar también los snapshots globales: la IA y las integraciones
+    // deben recibir únicamente el croquis de la pericia que acaba de abrirse.
+    window.elementosCroquisAnexoII = JSON.parse(JSON.stringify(elementosCroquis));
+    window.croquisFijadoDataUrl = r.croquisFijadoDataUrl || null;
 
     establecerValor('croquisCondicion', r.croquisCondicion);
     establecerValor('croquisCooperacion', r.croquisCooperacion);
@@ -1151,6 +1155,10 @@ async function nuevoInforme() {
   // Reiniciar todos los estados transitorios y gráficos del croquis.
   croquisFijadoDataUrl = null;
   elementosCroquis = [];
+  // Evitar que una pericia nueva herede referencias visuales de la anterior.
+  window.croquisFijadoDataUrl = null;
+  window.elementosCroquisAnexoII = [];
+  window.nivelDetalleCroquisAnexoII = 'simple';
   fondoPlanoImg = null;
   lineaEnCurso = null;
   elementoSeleccionadoIdx = -1;
@@ -1315,6 +1323,8 @@ async function exportarPericiaIndividual(id) {
       // Completa el respaldo local de los anexos sin alterar los datos originales de IndexedDB.
       const erroresAnexos = [];
       let fotosGuardadas = 0;
+      let fotosOriginalesGuardadas = 0;
+      let fondoPlanoGuardado = false;
       let croquisGuardados = 0;
       const nombreSeguro = valor => String(valor || '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1342,18 +1352,30 @@ async function exportarPericiaIndividual(id) {
 
       for (let indice = 0; indice < (Array.isArray(registro.fotos) ? registro.fotos.length : 0); indice++) {
         const foto = registro.fotos[indice];
+        const baseFoto = 'Foto_' + String(indice + 1).padStart(3, '0') + '_' +
+          nombreSeguro(foto && foto.sectorToma || 'Fotografia') + '_' +
+          nombreSeguro(foto && foto.id != null ? foto.id : String(indice + 1));
         try {
-          const blobFoto = await convertirDataURLABlob(foto && foto.dataUrl);
-          const extension = blobFoto.type.includes('png') ? 'png' :
-            (blobFoto.type.includes('webp') ? 'webp' : 'jpg');
-          const sector = nombreSeguro(foto && foto.sectorToma || 'Fotografia');
-          const idFoto = nombreSeguro(foto && foto.id != null ? foto.id : String(indice + 1));
-          const nombreFoto = 'Foto_' + String(indice + 1).padStart(3, '0') +
-            '_' + sector + '_' + idFoto + '.' + extension;
-          await escribirArchivo(carpetaFotos, nombreFoto, blobFoto);
+          const blobVista = await convertirDataURLABlob(foto && foto.dataUrl);
+          const extensionVista = blobVista.type.includes('png') ? 'png' :
+            (blobVista.type.includes('webp') ? 'webp' : 'jpg');
+          await escribirArchivo(carpetaFotos, baseFoto + '_Vista.' + extensionVista, blobVista);
           fotosGuardadas++;
-        } catch (errorFoto) {
-          erroresAnexos.push('Fotografía ' + (indice + 1) + ': ' + String(errorFoto && errorFoto.message || errorFoto));
+        } catch (errorVista) {
+          erroresAnexos.push('Vista de fotografía ' + (indice + 1) + ': ' +
+            String(errorVista && errorVista.message || errorVista));
+        }
+        if (foto && foto.dataUrlOriginal) {
+          try {
+            const blobOriginal = await convertirDataURLABlob(foto.dataUrlOriginal);
+            const extensionOriginal = blobOriginal.type.includes('png') ? 'png' :
+              (blobOriginal.type.includes('webp') ? 'webp' : 'jpg');
+            await escribirArchivo(carpetaFotos, baseFoto + '_Original.' + extensionOriginal, blobOriginal);
+            fotosOriginalesGuardadas++;
+          } catch (errorOriginal) {
+            erroresAnexos.push('Original de fotografía ' + (indice + 1) + ': ' +
+              String(errorOriginal && errorOriginal.message || errorOriginal));
+          }
         }
       }
 
@@ -1398,6 +1420,18 @@ async function exportarPericiaIndividual(id) {
           croquisGuardados++;
         } catch (errorCroquis) {
           erroresAnexos.push('Imagen del croquis: ' + String(errorCroquis && errorCroquis.message || errorCroquis));
+        }
+      }
+      if (registro.fondoPlanoDataUrl) {
+        try {
+          const blobFondo = await convertirDataURLABlob(registro.fondoPlanoDataUrl);
+          const extensionFondo = blobFondo.type.includes('png') ? 'png' :
+            (blobFondo.type.includes('webp') ? 'webp' : 'jpg');
+          await escribirArchivo(carpetaCroquis, 'Fondo_Plano_Original.' + extensionFondo, blobFondo);
+          fondoPlanoGuardado = true;
+          croquisGuardados++;
+        } catch (errorFondo) {
+          erroresAnexos.push('Fondo del plano: ' + String(errorFondo && errorFondo.message || errorFondo));
         }
       }
       if (Array.isArray(registro.croquisElementos) && registro.croquisElementos.length) {
@@ -1450,9 +1484,11 @@ async function exportarPericiaIndividual(id) {
         ? '\nEl informe formal también quedó guardado en “Informe”.'
         : (textoInforme.trim() ? '\nNo se pudo guardar el informe formal: ' + motivoErrorInforme :
           '\nNo se generó un informe formal porque el registro no contiene texto final.');
-      const detalleAnexos = '\nFotografías guardadas: ' + fotosGuardadas + ' de ' +
+      const detalleAnexos = '\nVistas fotográficas guardadas: ' + fotosGuardadas + ' de ' +
         (Array.isArray(registro.fotos) ? registro.fotos.length : 0) +
-        '\nArchivos de croquis guardados: ' + croquisGuardados + '.' +
+        '\nFotografías originales guardadas: ' + fotosOriginalesGuardadas +
+        '\nArchivos de croquis/fondo guardados: ' + croquisGuardados +
+        (fondoPlanoGuardado ? ' (incluye fondo de plano).' : '.') +
         (erroresAnexos.length ? '\n\nAdvertencias en anexos:\n' + erroresAnexos.slice(0, 5).join('\n') : '');
       alert('Respaldo guardado y carpetas creadas en:\nAUTO PERITIA / ' + identificadorPericia +
         '\n\nEl archivo JSON quedó en “Respaldo de datos”.' + detalleInforme + detalleAnexos);
@@ -1597,6 +1633,7 @@ function importarBackupJSON(event) {
       return;
     }
 
+    let paquetesImportacion = new Map();
     let registrosVerificados = 0;
     let registrosHeredados = 0;
     let registrosOmitidosPorEliminacion = 0;
@@ -1628,7 +1665,16 @@ function importarBackupJSON(event) {
         registrosOmitidosPorEliminacion = Number(preparacion.omitidos) || 0;
         registrosRecreadosPorEliminacion = Number(preparacion.recreados) || 0;
       }
+      // Preparar todos los anexos binarios antes de abrir la transacción IndexedDB.
+      // Así la restauración y la transferencia no vuelven a guardar imágenes Base64
+      // dentro de la tabla de informes.
+      paquetesImportacion = new Map();
+      for (const registro of datos) {
+        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
+        paquetesImportacion.set(String(registro.id), paquete);
+      }
     } catch (errorIntegridad) {
+      paquetesImportacion.clear();
       console.error('Falló la verificación de integridad del respaldo:', errorIntegridad);
       alert('No se importó ningún registro. Falló la verificación de integridad: ' +
         (errorIntegridad?.message || 'sello inválido.'));
@@ -1711,8 +1757,36 @@ function importarBackupJSON(event) {
           );
           registrosOmitidosPorEliminacion += datos.length - datosAImportar.length;
 
+          if (!(paquetesImportacion instanceof Map)) {
+            throw new Error('No se prepararon los anexos binarios. No se importó ningún registro.');
+          }
+          const programarGuardadoImportado = (paqueteBase, idDestino, identidadDestino) => {
+            if (!paqueteBase) throw new Error('Falta el paquete binario de una pericia importada.');
+            const paquete = String(paqueteBase.registro.id) === String(idDestino)
+              ? paqueteBase
+              : window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paqueteBase, idDestino);
+            paquete.registro.identidadRegistro = identidadDestino ||
+              paquete.registro.identidadRegistro || String(idDestino);
+            const storeAdjuntos = tx.objectStore('adjuntos');
+            const consultaAdjuntos = storeAdjuntos.index('periciaId').getAllKeys(
+              IDBKeyRange.only(String(idDestino))
+            );
+            consultaAdjuntos.onsuccess = () => {
+              (consultaAdjuntos.result || []).forEach(clave => storeAdjuntos.delete(clave));
+              paquete.adjuntos.forEach(adjunto => storeAdjuntos.put(adjunto));
+              store.put(paquete.registro);
+            };
+            consultaAdjuntos.onerror = () => {
+              errorTransaccion = consultaAdjuntos.error ||
+                new Error('No se pudieron reemplazar los anexos de la pericia importada.');
+              try { tx.abort(); } catch (_) {}
+            };
+            return paquete.registro;
+          };
+
           datosAImportar.forEach(itemOriginal => {
             const item = { ...itemOriginal };
+            const paqueteOriginal = paquetesImportacion.get(String(item.id));
             const firma = obtenerFirmaPericia(item);
 
             const copiaConflicto = existentes.find(registro =>
@@ -1733,15 +1807,15 @@ function importarBackupJSON(event) {
                   (identidadAbierta && identidadAbierta === String(identidad || ''))
                 );
                 if (editorAbierto) {
-                  // No reemplazar el contenido que permanece visible en el editor:
-                  // la versión recibida queda preservada como conflicto separado.
                   const copia = crearCopiaConflictoPericia(item, item.id);
-                  store.put(copia);
+                  const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                    paqueteOriginal, copia.id
+                  );
+                  programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
                   existentes.push(copia);
                   conflictos++;
                 } else {
-                  window.AutoPeritIAAdjuntosLocales.eliminarAdjuntosEnTransaccion(tx, mismoRegistro.id);
-                  store.put({ ...item, id: mismoRegistro.id, identidadRegistro: identidad || undefined });
+                  programarGuardadoImportado(paqueteOriginal, mismoRegistro.id, identidad);
                   actualizados++;
                 }
               }
@@ -1751,7 +1825,10 @@ function importarBackupJSON(event) {
             const mismoId = existentes.find(registro => String(registro.id) === String(item.id));
             if (mismoId) {
               const copia = crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                paqueteOriginal, copia.id
+              );
+              programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               existentes.push(copia);
               conflictos++;
               return;
@@ -1762,33 +1839,42 @@ function importarBackupJSON(event) {
               obtenerClaveIdentidadPericia(registro) === claveNatural
             );
             if (mismaClaveNatural) {
-              // COP/sumario/año/período coincidentes con identidad distinta:
-              // conservar el contenido recibido como conflicto explícito, no como
-              // una segunda pericia aparentemente normal.
               const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              if (String(copia.id) !== String(item.id)) {
+                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                  paqueteOriginal, copia.id
+                );
+                programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
+              } else {
+                programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
+              }
               existentes.push(copia);
               conflictos++;
               return;
             }
 
-            // El COP debe ser único dentro del mismo año y período aunque cambie
-            // el sumario. Los datos importados se preservan como conflicto.
             const mismaNumeracionCOP = buscarDuplicadoCOP(item, existentes);
             if (mismaNumeracionCOP) {
               const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
-              store.put(copia);
+              if (String(copia.id) !== String(item.id)) {
+                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
+                  paqueteOriginal, copia.id
+                );
+                programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
+              } else {
+                programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
+              }
               existentes.push(copia);
               conflictos++;
               return;
             }
 
             item.identidadRegistro = item.identidadRegistro || obtenerIdentidadLegadaPericia(item) || undefined;
-            store.put(item);
+            programarGuardadoImportado(paqueteOriginal, item.id, item.identidadRegistro);
             existentes.push(item);
             importados++;
           });
@@ -1820,6 +1906,7 @@ function importarBackupJSON(event) {
       };
 
       tx.oncomplete = () => {
+        paquetesImportacion.clear();
         actualizarContadorBD();
         renderizarBD();
         notificarCambioBaseLocal('importacion');
@@ -1837,6 +1924,7 @@ function importarBackupJSON(event) {
         console.error('Error al importar el respaldo:', errorTransaccion || tx.error);
       };
       tx.onabort = () => {
+        paquetesImportacion.clear();
         console.error('Importación cancelada:', errorTransaccion || tx.error);
         alert('No se confirmó la importación. ' +
           (errorTransaccion?.message || 'La base local revirtió la transacción completa.'));
