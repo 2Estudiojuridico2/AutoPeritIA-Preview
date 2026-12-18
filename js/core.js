@@ -715,7 +715,21 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
       }))
     : [];
   const contextoGPS = window.AutoPeritIAGPS || null;
-  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS (solo metadatos; las imágenes no se transmiten):\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n`;
+  const incluirImagenes = document.getElementById('aiIncluirImagenes')?.checked === true;
+  const imagenesParaIA = incluirImagenes
+    ? (Array.isArray(fotosAnexo) ? fotosAnexo : []).slice(0, 6).map(foto => {
+        const dataUrl = String(foto.dataUrl || '');
+        const coincidencia = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+        if (!coincidencia) return null;
+        return {
+          mimeType: coincidencia[1].toLowerCase(),
+          data: coincidencia[2],
+          dataUrl,
+          label: [foto.epigrafe || '', foto.sectorToma || ''].filter(Boolean).join(' · ')
+        };
+      }).filter(Boolean)
+    : [];
+  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS:\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n\nANÁLISIS VISUAL: ${imagenesParaIA.length ? 'Se adjuntan ' + imagenesParaIA.length + ' fotografía(s) optimizada(s) seleccionada(s) expresamente por el usuario. Describí solo rasgos visuales observables, indicando límites de resolución, perspectiva u oclusión; no infieras causalidad ni identidad.' : 'No se transmitieron imágenes. Solo se proporcionan epígrafes y metadatos; no afirmes haber examinado fotografías.'}\n`;
 
   const modelo = aiConfig.model;
   const btn = document.getElementById('btnGenerar');
@@ -733,6 +747,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         ...aiConfig,
         systemPrompt: SYSTEM_PROMPT,
         userPrompt: datosUsuario,
+        images: imagenesParaIA,
         signal: controlador.signal
       });
     } catch (error) {
