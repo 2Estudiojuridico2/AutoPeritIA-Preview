@@ -21,7 +21,17 @@
 
   function clonarRegistro(registro) {
     if (typeof structuredClone === 'function') return structuredClone(registro);
-    return JSON.parse(JSON.stringify(registro));
+    const clonar = valor => {
+      if (valor instanceof Blob) return valor.slice(0, valor.size, valor.type);
+      if (Array.isArray(valor)) return valor.map(clonar);
+      if (valor && typeof valor === 'object') {
+        const copia = {};
+        Object.keys(valor).forEach(clave => { copia[clave] = clonar(valor[clave]); });
+        return copia;
+      }
+      return valor;
+    };
+    return clonar(registro);
   }
 
   function claveAdjunto(idPericia, rol, idElemento) {
@@ -68,8 +78,8 @@
   async function crearAdjunto(idPericia, rol, idElemento, dataUrl) {
     const clave = claveAdjunto(idPericia, rol, idElemento);
     const cache = rol === 'foto-original' ? null : cacheAdjuntosMemoria.get(clave);
-    if (cache?.dataUrl === dataUrl) return cache.adjunto;
-    const blob = dataUrlABlob(dataUrl);
+    if (typeof dataUrl === 'string' && cache?.dataUrl === dataUrl) return cache.adjunto;
+    const blob = dataUrl instanceof Blob ? dataUrl : dataUrlABlob(dataUrl);
     const sha256 = await calcularHuellaBlob(blob);
     const adjunto = {
       clave,
@@ -107,7 +117,9 @@
         idsFoto.add(fotoId);
         const refsFoto = { ...(foto.referenciasAdjuntos || {}) };
         for (const [campo, rol] of [['dataUrl', 'foto-preview'], ['dataUrlOriginal', 'foto-original']]) {
-          const valor = foto[campo];
+          const valor = campo === 'dataUrlOriginal'
+            ? (foto.dataUrlOriginal || foto.blobOriginal)
+            : foto[campo];
           if (valor == null || valor === '') {
             if (campo === 'dataUrl' && !refsFoto[rol]) {
               throw new Error('La fotografía ' + (indice + 1) + ' no contiene su vista optimizada.');
@@ -120,6 +132,7 @@
           adjuntos.push(adjunto);
           refsFoto[rol] = adjunto.clave;
           delete foto[campo];
+          if (campo === 'dataUrlOriginal') delete foto.blobOriginal;
         }
         foto.referenciasAdjuntos = refsFoto;
         fotosPreparadas.push(foto);
