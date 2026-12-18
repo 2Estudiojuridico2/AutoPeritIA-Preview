@@ -845,6 +845,7 @@ async function guardarEnBD(silencioso = false) {
           foto.referenciasAdjuntos = { ...persistida.referenciasAdjuntos };
         }
         delete foto.dataUrlOriginal;
+        delete foto.blobOriginal;
       });
     }
 
