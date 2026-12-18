@@ -833,6 +833,21 @@ async function guardarEnBD(silencioso = false) {
       return false;
     }
 
+    // Tras confirmar el guardado, las fotos conservan su vista optimizada y
+    // sus referencias binarias, pero liberan los Data URL originales de RAM.
+    // La exportación y los respaldos recuperan el original desde IndexedDB.
+    if (Array.isArray(fotosAnexo) && Array.isArray(resultadoGuardado.registro?.fotos)) {
+      fotosAnexo.forEach((foto, indice) => {
+        const persistida = resultadoGuardado.registro.fotos[indice];
+        if (!foto || !persistida) return;
+        if (String(foto.id ?? indice) !== String(persistida.id ?? indice)) return;
+        if (persistida.referenciasAdjuntos) {
+          foto.referenciasAdjuntos = { ...persistida.referenciasAdjuntos };
+        }
+        delete foto.dataUrlOriginal;
+      });
+    }
+
     // El identificador solo queda asignado después de confirmar la escritura.
     informeActualId = registro.id;
     identidadPericiaActual = registro.identidadRegistro || null;
