@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pericias Viales CABA - Sistema Integral v6</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="./css/styles.css?v=20261205-informe-saltos-linea" />
+  <style>
+    /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
+    html, body { overscroll-behavior-y: none; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Sección Investigación Científica Vial - CABA</h1>
+      <span>Perito Actuante: OFL Mayor Lionel ZURITA (LP 11500) • Origen: <strong id="origenDispositivo">PC</strong></span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="sync-pill" id="syncIndicador"><span class="dot" id="syncDot"></span><span id="syncTexto">Sync: Local</span></span>
+      <span id="dbCounter" style="font-size:0.85rem; color:var(--muted);">Base Local: 0 informes</span>
+    </div>
+  </header>
+
+  <div class="notice-box" role="note" style="margin:10px 0; font-size:0.84rem;">
+    <strong>Impresión formal sin marcas del navegador:</strong>
+    al abrir la vista de impresión o guardar como PDF, ingresá en «Más ajustes» y desmarcá
+    «Encabezados y pies de página». Esa opción del navegador controla la fecha, hora, URL
+    y numeración automática de los márgenes; la aplicación no puede modificarla por código.
+    El informe conserva su propia hoja A4 vertical, márgenes y formato institucional.
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" aria-keyshortcuts="Control+Alt+I" title="Atajo: Ctrl + Alt + I" onclick="cambiarTab('editor', this)">📝 1. <u>I</u>nforme Técnico</button>
+    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+F" title="Atajo: Ctrl + Alt + F" onclick="cambiarTab('anexo', this)">📷 2. Anexo I <u>F</u>otos (<span id="fotoCount">0</span>)</button>
+    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+C" title="Atajo: Ctrl + Alt + C" onclick="cambiarTab('croquis', this)">🗺️ 3. Anexo II <u>C</u>roquis</button>
+    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+E" title="Atajo: Ctrl + Alt + E" onclick="cambiarTab('elevacion', this)">📨 4. Nota de <u>E</u>levación</button>
+    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+T" title="Atajo: Ctrl + Alt + T" onclick="cambiarTab('plantillas', this)">⚙️ 5. <u>T</u>extos Genéricos</button>
+    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+B" title="Atajo: Ctrl + Alt + B" onclick="cambiarTab('basedatos', this)">🗄️ 6. <u>B</u>ase / Sync</button>
+  </div>
+
+<section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 6 · Informe Técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:16.6667%"></span></div></section>
+<section class="estado-trabajo" aria-label="Estado operativo de AutoPeritIA">
+  <div class="estado-trabajo-item">
+    <span class="estado-trabajo-dot" id="estadoConexionDot" aria-hidden="true"></span>
+    <div><span class="estado-trabajo-label">Conectividad</span><strong id="estadoConexionTrabajo" aria-live="polite">Comprobando conexión…</strong></div>
+  </div>
+  <div class="estado-trabajo-item">
+    <span class="estado-trabajo-dot" id="estadoFotosDot" class="estado-trabajo-dot is-ok" aria-hidden="true"></span>
+    <div><span class="estado-trabajo-label">Fotografías</span><strong id="estadoFotosTrabajo" aria-live="polite">0 listas · sin pendientes</strong></div>
+  </div>
+  <div class="estado-trabajo-item">
+    <span class="estado-trabajo-dot" id="estadoGuardadoDot" aria-hidden="true"></span>
+    <div><span class="estado-trabajo-label">Guardado local</span><strong id="estadoGuardadoTrabajo" aria-live="polite">Autoguardado disponible</strong></div>
+  </div>
+</section>
+
+<section class="workspace-dashboard" aria-label="Centro de trabajo pericial">
+  <div class="workspace-dashboard-head">
+    <div>
+      <span class="workspace-eyebrow">AUTOPERITIA · ENTORNO OPERATIVO</span>
+      <h2>Centro de trabajo pericial</h2>
+      <p>Relevá, documentá y prepará tus actuaciones desde un único espacio. El trabajo se conserva primero en este dispositivo.</p>
+    </div>
+    <div class="workspace-dashboard-actions">
+      <button type="button" class="btn-primary" onclick="cambiarTab('editor', document.querySelectorAll('.tab-btn')[0])">Abrir informe</button>
+      <button type="button" class="btn-success" onclick="nuevoInforme()">＋ Nueva pericia</button>
+    </div>
+  </div>
+  <div class="workspace-shortcuts" aria-label="Accesos directos">
+    <button type="button" class="workspace-shortcut" onclick="cambiarTab('anexo', document.querySelectorAll('.tab-btn')[1])">
+      <span class="workspace-shortcut-icon">📷</span>
+      <span><strong>Registro fotográfico</strong><small>Capturar, clasificar y preparar el Anexo I</small></span>
+      <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
+    </button>
+    <button type="button" class="workspace-shortcut" onclick="cambiarTab('croquis', document.querySelectorAll('.tab-btn')[2])">
+      <span class="workspace-shortcut-icon">🗺️</span>
+      <span><strong>Croquis vial</strong><small>Ubicación, vehículos, vestigios y cotas</small></span>
+      <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
+    </button>
+    <button type="button" class="workspace-shortcut" onclick="cambiarTab('basedatos', document.querySelectorAll('.tab-btn')[5])">
+      <span class="workspace-shortcut-icon">🗄️</span>
+      <span><strong>Mis pericias</strong><small>Buscar, abrir y respaldar actuaciones locales</small></span>
+      <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
+    </button>
+    <button type="button" class="workspace-shortcut" onclick="window.location.href='./clientes.html'">
+      <span class="workspace-shortcut-icon">👥</span>
+      <span><strong>Usuarios y permisos</strong><small>Acceso, registro y administración de cuentas</small></span>
+      <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+  <div class="workspace-local-note">
+    <span class="workspace-local-indicator" aria-hidden="true"></span>
+    <span><strong>Modo local primero</strong> · No necesitás conexión para continuar con el relevamiento. Google Drive permanece como respaldo opcional.</span>
+  </div>
+</section>
+<script>
+(function () {
+  const texto = document.getElementById('estadoConexionTrabajo');
+  const punto = document.getElementById('estadoConexionDot');
+  if (!texto || !punto) return;
+  const actualizar = () => {
+    const conectado = navigator.onLine;
+    texto.textContent = conectado
+      ? 'Red disponible · datos locales protegidos'
+      : 'Sin conexión · modo local disponible';
+    punto.className = 'estado-trabajo-dot ' + (conectado ? 'is-ok' : 'is-warn');
+  };
+  window.addEventListener('online', actualizar);
+  window.addEventListener('offline', actualizar);
+  actualizar();
+})();
+</script>
+
+  <div class="notice-box" role="note" style="margin:8px 0; font-size:0.82rem;">Accesos rápidos de pestañas: <strong>Ctrl + Alt + I</strong> Informe · <strong>Ctrl + Alt + F</strong> Fotos · <strong>Ctrl + Alt + C</strong> Croquis · <strong>Ctrl + Alt + E</strong> Elevación · <strong>Ctrl + Alt + T</strong> Textos · <strong>Ctrl + Alt + B</strong> Base / Sync. (Fuera de campos de escritura).</div>
+
+  <details class="ai-settings">
+    <summary>
+      <span>✨ Laboratorio de IA · Multimodelo</span>
+      <small>OpenAI · Claude · Gemini · configuración independiente</small>
+    </summary>
+    <div class="ai-settings-content">
+      <div class="ai-provider-grid">
+        <label for="aiProviderSelect">Proveedor
+          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="window.AutoPeritIAAI.updateModels()">
+            <option value="google">Google · Gemini</option>
+            <option value="openai">OpenAI · ChatGPT</option>
+            <option value="anthropic">Anthropic · Claude</option>
+          </select>
+        </label>
+        <label for="modeloSelect">Modelo
+          <select id="modeloSelect" aria-label="Modelo de inteligencia artificial"></select>
+        </label>
+        <label class="ai-key-field" for="apiKeyInput">Clave API del proveedor seleccionado
+          <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Pegá tu clave API">
+        </label>
+      </div>
+      <div class="api-bar ai-actions">
+        <button type="button" onclick="guardarApiKey()">💾 Guardar configuración</button>
+        <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
+        <span class="api-status" id="apiStatus" aria-live="polite"></span>
+      </div>
+      <p class="ai-security-note"><strong>Privacidad:</strong> las claves se guardan en el almacenamiento local de este navegador. La llamada se realiza directamente al proveedor seleccionado. No se envían datos del informe al probar conexión; al redactar, se transmite el contenido necesario para generar el texto. No uses equipos compartidos y revocá las claves que ya no utilices.</p>
+    </div>
+  </details>
+
+  <!-- PESTAÑA 1: EDITOR PRINCIPAL -->
+  <div id="tab-editor" class="grid">
+    <div class="card">
+      <h2>
+        <span>Relevamiento Pericial por Ítems</span>
+        <button type="button" class="btn-danger" onclick="nuevoInforme()">+ Nuevo / Limpiar</button>
+      </h2>
+
+      <div class="sub-tabs">
+        <button type="button" class="sub-btn active" onclick="cambiarSubTab('generales', this)">1. Sumario y Fecha</button>
+        <button type="button" class="sub-btn" onclick="cambiarSubTab('ocular', this)">2. Inspección Ocular</button>
+        <button type="button" class="sub-btn" onclick="cambiarSubTab('vehiculos', this)">3. Vehículos y Daños (<span id="vehiculosCount">1</span>)</button>
+      </div>
+
+      <!-- SUB-SOLAPA 1 -->
+      <div id="sub-generales">
+        <div class="row-3">
+          <div>
+            <label>N° Informe Técnico</label>
+            <input type="text" id="numInforme" placeholder="Ej: 2971-25" oninput="actualizarNotaElevacion()">
+          </div>
+          <div>
+            <label>Sumario / Actuaciones (Ref. Srio.)</label>
+            <input type="text" id="sumario" placeholder="Ej: 720491" oninput="actualizarNotaElevacion()">
+          </div>
+          <div>
+            <label>Comisaría Vecinal</label>
+            <input type="text" id="comisaria" placeholder="Ej: 10B" oninput="actualizarNotaElevacion()">
+          </div>
+        </div>
+        <div class="row-3" style="margin-top:8px;">
+          <div>
+            <label>Fiscalía (UFLA)</label>
+            <select id="fiscalia" onchange="actualizarNotaElevacion()">
+              <option value="OESTE">UFLA OESTE</option>
+              <option value="NORTE">UFLA NORTE</option>
+              <option value="SUR">UFLA SUR</option>
+              <option value="ESTE">UFLA ESTE</option>
+            </select>
+          </div>
+          <div>
+            <label>Carátula</label>
+            <input type="text" id="caratula" value="LESIONES CULPOSAS" oninput="actualizarNotaElevacion()">
+          </div>
+          <div>
+            <label>Hora de Arribo</label>
+            <input type="time" id="horaArribo">
+          </div>
+        </div>
+
+        <div style="margin-top:8px; background:#131c31; padding:10px; border-radius:8px; border:1px solid var(--border);">
+          <label>Fecha del Escrito del Informe Técnico:</label>
+          <div class="row-2">
+            <input type="date" id="fechaInformeInput">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="usarFechaSistema" checked onchange="toggleFechaSistema()">
+              <span>Usar fecha actual del sistema</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label>Efectivo de Consigna (Jerarquía, Nombre, LP y Dependencia):</label>
+          <input type="text" id="consigna" placeholder="Ej: jerarquía, nombre, LP y dependencia del personal interviniente">
+        </div>
+      </div>
+
+      <!-- SUB-SOLAPA 2 -->
+      <div id="sub-ocular" class="hidden">
+        <div>
+          <label>Lugar del Relevamiento (Calle/Intersección y Sentido en CABA):</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="lugarHecho" placeholder="Ej: Av. General Paz (sentido Sur) y bajada Nasarre" oninput="sincronizarResumenVehiculos()">
+            <button type="button" style="flex:0 0 auto; width:auto; padding:0 12px; background:#334155; color:white;" onclick="obtenerGPS()">📍 GPS</button>
+          </div>
+        </div>
+
+        <div class="row-3" style="margin-top:8px;">
+          <div>
+            <label>Estado de Calzada</label>
+            <select id="ocularCalzada">
+              <option value="" selected disabled>Seleccionar / No informado</option>
+              <option value="calzada asfáltica en condiciones operativas y seca">Asfáltica operativa y seca</option>
+              <option value="calzada asfáltica en condiciones operativas y húmeda">Asfáltica operativa y húmeda</option>
+              <option value="calzada de hormigón en condiciones operativas">Hormigón operativa</option>
+              <option value="calzada con deterioro superficial">Con deterioro superficial</option>
+            </select>
+          </div>
+          <div>
+            <label>Iluminación</label>
+            <select id="ocularLuz">
+              <option value="" selected disabled>Seleccionar / No informado</option>
+              <option value="iluminación natural diurna">Natural diurna</option>
+              <option value="iluminación artificial funcional">Artificial funcional</option>
+              <option value="iluminación artificial deficiente">Artificial deficiente</option>
+              <option value="escasa visibilidad nocturna">Escasa visibilidad nocturna</option>
+            </select>
+          </div>
+          <div>
+            <label>Preservación de Escena</label>
+            <select id="ocularEscena">
+              <option value="" selected disabled>Seleccionar / No informado</option>
+              <option value="removida">Removida al arribo</option>
+              <option value="preservada">Preservada sin alterar</option>
+              <option value="parcial">Parcialmente removida</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label>Observaciones de Inspección Ocular, Huellas y Vestigios en Calzada:</label>
+          <textarea id="ocularDetalle" placeholder="Describí traza, carriles, señalización, huellas de frenado/derrape, restos plásticos, vidrios, fluidos o ausencia de vestigios..."></textarea>
+        </div>
+
+        <div class="chips" style="margin-top:6px;">
+          <span class="chip" onclick="insertarEnCampo('ocularDetalle', 'Se hace constar que la escena principal se hallaba removida en su emplazamiento posimpacto al momento del arribo del personal pericial, motivo por el cual no se evaluaron vestigios estáticos sobre la calzada.')">+ Escena removida sin vestigios</span>
+          <span class="chip" onclick="insertarEnCampo('ocularDetalle', 'Se constataron restos vítreos y fragmentos plásticos dispersos sobre la calzada.')">+ Restos vítreos/plásticos</span>
+          <span class="chip" onclick="insertarEnCampo('ocularDetalle', 'Se relevó huella de frenado rectilínea sobre la calzada.')">+ Huella de frenado</span>
+        </div>
+      </div>
+
+      <!-- SUB-SOLAPA 3 -->
+      <div id="sub-vehiculos" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.84rem; color:var(--muted);">Agregá únicamente los rodados inspeccionados (1, 2, 3...):</span>
+          <button type="button" class="btn-success" style="flex:0 0 auto; padding:6px 12px; font-size:0.82rem;" onclick="agregarVehiculo()">+ Agregar Vehículo</button>
+        </div>
+        <div id="contenedorVehiculos"></div>
+      </div>
+
+      <div>
+        <label>Notas Adicionales / Dictado por Voz en Vía Pública:</label>
+        <textarea id="notasExtra" style="min-height:66px;" placeholder="Dictá por voz observaciones rápidas o detalles extra para que Gemini integre en la redacción..."></textarea>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-voice" id="btnVoz" onclick="toggleDictado()">🎤 Dictar por Voz</button>
+        <button type="button" class="btn-primary" id="btnGenerar" onclick="generarInforme()">✨ Redactar Informe Completo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Vista Previa Oficial — A4 vertical • Interlineado 1.5 • Márgenes: superior 4 cm, derecho 1 cm, inferior 2 cm, izquierdo 3 cm</span>
+      </h2>
+      <div class="paper-sheet-scroll">
+        <div class="paper-sheet" id="hojaOficial">
+          <div class="first-page-banner" id="bannerPrimeraPagina"></div>
+          <div class="body-content" id="resultadoInforme" contenteditable="true" oninput="textoEditadoManualmente=true; recalcularFojasTotales();">Completá los datos por solapas a la izquierda y presioná "Redactar Informe Completo"...</div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-success" onclick="guardarEnBD()">💾 Guardar</button>
+        <button type="button" class="btn-primary" onclick="descargarWordSoloInforme()">📄 Informe (.doc)</button>
+        <button type="button" class="btn-primary" onclick="descargarWordSoloAnexo()">📷 Anexo Fotos (.doc)</button>
+        <button type="button" class="btn-primary" onclick="descargarWordSoloCroquis()">🗺️ Anexo II Croquis (.doc)</button>
+        <button type="button" class="btn-warning" onclick="imprimirPDFCompleto()">🖨️ Imprimir / PDF</button>
+        <button type="button" style="background:#334155; color:white;" onclick="copiarInforme()">📋 Copiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 2: ANEXO I FOTOGRÁFICO -->
+  <div id="tab-anexo" class="card hidden">
+    <h2>
+      <span>Anexo I - Plantilla Fotográfica Ilustrativa</span>
+      <div style="display:flex; gap:8px;">
+        <label style="background:var(--accent); color:white; padding:8px 14px; border-radius:6px; cursor:pointer; margin:0; font-size:0.86rem;">
+          ➕ Cargar Fotos
+          <input type="file" id="inputFotos" accept="image/*" multiple style="display:none;" onchange="cargarFotos(event)">
+        </label>
+        <button type="button" class="btn-primary" style="padding:8px 14px; min-width:auto;" onclick="descargarWordSoloAnexo()">📷 Descargar Anexo (.doc)</button>
+        <button type="button" class="btn-warning" style="padding:8px 14px; min-width:auto;" onclick="imprimirAnexoFotosSolo()">🖨️ Imprimir Anexo I</button>
+      </div>
+    </h2>
+
+    <div class="row-4" style="background:#172033; padding:12px; border-radius:8px; border:1px solid var(--border);">
+      <div>
+        <label>Distribución por Hoja A4:</label>
+        <select id="fotosPorPagina" onchange="recalcularLayoutFotos()">
+          <option value="auto">Automática (Ajuste dinámico)</option>
+          <option value="4">4 Fotos por página (2x2)</option>
+          <option value="6" selected>6 Fotos por página (2x3)</option>
+          <option value="8">8 Fotos por página (2x4)</option>
+        </select>
+      </div>
+      <div>
+        <label>Alto de cada Foto (mm):</label>
+        <input type="number" id="altoFotoMM" value="50" min="30" max="105" onchange="recalcularFojasTotales()">
+      </div>
+      <div>
+        <label>Columnas por Fila:</label>
+        <select id="columnasFoto" onchange="recalcularFojasTotales()">
+          <option value="2" selected>2 Columnas (Simétrico)</option>
+          <option value="3">3 Columnas (Compacto)</option>
+        </select>
+      </div>
+      <div>
+        <label>Hojas estimadas del Anexo I:</label>
+        <input type="text" id="paginasAnexoInfo" value="0 hojas" readonly style="color:var(--accent); font-weight:bold;">
+      </div>
+    </div>
+
+    <div class="photo-grid" id="galeriaFotos"></div>
+  </div>
+
+  <!-- PESTAÑA 3: ANEXO II CROQUIS CALLEJERO Y COTAS (SIN ESCALA) -->
+  <div id="tab-croquis" class="card hidden">
+    <h2>
+      <span>Anexo II - Croquis Callejero de Ubicación, Vestigios, Cotas y Cartelería (SIN ESCALA)</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-success" style="padding:7px 12px; font-size:0.82rem; min-width:auto;" onclick="guardarCroquisEnAnexo()">💾 Fijar Croquis al Caso</button>
+        <button type="button" class="btn-primary" style="padding:7px 12px; font-size:0.82rem; min-width:auto;" onclick="descargarWordSoloCroquis()">🗺️ Descargar Anexo II (.doc)</button>
+      </div>
+    </h2>
+
+    <div class="row-2">
+      <!-- Base cartográfica callejera (no satelital) -->
+      <div class="croquis-toolbar">
+        <label style="color:#60a5fa; font-weight:700;">1. Base Callejera (Mapa Vectorial CABA - Sin Satélite)</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="buscarCalleMapa" placeholder="Ej: Av. General Paz y Nasarre, CABA" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarEnMapaCallejero();}">
+          <button type="button" class="btn-primary" style="flex:0 0 auto; min-width:auto; padding:7px 12px;" onclick="buscarEnMapaCallejero()">Buscar</button>
+          <button type="button" class="btn-voice" style="flex:0 0 auto; min-width:auto; padding:7px 12px;" onclick="centrarMapaGPS()" aria-label="Centrar mapa mediante GPS" title="Centrar mapa mediante GPS">📍</button>
+          <button type="button" class="btn-voice" id="btnBrujulaCroquis" style="flex:0 0 auto; min-width:auto; padding:7px 12px;" onclick="alternarBrujulaCroquis()" aria-label="Detectar el Norte mediante la brújula del celular">🧭 Detectar Norte</button>
+        </div>
+        <div id="estadoBusquedaMapa" style="font-size:0.78rem; color:var(--muted); min-height:18px;"></div>
+        <div id="estadoBrujulaCroquis" role="status" aria-live="polite" style="font-size:0.78rem; color:var(--muted); min-height:18px;">El GPS ubica el teléfono. Activá la brújula, aceptá el permiso y mantené el celular lo más horizontal posible. Norte magnético; si no hay sensor, podés orientar la rosa manualmente.</div>
+        <div style="display:flex; align-items:center; gap:8px; margin:7px 0; flex-wrap:wrap;">
+          <label for="alcanceRecorteMetros" style="font-size:0.82rem; margin:0;">Alcance del recorte (radio en metros):</label>
+          <input type="number" id="alcanceRecorteMetros" value="50" min="5" max="500" step="5" style="width:95px;">
+          <small style="color:var(--muted);">Estándar: 50 m. Editable entre 5 y 500 m.</small>
+        </div>
+        <div class="zoom-croquis-control">
+          <strong>Zoom continuo del trazado:</strong>
+          <button type="button" class="btn-voice" onclick="establecerZoomCalzada(zoomCroquisVial/1.15)" aria-label="Alejar">−</button>
+          <input id="zoomCroquisControl" type="range" min="0.7" max="5" step="0.05" value="1" oninput="establecerZoomCalzada(this.value)" aria-label="Nivel de zoom del trazado">
+          <button type="button" class="btn-voice" onclick="establecerZoomCalzada(zoomCroquisVial*1.15)" aria-label="Acercar">+</button>
+          <output id="zoomCroquisValor">100%</output>
+          <small>Rango 70–500 %. Acercá o alejá la vista sin modificar coordenadas. Con el plano ampliado, mové dos dedos juntos para recorrerlo.</small>
+        </div>
+        <div id="mapaBaseCABA"></div>
+        <div class="btn-group">
+          <button type="button" class="btn-success" onclick="importarPlanoCallejeroAlLienzo()">🗺️ Tomar Recorte Callejero al Croquis</button>
+          <button type="button" class="btn-voice" onclick="limpiarFondoCroquis()">⬜ Hoja Blanca</button>
+        </div>
+      </div>
+
+      <!-- Herramientas de fijación, cotas y cartelería -->
+      <div class="croquis-toolbar">
+        <label style="color:#60a5fa; font-weight:700;">2. Elementos, Vestigios, Cotas y Cartelería Vial</label>
+        <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin:8px 0 10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:rgba(15,23,42,.28);">
+          <div style="flex:1 1 220px; min-width:190px;">
+            <label for="nivelDetalleCroquis">Nivel de detalle del croquis:</label>
+            <select id="nivelDetalleCroquis" onchange="configurarNivelDetalleCroquis(this.value)" style="width:100%;">
+              <option value="simple" selected>Simple — elementos esenciales</option>
+              <option value="intermedio">Intermedio — cotas, trayectorias y motocicletas</option>
+              <option value="pericial">Pericial — biblioteca completa de vehículos y elementos técnicos</option>
+            </select>
+          </div>
+          <div id="estadoNivelCroquis" role="status" aria-live="polite" style="flex:2 1 260px; align-self:center; color:var(--muted); font-size:0.82rem;">
+            Simple: croquis básico de ubicación y elementos principales.
+          </div>
+        </div>
+        <div class="tool-row">
+          <button type="button" class="tool-btn active" id="tool-mover" onclick="seleccionarHerramienta('mover', this)">✋ Mover / Arrastrar</button>
+          <button type="button" class="tool-btn" id="tool-vehiculo" onclick="seleccionarHerramienta('vehiculo', this)">🚗 Automóvil (V1, V2...)</button>
+          <button type="button" class="tool-btn" id="tool-moto" onclick="seleccionarHerramienta('moto', this)">🏍️ Motocicleta (M1, M2...)</button>
+          <button type="button" class="tool-btn" id="tool-camion" onclick="seleccionarHerramienta('camion', this)">🚚 Camión rígido (C1, C2...)</button>
+          <button type="button" class="tool-btn" id="tool-camioneta" onclick="seleccionarHerramienta('camioneta', this)">🛻 Camioneta / Pick-up (CM1, CM2...)</button>
+          <button type="button" class="tool-btn" id="tool-colectivo" onclick="seleccionarHerramienta('colectivo', this)">🚌 Colectivo (CO1, CO2...)</button>
+          <button type="button" class="tool-btn" id="tool-camionAcoplado" onclick="seleccionarHerramienta('camionAcoplado', this)">🚛 Camión con acoplado (CA1, CA2...)</button>
+          <button type="button" class="tool-btn" id="tool-flecha" onclick="seleccionarHerramienta('flecha', this)">➡️ Sentido / Trayectoria</button>
+          <button type="button" class="tool-btn" id="tool-vestigio" onclick="seleccionarHerramienta('vestigio', this)">🔸 Vestigio / Resto</button>
+          <button type="button" class="tool-btn" id="tool-cota" onclick="seleccionarHerramienta('cota', this)">📏 Cota / Medida</button>
+          <button type="button" class="tool-btn" id="tool-cartel" onclick="seleccionarHerramienta('cartel', this)">🛑 Cartelería Vial</button>
+          <button type="button" class="tool-btn" id="tool-senda" onclick="seleccionarHerramienta('senda', this)">🚶 Senda peatonal</button>
+          <button type="button" class="tool-btn" id="tool-detencion" onclick="seleccionarHerramienta('detencion', this)">━ Línea de detención</button>
+          <button type="button" class="tool-btn" id="tool-flechaVial" onclick="seleccionarHerramienta('flechaVial', this)">➜ Flecha vial</button>
+          <button type="button" class="tool-btn" id="tool-dobleAmarilla" onclick="seleccionarHerramienta('dobleAmarilla', this)">═ Doble amarilla</button>
+          <button type="button" class="tool-btn" id="tool-marcaCarril" onclick="seleccionarHerramienta('marcaCarril', this)">〰️ Demarcación de carril</button>
+          <button type="button" class="tool-btn" id="tool-texto" onclick="seleccionarHerramienta('texto', this)">🏷️ Nota / Referencia</button>
+          <button type="button" class="tool-btn" id="tool-linea" onclick="seleccionarHerramienta('linea', this)">／ Línea libre (trazar)</button>
+        </div>
+        <small style="display:block; color:var(--muted); margin:6px 0;">Edición de calles importadas: seleccioná un vértice para arrastrarlo; hacé doble clic sobre un tramo para insertar otro. Luego podés eliminar el vértice seleccionado.</small>
+
+        <div class="row-3">
+          <div>
+            <label>Número / Etiqueta:</label>
+            <input type="text" id="croquisEtiqueta" value="V1" placeholder="Ej: V1 / 3,20 m / Pare" oninput="actualizarValorCotaSeleccionada(this.value)">
+          </div>
+          <div>
+            <label>Tipo de Cartelería Vial:</label>
+            <select id="croquisCartelTipo" onchange="actualizarTipoCartelSeleccionado(this.value);">
+              <option value="PARE">Reglamentaria: PARE</option>
+              <option value="CEDA EL PASO">Reglamentaria: CEDA EL PASO</option>
+              <option value="CONTRAMANO">Reglamentaria: CONTRAMANO</option>
+              <option value="PROHIBIDO GIRAR">Reglamentaria: PROHIBIDO GIRAR</option>
+              <option value="PROHIBIDO ESTACIONAR">Reglamentaria: PROHIBIDO ESTACIONAR</option>
+              <option value="PROHIBIDO DETENERSE">Reglamentaria: PROHIBIDO DETENERSE</option>
+              <option value="ESTACIONAMIENTO">Informativa: ESTACIONAMIENTO</option>
+              <option value="SENTIDO OBLIGATORIO">Reglamentaria: SENTIDO OBLIGATORIO</option>
+              <option value="VEL. MÁXIMA 20">Reglamentaria: VEL. MÁXIMA 20</option>
+              <option value="VEL. MÁXIMA 40">Reglamentaria: VEL. MÁXIMA 40</option>
+              <option value="VEL. MÁXIMA 60">Reglamentaria: VEL. MÁXIMA 60</option>
+              <option value="VEL. MÁXIMA 80">Reglamentaria: VEL. MÁXIMA 80</option>
+              <option value="VEL. MÁXIMA 100">Reglamentaria: VEL. MÁXIMA 100</option>
+              <option value="VEL. MÁXIMA 110">Reglamentaria: VEL. MÁXIMA 110</option>
+              <option value="CURVA / TRAZA">Preventiva: CURVA / TRAZA</option>
+              <option value="ESCUELA">Preventiva: ESCUELA</option>
+              <option value="CRUCE PEATONAL">Preventiva: CRUCE PEATONAL</option>
+              <option value="CRUCE FERROVIARIO">Preventiva: CRUCE FERROVIARIO</option>
+              <option value="SEMÁFORO">Señalización: SEMÁFORO</option>
+              <option value="SENDA PEATONAL">Informativa: SENDA PEATONAL</option>
+            </select>
+          </div>
+          <div>
+            <label>Rotación elemento (grados):</label>
+            <input type="number" id="croquisRotacion" value="0" min="-180" max="180" step="15" oninput="rotarElementoSeleccionado()">
+          </div>
+        </div>
+        <div class="row-2" style="margin-top:8px;">
+          <div>
+            <label for="croquisMarcaCarrilTipo">Tipo de demarcación horizontal:</label>
+            <select id="croquisMarcaCarrilTipo" onchange="actualizarTipoMarcaCarrilSeleccionada(this.value)">
+              <option value="CARRIL DISCONTINUO">Separación de carriles — discontinua blanca</option>
+              <option value="CARRIL CONTINUO">Separación de carriles — continua blanca</option>
+              <option value="BORDE DE CALZADA">Línea de borde de calzada — blanca</option>
+              <option value="EJE AMARILLO CONTINUO">Eje de calzada — amarilla continua</option>
+              <option value="EJE AMARILLO DISCONTINUO">Eje de calzada — amarilla discontinua</option>
+            </select>
+          </div>
+          <div style="align-self:center; color:var(--muted); font-size:.78rem; line-height:1.4;">
+            Seleccioná el subtipo y luego usá «Demarcación de carril» para colocarlo. El largo y ancho se ajustan desde las asas del elemento.
+          </div>
+        </div>
+
+        <div class="row-2" style="margin-top:8px; padding:9px; border:1px solid var(--border); border-radius:8px; background:rgba(15,23,42,.28);">
+          <div>
+            <label for="croquisPosicionX">Posición horizontal X (px)</label>
+            <input type="number" id="croquisPosicionX" step="0.1" disabled oninput="actualizarPosicionElementoSeleccionado()">
+          </div>
+          <div>
+            <label for="croquisPosicionY">Posición vertical Y (px)</label>
+            <input type="number" id="croquisPosicionY" step="0.1" disabled oninput="actualizarPosicionElementoSeleccionado()">
+          </div>
+          <small style="grid-column:1/-1; color:var(--muted);">Coordenadas del lienzo. En selección múltiple, los valores corresponden al elemento principal; el movimiento con el mouse conserva el desplazamiento conjunto.</small>
+        </div>
+        <div class="row-2 croquis-escala-control">
+          <div>
+            <label for="croquisEscala">Tamaño gráfico del elemento seleccionado</label>
+            <input type="range" id="croquisEscala" min="50" max="150" step="5" value="100" oninput="actualizarEscalaVisualSeleccionada(this.value)">
+          </div>
+          <div class="croquis-escala-valor">
+            <label>Escala individual</label>
+            <output id="croquisEscalaValor">100%</output>
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>Condición / Observación del Croquis:</label>
+            <input type="text" id="croquisCondicion" placeholder="Describí únicamente las condiciones y observaciones verificadas" oninput="dibujarCroquis()">
+          </div>
+          <div>
+            <label>Datos recogidos en escena (Sumario / Cooperación):</label>
+            <input type="text" id="croquisCooperacion" placeholder="Ej: Personal Comisaría Vecinal / Cooperación en corte de tránsito">
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" class="btn-danger" onclick="borrarUltimoElementoCroquis()">↩ Deshacer Último</button>
+          <button type="button" class="btn-voice" onclick="eliminarVerticeViaSeleccionado()">⌫ Eliminar vértice seleccionado</button>
+          <button type="button" class="btn-voice" onclick="limpiarElementosCroquis()">🗑️ Limpiar Marcas</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="croquis-canvas-wrap">
+      <canvas id="canvasCroquis" width="820" height="520"></canvas>
+      <div class="croquis-sin-escala">CROQUIS ILUSTRATIVO DE EMPLAZAMIENTO, VESTIGIOS, COTAS Y CARTELERÍA VIAL — SIN ESCALA</div>
+    </div>
+    <div class="croquis-formato-panel">
+      <strong>Presentación del Anexo II</strong>
+      <div class="row-3">
+        <div><label for="croquisOrientacion">Orientación</label><select id="croquisOrientacion" onchange="actualizarFichaCroquis()"><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select></div>
+        <div><label for="croquisPapel">Tamaño de hoja</label><select id="croquisPapel" onchange="actualizarFichaCroquis()"><option value="A4" selected>A4</option><option value="A3">A3</option><option value="A5">A5</option><option value="Letter">Carta</option><option value="Legal">Oficio / Legal</option></select></div>
+        <div><label for="croquisActuante">Actuante / Perito</label><input id="croquisActuante" type="text" placeholder="Jerarquía, nombre y matrícula / LP" oninput="actualizarFichaCroquis()"></div>
+      </div>
+      <div class="croquis-ficha" id="croquisFichaVista">
+        <div><b>Informe:</b> <span data-ficha="informe">—</span></div>
+        <div><b>Fecha:</b> <span data-ficha="fecha">—</span></div>
+        <div><b>Sumario:</b> <span data-ficha="sumario">—</span></div>
+        <div><b>Comisaría:</b> <span data-ficha="comisaria">—</span></div>
+        <div><b>Fiscalía:</b> <span data-ficha="fiscalia">—</span></div>
+        <div><b>Carátula:</b> <span data-ficha="caratula">—</span></div>
+        <div class="croquis-ficha-completo"><b>Cooperación:</b> <span data-ficha="cooperacion">—</span></div>
+        <div class="croquis-ficha-completo"><b>Actuante / Perito:</b> <span data-ficha="actuante">—</span></div>
+        <div class="croquis-ficha-completo"><b>Efectivo de consigna:</b> <span data-ficha="consigna">—</span></div>
+        <div class="croquis-ficha-completo"><b>Lugar:</b> <span data-ficha="lugar">—</span></div>
+        <div class="croquis-ficha-completo"><b>Condición:</b> <span data-ficha="condicion">—</span></div>
+        <div class="croquis-firma"><b>Firma:</b><span></span></div>
+        <div class="croquis-area">SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 4: NOTA DE ELEVACIÓN -->
+  <div id="tab-elevacion" class="card hidden">
+    <h2>
+      <span>Nota de Elevación a Fiscalía (Sin firma del perito • Fecha libre editable • No suma foja)</span>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-primary" style="padding:7px 12px; font-size:0.85rem;" onclick="descargarWordElevacion()">📨 Descargar Nota (.doc)</button>
+        <button type="button" class="btn-warning" style="padding:7px 12px; font-size:0.85rem;" onclick="imprimirElevacion()">🖨️ Imprimir Nota</button>
+      </div>
+    </h2>
+    <div class="row-4">
+      <div>
+        <label>Día (dejar vacío para completar a mano):</label>
+        <input type="text" id="elevDia" placeholder="____" oninput="actualizarNotaElevacion()">
+      </div>
+      <div>
+        <label>Mes (dejar vacío para completar a mano):</label>
+        <input type="text" id="elevMes" placeholder="____________" oninput="actualizarNotaElevacion()">
+      </div>
+      <div>
+        <label>Año:</label>
+        <input type="text" id="elevAnio" value="2026" oninput="actualizarNotaElevacion()">
+      </div>
+      <div>
+        <label>Fojas Útiles (Solo frentes: Informe + Anexos):</label>
+        <input type="number" id="cantFojas" value="2" min="1" max="50" oninput="actualizarNotaElevacion()">
+      </div>
+    </div>
+    <div>
+      <label>Detalle por renglón (Vehículos peritados y Lugar de Relevamiento):</label>
+      <textarea id="elevacionResumenVehiculos" style="min-height:75px;" oninput="actualizarNotaElevacion()"></textarea>
+    </div>
+    <div class="paper-sheet simetrica" id="hojaElevacion">
+      <div class="first-page-banner" id="bannerElevacion"></div>
+      <div class="body-content" id="vistaNotaElevacion" contenteditable="true"></div>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 5: PLANTILLAS -->
+  <div id="tab-plantillas" class="card hidden">
+    <h2>
+      <span>Configuración de Textos Genéricos</span>
+      <button type="button" class="btn-success" style="flex:0 0 auto;" onclick="guardarPlantillasGenericas()">💾 Guardar Configuración</button>
+    </h2>
+    <div>
+      <label>Encabezado Institucional:</label>
+      <textarea id="tplEncabezado" style="min-height:85px;"></textarea>
+    </div>
+    <div>
+      <label>Texto Genérico: OBJETOS DE LA INSPECCIÓN</label>
+      <textarea id="tplObjetos" style="min-height:95px;"></textarea>
+    </div>
+    <div>
+      <label>Texto de remisión (reservado; no se incorpora en la conclusión de esta etapa)</label>
+      <textarea id="tplRemision" style="min-height:95px;"></textarea>
+    </div>
+    <div>
+      <label>Pie de Firma del Informe Técnico (No se incluye en Nota de Elevación):</label>
+      <textarea id="tplFirma" style="min-height:75px;"></textarea>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 6: BASE DE DATOS Y SINCRONIZACIÓN DINÁMICA CELULAR <-> PC -->
+  <div id="tab-basedatos" class="card hidden">
+    <h2><span>Base de Datos Local y Sincronización Dinámica Celular ⇄ PC</span></h2>
+
+    <div class="notice-box">
+      <strong>Base local protegida:</strong> Las pericias se conservan en este dispositivo. Elegí la operación necesaria para vincular equipos, transferir archivos o utilizar una copia en la nube. Las operaciones no eliminan automáticamente la base local.
+    </div>
+
+    <details class="sync-accordion" name="autoperitia-sync-options">
+      <summary>5. Sincronización por sala o endpoint propio (opcional)</summary>
+      <div class="sync-accordion-content">
+        <p style="font-size:.86rem;color:var(--muted);">Esta modalidad requiere que dispongas de un servicio externo compatible con el intercambio JSON. No es necesaria para la vinculación directa ni para Google Drive.</p>
+        <div class="row-3" style="background:#172033;padding:12px;border-radius:8px;border:1px solid var(--border);">
+          <div>
+            <label for="syncSalaInput">Clave / Sala de Sincronización (Celular ⇄ PC):</label>
+            <input type="text" id="syncSalaInput" placeholder="Ej: CABA-VIAL-ZURITA-2026">
+          </div>
+          <div>
+            <label for="syncUrlInput">URL Endpoint Nube (Opcional / Propia):</label>
+            <input type="text" id="syncUrlInput" placeholder="https://tu-endpoint-json.ejemplo/sync">
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;">
+            <button type="button" class="btn-voice" onclick="guardarConfigSync()">Guardar configuración</button>
+            <button type="button" class="btn-success" style="margin-top:6px;" onclick="sincronizarAhora()">Sincronizar ahora</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sync-accordion" name="autoperitia-sync-options">
+      <summary>6. Enviar o importar un respaldo manual (.json)</summary>
+      <div class="sync-accordion-content">
+        <p style="font-size:.86rem;color:var(--muted);">Usá esta opción para compartir un archivo de respaldo o incorporar uno recibido. La importación aplica las validaciones y protecciones de AutoPeritIA.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" onclick="compartirBackupMovil()">Enviar respaldo (.json)</button>
+          <label style="display:inline-flex;align-items:center;padding:9px 12px;background:#334155;color:white;border-radius:6px;cursor:pointer;margin:0;">
+            Importar respaldo (.json)
+            <input type="file" accept=".json" style="display:none;" onchange="importarBackupJSON(event)">
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <input type="text" id="buscadorDB" placeholder="🔍 Buscar por N° de Informe, Sumario, Patente o Calle..." onkeyup="renderizarBD()">
+    <div class="db-list" id="listaBD"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./js/ai-providers.js?v=20261217-multimodelo-v1"></script>
+  <script src="./js/core.js?v=20261205-progreso-etapas"></script>
+<script src="./js/croquis.js?v=20261202-senalizacion-pericial-2"></script>
+<script src="./js/export.js?v=20261205-fotografias-originales"></script>
+<script src="./js/adjuntos-local.js?v=20261217-blob-storage-foundation-v3"></script>
+<script src="./js/db.js?v=20261217-blob-storage-local-first-v3"></script>
+<script src="./js/dispositivos.js?v=20261216-limite-transferencia-v1"></script>
+<script src="./js/nube-drive.js?v=20261217-drive-blob-atomic-v1"></script>
+
+<script>
+function imprimirAnexoFotosSolo() {
+  if (typeof fotosAnexo === 'undefined' || !Array.isArray(fotosAnexo) || fotosAnexo.length === 0) {
+    alert('Cargá al menos una fotografía para imprimir el Anexo I.');
+    return;
+  }
+  if (typeof construirHTMLAnexoFotos !== 'function') {
+    alert('No está disponible el generador del Anexo I. Actualizá la aplicación y volvé a intentar.');
+    return;
+  }
+
+  const ventana = window.open('', '_blank', 'width=900,height=1100');
+  if (!ventana) {
+    alert('El navegador bloqueó la ventana de impresión. Permití las ventanas emergentes para este sitio y volvé a intentarlo.');
+    return;
+  }
+
+  // El Anexo I comienza en la primera página de esta impresión independiente.
+  // Los saltos posteriores se conservan para continuar en páginas sucesivas.
+  const htmlAnexo = construirHTMLAnexoFotos(false)
+    .replace('page-break-before:always;break-before:page;', 'page-break-before:auto;break-before:auto;');
+
+  ventana.document.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Anexo I — Registro fotográfico</title>
+<style>
+  @page { size: A4 portrait; margin: 1.2cm 1.4cm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #000;
+  }
+  .anexo-fotos-pagina { page-break-inside: avoid; break-inside: avoid; width: 100%; }
+  .anexo-fotos-encabezado { text-align: center; font-size: 9pt; line-height: 1.05; margin: 0 0 3pt; }
+  .anexo-fotos-titulo { text-align: center; font-size: 12pt; font-weight: bold; text-decoration: underline; margin: 0 0 3pt; }
+  .anexo-fotos-firma { text-align: right; font-size: 9pt; line-height: 1; margin-top: 3pt; }
+  .anexo-fotos-referencia { text-align: center; font-size: 9pt; line-height: 1; margin: 0 0 5pt; }
+  .anexo-fotos-tabla { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 5pt 4pt; }
+  .anexo-fotos-tabla tr, .anexo-fotos-tabla td { page-break-inside: avoid; break-inside: avoid; }
+  .anexo-foto-img { display: block; object-fit: contain; }
+  .anexo-foto-epigrafe { font-family: "Times New Roman", serif; font-size: 9pt; line-height: 1.1; margin: 2pt 0 0; text-align: center; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>${htmlAnexo}
+
+
+</body>
+</html>`);
+  ventana.document.close();
+
+  const imprimirCuandoCarguenLasFotos = () => {
+    if (ventana.closed) return;
+    ventana.focus();
+    ventana.print();
+  };
+  const imagenes = Array.from(ventana.document.images);
+  Promise.all(imagenes.map(img => img.complete
+    ? Promise.resolve()
+    : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })
+  )).then(imprimirCuandoCarguenLasFotos);
+}
+
+
+/* Autoguardado local: conserva el expediente activo sin depender de la conexión. */
+(function instalarAutoguardadoPeritIA() {
+  let timer = null;
+  let guardando = false;
+  let pendiente = false;
+  let promesaGuardado = Promise.resolve(true);
+  let estado = '';
+  let estadoTimer = null;
+  let edicionHabilitada = false;
+  // Solo se habilita el autoguardado después de una edición real del expediente.
+  const contador = document.getElementById('dbCounter');
+  const estadoUI = document.createElement('span');
+  estadoUI.id = 'estadoAutoguardado';
+  estadoUI.style.cssText = 'font-size:0.78rem;color:var(--muted);';
+  const destinoEstado = document.getElementById('estadoGuardadoTrabajo');
+  if (destinoEstado) {
+    destinoEstado.textContent = '';
+    estadoUI.textContent = ' · listo para guardar cambios';
+    destinoEstado.appendChild(estadoUI);
+  } else if (contador?.parentNode) {
+    contador.parentNode.insertBefore(estadoUI, contador.nextSibling);
+  }
+
+  function mostrarEstado(texto) {
+    if (estadoTimer) {
+      clearTimeout(estadoTimer);
+      estadoTimer = null;
+    }
+    estado = texto;
+    estadoUI.textContent = texto ? ' · ' + texto : '';
+    estadoUI.style.color = texto.includes('error') ? 'var(--danger)' : 'var(--muted)';
+    const puntoGuardado = document.getElementById('estadoGuardadoDot');
+    if (puntoGuardado) {
+      puntoGuardado.className = 'estado-trabajo-dot ' +
+        (texto.includes('error') ? 'is-error' :
+          (/confirmado|guardado/i.test(texto) ? 'is-ok' :
+            (/guardando|pendiente/i.test(texto) ? 'is-warn' : '')));
+    }
+
+    if (texto === 'autoguardado confirmado ✓') {
+      estadoTimer = setTimeout(() => {
+        estado = '';
+        estadoUI.textContent = '';
+        estadoTimer = null;
+      }, 4000);
+    }
+  }
+
+  function hayDatos() {
+    // La existencia de un ID abierto no habilita por sí sola el autoguardado.
+    // Tanto los registros nuevos como los ya abiertos requieren contenido real.
+
+    // Solo cuentan datos de trabajo reales.
+    // Se excluyen los valores administrativos predeterminados y la leyenda inicial.
+    const camposConDatos = [
+      'numInforme','sumario','comisaria','horaArribo','consigna',
+      'lugarHecho','ocularCalzada','ocularLuz','ocularEscena',
+      'ocularDetalle','notasExtra','croquisCondicion',
+      'croquisCooperacion','croquisActuante'
+    ];
+    const hayCamposCompletados = camposConDatos.some(id =>
+      String(document.getElementById(id)?.value || '').trim()
+    );
+    const hayVehiculosDescriptos = Array.isArray(vehiculosList) && vehiculosList.some(v =>
+      ['tipo','marcaModelo','dominio','posicionFinal','danos','sistemas']
+        .some(campo => String(v?.[campo] || '').trim())
+    );
+    const texto = String(document.getElementById('resultadoInforme')?.innerText || '').trim();
+    const hayInformeRedactado = texto &&
+      !texto.startsWith('Completá los datos por solapas a la izquierda');
+
+    return hayCamposCompletados ||
+      hayVehiculosDescriptos ||
+      hayInformeRedactado ||
+      Boolean(fotosAnexo?.length) ||
+      Boolean(elementosCroquis?.length) ||
+      Boolean(croquisFijadoDataUrl);
+  }
+
+  async function guardarPendiente() {
+    if (guardando) {
+      const anterior = await promesaGuardado;
+      if (!anterior) return false;
+      return pendiente ? guardarPendiente() : true;
+    }
+    if (!pendiente || !hayDatos()) {
+      pendiente = false;
+      return true;
+    }
+    if (!db) {
+      mostrarEstado('pendiente: base local iniciando');
+      return false;
+    }
+
+    guardando = true;
+    pendiente = false;
+    mostrarEstado('guardando…');
+    promesaGuardado = (async () => {
+      try {
+        const ok = await guardarEnBD(true);
+        mostrarEstado(ok ? 'autoguardado confirmado ✓' : 'error de autoguardado');
+        return ok;
+      } catch (error) {
+        console.error('Error de autoguardado:', error);
+        mostrarEstado('error de autoguardado');
+        return false;
+      } finally {
+        guardando = false;
+        if (pendiente) programar(0);
+      }
+    })();
+    return promesaGuardado;
+  }
+
+  function programar(demora = 5000) {
+    if (!edicionHabilitada || !hayDatos()) return;
+    pendiente = true;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      guardarPendiente();
+    }, Math.max(0, demora));
+  }
+
+  async function vaciarCola() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (!pendiente && !guardando) return true;
+    return guardarPendiente();
+  }
+
+  window.programarAutoguardadoPeritIA = programar;
+
+  function observarCampo(event) {
+    const campo = event.target;
+    if (!(campo instanceof Element)) return;
+    if (!campo.matches('input, select, textarea, [contenteditable="true"]')) return;
+    if (['inputFotos','syncSalaInput','syncUrlInput','buscadorDB'].includes(campo.id)) return;
+    if (!campo.closest('#tab-editor, #tab-anexo, #tab-croquis')) return;
+    edicionHabilitada = true;
+    programar(5000);
+  }
+  document.addEventListener('input', observarCampo, true);
+  document.addEventListener('change', observarCampo, true);
+
+  // Los botones y herramientas pueden modificar estructuras sin generar input/change.
+  ['tab-editor','tab-anexo','tab-croquis'].forEach(id => {
+    const zona = document.getElementById(id);
+    zona?.addEventListener('click', event => {
+      if (event.target?.closest?.('[onclick*="guardarEnBD"]')) return;
+      programar(5000);
+    }, true);
+  });
+  document.getElementById('canvasCroquis')?.addEventListener('pointerup', () => {
+    edicionHabilitada = true;
+    programar(5000);
+  }, true);
+  document.getElementById('tab-croquis')?.addEventListener('keyup', () => {
+    edicionHabilitada = true;
+    programar(5000);
+  }, true);
+
+  // La galería cambia al agregar, clasificar o eliminar fotografías.
+  const galeria = document.getElementById('galeriaFotos');
+  if (galeria && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (Array.isArray(fotosAnexo) && fotosAnexo.length) edicionHabilitada = true;
+      programar(5000);
+    }).observe(galeria, { childList: true, subtree: true });
+  }
+
+  // Antes de abrir otra pericia o iniciar una nueva, se confirma primero el guardado pendiente.
+  const cargarOriginal = window.cargarDesdeBD;
+  if (typeof cargarOriginal === 'function') {
+    window.cargarDesdeBD = function(id) {
+      if (!pendiente && !guardando && !timer) {
+        edicionHabilitada = true;
+        return cargarOriginal(id);
+      }
+      vaciarCola().then(ok => {
+        if (ok) {
+          edicionHabilitada = true;
+          cargarOriginal(id);
+        }
+        else alert('No se pudo confirmar el autoguardado. La pericia actual permanece abierta; no se abrió otro registro para evitar perder cambios.');
+      });
+    };
+  }
+
+  // La sincronización remota solo puede refrescar el editor si no hay cambios locales pendientes.
+  // Si el usuario está editando, el módulo de Drive conserva la versión remota como conflicto.
+  window.autoperitiaTieneEdicionPendiente = () =>
+    Boolean(pendiente || guardando || timer);
+
+  window.autoperitiaRecargarPericiaActiva = id => {
+    if (pendiente || guardando || timer) return false;
+    if (informeActualId == null || String(informeActualId) !== String(id)) return false;
+    if (typeof cargarOriginal !== 'function') return false;
+    cargarOriginal(id, true);
+    return true;
+  };
+  const nuevoOriginal = window.nuevoInforme;
+  if (typeof nuevoOriginal === 'function') {
+    window.nuevoInforme = function() {
+      if (!pendiente && !guardando && !timer) {
+        edicionHabilitada = false;
+        return nuevoOriginal();
+      }
+      vaciarCola().then(ok => {
+        if (ok) {
+          edicionHabilitada = false;
+          nuevoOriginal();
+        }
+        else alert('No se pudo confirmar el autoguardado. No se inició una pericia nueva para proteger los datos actuales.');
+      });
+    };
+  }
+
+  // Solicita al navegador conservar la base local y fuerza un último intento al ocultarse.
+  requestDB?.addEventListener?.('success', () => {
+    if (navigator.storage?.persist) {
+      navigator.storage.persist().then(persistente => {
+        if (!persistente) console.info('El navegador no concedió almacenamiento persistente.');
+      }).catch(error => console.warn('No se pudo solicitar almacenamiento persistente:', error));
+    }
+    if (pendiente) programar(0);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && pendiente) programar(0);
+  });
+  window.addEventListener('pagehide', () => {
+    if (pendiente) programar(0);
+  });
+})();
+
+</script>
+</body>
+</html>

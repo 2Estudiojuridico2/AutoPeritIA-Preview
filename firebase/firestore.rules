@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function rolePath(uid) {
+      return /databases/$(database)/documents/roles/$(uid);
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function usernamePath(username) {
+      return /databases/$(database)/documents/usernames/$(username);
+    }
+
+    function auditSummaryPath(uid) {
+      return /databases/$(database)/documents/adminAudit/$(uid);
+    }
+
+    function auditEventPath(uid, eventId) {
+      return /databases/$(database)/documents/adminAudit/$(uid)/events/$(eventId);
+    }
+
+    function validAccountStatus(status) {
+      return status in ['pending', 'approved', 'suspended', 'rejected'];
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(rolePath(request.auth.uid))
+        && get(rolePath(request.auth.uid)).data.role == 'admin'
+        && get(rolePath(request.auth.uid)).data.active == true;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function accountApproved(uid) {
+      return exists(userPath(uid))
+        && get(userPath(uid)).data.status == 'approved';
+    }
+
+    function canUseAccount(uid) {
+      return isAdmin() || (owns(uid)
+        && request.auth.token.email_verified == true
+        && accountApproved(uid));
+    }
+
+    function validOptionalIdentifier(data) {
+      return (!data.keys().hasAny(['identifierType', 'identifierValue']))
+        || (data.keys().hasAll(['identifierType', 'identifierValue'])
+          && data.identifierType in ['dni', 'lp', 'nick']
+          && data.identifierValue is string
+          && data.identifierValue.size() > 0
+          && data.identifierValue.size() <= 80);
+    }
+
+    // Role assignments are provisioned only out-of-band by the owner.
+    // No browser session, including an active administrator, may grant,
+    // modify, or revoke global privileges.
+    match /roles/{uid} {
+      allow read: if owns(uid) || isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Username reservations are private. Registration validates uniqueness
+    // atomically with getAfter; the trusted login backend performs lookups.
+    // No client may enumerate or resolve usernames to internal UIDs.
+    match /usernames/{username} {
+      allow read: if false;
+
+      // Profile and reservation must be created atomically in one batch.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.username == username;
+
+      allow update, delete: if isAdmin();
+    }
+
+    // Minimal account profile. Passwords and password hashes do not belong here.
+    match /users/{uid} {
+      allow create: if owns(uid)
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'displayName', 'identifierType', 'identifierValue',
+          'email', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'username', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9._-]{3,24}$')
+        && getAfter(usernamePath(request.resource.data.username)).data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 1
+        && validOptionalIdentifier(request.resource.data);
+
+      allow read: if owns(uid) || isAdmin();
+
+      // Customers may edit only their basic identity fields and optional
+      // identifier. Username, email, UID and approval status are immutable.
+      // Administrators may change account status only through the audited
+      // status-transition batch; identity fields remain immutable here too.
+      allow update: if (isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt is timestamp
+        && validAccountStatus(request.resource.data.status)
+        && request.resource.data.status != resource.data.status
+        && getAfter(auditSummaryPath(uid)).data.targetUid == uid
+        && getAfter(auditSummaryPath(uid)).data.actorUid == request.auth.uid
+        && getAfter(auditSummaryPath(uid)).data.previousStatus == resource.data.status
+        && getAfter(auditSummaryPath(uid)).data.newStatus == request.resource.data.status
+        && getAfter(auditSummaryPath(uid)).data.eventId is string
+        && existsAfter(auditEventPath(uid, getAfter(auditSummaryPath(uid)).data.eventId))
+        && getAfter(auditEventPath(uid, getAfter(auditSummaryPath(uid)).data.eventId)).data.actorUid == request.auth.uid
+        && getAfter(auditEventPath(uid, getAfter(auditSummaryPath(uid)).data.eventId)).data.targetUid == uid
+        && getAfter(auditEventPath(uid, getAfter(auditSummaryPath(uid)).data.eventId)).data.previousStatus == resource.data.status
+        && getAfter(auditEventPath(uid, getAfter(auditSummaryPath(uid)).data.eventId)).data.newStatus == request.resource.data.status)
+        || (owns(uid)
+          && request.auth.token.email_verified == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayName', 'identifierType', 'identifierValue', 'updatedAt'
+          ])
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.username == resource.data.username
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.email == resource.data.email
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['displayName'])
+            || (request.resource.data.displayName is string
+              && request.resource.data.displayName.size() >= 2
+              && request.resource.data.displayName.size() <= 100))
+          && request.resource.data.updatedAt is timestamp
+          && validOptionalIdentifier(request.resource.data));
+
+      match /activity/{eventId} {
+        allow create: if owns(uid)
+          && request.auth.token.email_verified == true
+          && request.resource.data.keys().hasOnly([
+            'action', 'deviceClass', 'browserFamily', 'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'action', 'deviceClass', 'browserFamily', 'createdAt'
+          ])
+          && request.resource.data.action in ['sign_in', 'sign_out']
+          && request.resource.data.deviceClass in ['mobile', 'tablet', 'desktop']
+          && request.resource.data.browserFamily in ['chrome', 'edge', 'firefox', 'safari', 'other']
+          && request.resource.data.createdAt is timestamp;
+        allow read: if isAdmin();
+        allow update, delete: if false;
+      }
+
+      allow delete: if isAdmin();
+    }
+
+    // Per-user metadata only. Large binaries remain in the user's own
+    // authorized storage provider, not in Firestore.
+    match /tenants/{uid}/records/{recordId} {
+      allow read, create, update, delete: if canUseAccount(uid);
+    }
+
+    match /tenants/{uid}/settings/{document=**} {
+      allow read, write: if canUseAccount(uid);
+    }
+
+    // The per-user summary binds every status transition to one immutable event.
+    // A profile status change is rejected unless summary + event + profile are
+    // committed atomically in the same batch.
+    match /adminAudit/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'actorUid', 'targetUid', 'eventId', 'previousStatus', 'newStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'actorUid', 'targetUid', 'eventId', 'previousStatus', 'newStatus', 'createdAt'
+        ])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.targetUid == uid
+        && request.resource.data.eventId is string
+        && request.resource.data.eventId.size() > 0
+        && validAccountStatus(request.resource.data.previousStatus)
+        && validAccountStatus(request.resource.data.newStatus)
+        && request.resource.data.previousStatus != request.resource.data.newStatus
+        && exists(userPath(uid))
+        && get(userPath(uid)).data.status == request.resource.data.previousStatus
+        && getAfter(userPath(uid)).data.status == request.resource.data.newStatus
+        && request.resource.data.createdAt is timestamp;
+      allow delete: if false;
+
+      match /events/{eventId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly([
+            'actorUid', 'targetUid', 'action', 'previousStatus', 'newStatus', 'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'actorUid', 'targetUid', 'action', 'previousStatus', 'newStatus', 'createdAt'
+          ])
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.targetUid == uid
+          && request.resource.data.action == 'user_status_changed'
+          && validAccountStatus(request.resource.data.previousStatus)
+          && validAccountStatus(request.resource.data.newStatus)
+          && request.resource.data.previousStatus != request.resource.data.newStatus
+          && exists(userPath(uid))
+          && get(userPath(uid)).data.status == request.resource.data.previousStatus
+          && getAfter(userPath(uid)).data.status == request.resource.data.newStatus
+          && getAfter(auditSummaryPath(uid)).data.actorUid == request.auth.uid
+          && getAfter(auditSummaryPath(uid)).data.eventId == eventId
+          && getAfter(auditSummaryPath(uid)).data.previousStatus == request.resource.data.previousStatus
+          && getAfter(auditSummaryPath(uid)).data.newStatus == request.resource.data.newStatus
+          && request.resource.data.createdAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+
+    // Collection-group reads for the administrator's immutable event history.
+    // The nested path remains private to active administrators.
+    match /{path=**}/events/{eventId} {
+      allow read: if isAdmin();
+    }
+
+    // Plans and quotas are administrator-controlled, never client-editable.
+    match /accountPlans/{uid} {
+      allow read: if owns(uid) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Default deny: no collection is public by omission.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
