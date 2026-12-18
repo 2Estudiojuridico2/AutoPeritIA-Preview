@@ -1,38 +1,35 @@
-/* Adaptadores de IA para AutoPeritIA. Las claves se guardan únicamente en el navegador local. */
+/* Adaptadores multimodelo de AutoPeritIA. Las claves se mantienen sólo en memoria durante la sesión; el proxy seguro debe configurarse antes de uso institucional. */
 (() => {
   const PROVIDERS = {
     google: {
       label: 'Google Gemini',
       models: [
-        { value: 'gemini-4-argon', label: 'Gemini 4 Argon · avanzado' },
-        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · estable' },
-        { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash · equilibrado' },
-        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · económico' }
+        { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro · avanzado' },
+        { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash · equilibrado' },
+        { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash · rápido' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
     openai: {
       label: 'OpenAI · ChatGPT',
       models: [
-        { value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra · razonamiento' },
-        { value: 'gpt-6.2-sol', label: 'GPT-6.2 Sol · equilibrado' },
-        { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · visual y preciso' },
-        { value: 'gpt-6-luna', label: 'GPT-6 Luna · rápido' }
+        { value: 'gpt-4.1', label: 'GPT-4.1 · avanzado' },
+        { value: 'gpt-4.1-mini', label: 'GPT-4.1 mini · equilibrado' },
+        { value: 'gpt-4o-mini', label: 'GPT-4o mini · rápido' }
       ],
       placeholder: 'API Key de OpenAI'
     },
     anthropic: {
       label: 'Anthropic · Claude',
       models: [
-        { value: 'claude-fable-5-2', label: 'Claude Fable 5.2 · razonamiento' },
-        { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 · equilibrado' },
-        { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 · avanzado' },
-        { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 · rápido' }
+        { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 · equilibrado' },
+        { value: 'claude-opus-4-20250514', label: 'Claude Opus 4 · avanzado' },
+        { value: 'claude-3-5-haiku-20241022', label: 'Claude Haiku 3.5 · rápido' }
       ],
       placeholder: 'API Key de Anthropic'
     }
   };
-  const STORAGE_PREFIX = 'autoperitia_ai_key_';
+  const SESSION_KEYS = Object.create(null);
   const STORAGE_PROVIDER = 'autoperitia_ai_provider';
   const STORAGE_MODELS = 'autoperitia_ai_models';
 
@@ -50,8 +47,7 @@
     const spec = PROVIDERS[provider];
     const model = document.getElementById('modeloSelect')?.value || modelMap()[provider] || spec.models[0].value;
     const inputKey = document.getElementById('apiKeyInput')?.value?.trim();
-    const legacy = provider === 'google' ? localStorage.getItem('gemini_api_key_caba') : '';
-    return { provider, providerLabel: spec.label, model, apiKey: inputKey || localStorage.getItem(STORAGE_PREFIX + provider) || legacy || '' };
+    return { provider, providerLabel: spec.label, model, apiKey: inputKey || SESSION_KEYS[provider] || '' };
   }
   function initialize() {
     const providerSelect = document.getElementById('aiProviderSelect');
@@ -62,10 +58,10 @@
     providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
     updateModels();
     const config = getConfig();
-    keyInput.value = localStorage.getItem(STORAGE_PREFIX + config.provider) || (config.provider === 'google' ? localStorage.getItem('gemini_api_key_caba') || '' : '');
+    keyInput.value = SESSION_KEYS[config.provider] || '';
     keyInput.placeholder = PROVIDERS[config.provider].placeholder;
     const status = document.getElementById('apiStatus');
-    if (status && keyInput.value) status.textContent = 'Clave local disponible · no verificada';
+    if (status) status.textContent = 'Las claves no se guardan; ingresalas para esta sesión.';
   }
   function updateModels() {
     const provider = providerId();
@@ -83,20 +79,19 @@
     const keyInput = document.getElementById('apiKeyInput');
     if (keyInput) {
       keyInput.placeholder = spec.placeholder;
-      keyInput.value = localStorage.getItem(STORAGE_PREFIX + provider) || (provider === 'google' ? localStorage.getItem('gemini_api_key_caba') || '' : '');
+      keyInput.value = SESSION_KEYS[provider] || '';
     }
     const status = document.getElementById('apiStatus');
-    if (status) status.textContent = localStorage.getItem(STORAGE_PREFIX + provider) ? 'Clave guardada en este dispositivo' : 'Configurá una clave para este proveedor';
+    if (status) status.textContent = 'Clave requerida para esta sesión; no se almacena.';
   }
   function saveConfig() {
     const config = getConfig();
     if (!config.apiKey) throw new Error('Ingresá la clave API del proveedor seleccionado.');
-    localStorage.setItem(STORAGE_PREFIX + config.provider, config.apiKey);
+    SESSION_KEYS[config.provider] = config.apiKey;
     localStorage.setItem(STORAGE_PROVIDER, config.provider);
     const models = modelMap();
     models[config.provider] = config.model;
     localStorage.setItem(STORAGE_MODELS, JSON.stringify(models));
-    if (config.provider === 'google') localStorage.setItem('gemini_api_key_caba', config.apiKey);
     return config;
   }
   async function readJson(response) {
@@ -143,5 +138,5 @@
     if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
     return text;
   }
-  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate };
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
 })();
