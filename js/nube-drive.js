@@ -1601,10 +1601,12 @@
       if (!silencioso) mostrarEstado('Consultando los dispositivos vinculados y preparando la fusión segura…');
       const carpetaId = await buscarOCrearCarpeta();
       const registrosLocalesAlmacenados = await obtenerRegistrosLocales();
-      const registrosLocales = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(
-        db,
-        registrosLocalesAlmacenados
-      );
+      // La fusión compara identidad, numeración, fechas y firmas; no necesita
+      // reconstruir las vistas fotográficas de todas las pericias locales.
+      // Mantener los registros en su forma compacta evita crear miles de Data URL
+      // temporales durante una sincronización. Los originales permanecen en
+      // IndexedDB y solo se hidratan cuando una exportación o respaldo lo exige.
+      const registrosLocales = registrosLocalesAlmacenados;
       const dispositivoId = obtenerIdDispositivo();
       const archivosEstado = await listarEstadosDispositivos(carpetaId);
       const estados = [];
