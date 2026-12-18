@@ -577,7 +577,7 @@ function renderizarGaleria() {
         <strong style="font-size:0.85rem; color:var(--accent);">PLACA N° ${idx + 1}</strong>
         <button type="button" class="btn-danger" onclick="eliminarFoto(${idx})">✕</button>
       </div>
-      <img src="${foto.dataUrl}">
+      <img src="${foto.dataUrl}" loading="lazy" decoding="async">
       <label for="clasificacionFoto-${idx}" style="display:block;margin:7px 0 4px;font-size:0.8rem;font-weight:700;">Vista / sector de toma</label>
       <select id="clasificacionFoto-${idx}" onchange="actualizarSectorTomaFoto(${idx}, this.value)" style="width:100%;margin-bottom:7px;padding:8px;">
         ${opcionesSector}
