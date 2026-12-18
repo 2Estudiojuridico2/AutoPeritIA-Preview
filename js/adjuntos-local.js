@@ -67,7 +67,7 @@
 
   async function crearAdjunto(idPericia, rol, idElemento, dataUrl) {
     const clave = claveAdjunto(idPericia, rol, idElemento);
-    const cache = cacheAdjuntosMemoria.get(clave);
+    const cache = rol === 'foto-original' ? null : cacheAdjuntosMemoria.get(clave);
     if (cache?.dataUrl === dataUrl) return cache.adjunto;
     const blob = dataUrlABlob(dataUrl);
     const sha256 = await calcularHuellaBlob(blob);
@@ -82,7 +82,7 @@
       actualizadoEn: Date.now(),
       blob
     };
-    cachearAdjunto(clave, dataUrl, adjunto);
+    if (rol !== 'foto-original') cachearAdjunto(clave, dataUrl, adjunto);
     return adjunto;
   }
 
@@ -301,7 +301,7 @@
         throw new Error('La verificación SHA-256 de un anexo falló. La pericia no se abrió parcialmente.');
       }
       const dataUrl = await leerBlobComo(adjunto.blob, 'dataurl');
-      cachearAdjunto(adjunto.clave, dataUrl, adjunto);
+      if (adjunto.rol !== 'foto-original') cachearAdjunto(adjunto.clave, dataUrl, adjunto);
       return dataUrl;
     };
 
