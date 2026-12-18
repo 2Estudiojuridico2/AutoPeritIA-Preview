@@ -1558,7 +1558,7 @@ async function compartirBackupMovil() {
       tx.onerror = () => reject(tx.error || new Error("No se pudo completar la lectura del respaldo móvil."));
       tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura del respaldo móvil."));
     });
-    const informesCompletos = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(db, datosLocales.informes);
+    const informesCompletos = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(db, datosLocales.informes, { incluirOriginales: true });
     if (typeof window.autoperitiaNormalizarEliminaciones !== "function") {
       throw new Error("No está disponible el validador de eliminaciones. Actualizá AutoPeritIA y volvé a intentar.");
     }
