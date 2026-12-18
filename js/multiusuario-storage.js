@@ -1,11 +1,9 @@
 /**
  * AutoPeritIA — preparación de almacenamiento multiusuario.
  *
- * Este módulo NO reemplaza js/db.js ni se carga automáticamente desde index.html.
- * Su propósito es abrir e inspeccionar una base aislada por UID sin tocar la
- * base histórica. La integración queda bloqueada hasta contar con Firebase
- * Auth, aprobación del perfil y una decisión expresa sobre la titularidad
- * de los datos existentes.
+ * No reemplaza js/db.js ni se carga desde index.html. Permite inspeccionar la
+ * base histórica y preparar una base vacía por UID sin copiar, mover ni borrar
+ * expedientes. La integración requiere autenticación y aprobación verificadas.
  */
 const DB_VERSION = 3;
 const LEGACY_DB_NAME = 'PericiasVialesCABA_DB';
@@ -34,19 +32,16 @@ function nombreBaseUsuario(uid) {
   return TENANT_DB_PREFIX + validarUID(uid);
 }
 
-function crearEsquema(db) {
+function crearEsquema(db, transaction) {
   for (const [nombre, definicion] of Object.entries(STORES)) {
-    if (!db.objectStoreNames.contains(nombre)) {
-      const store = db.createObjectStore(nombre, { keyPath: definicion.keyPath });
-      for (const indice of definicion.indexes) {
+    const store = db.objectStoreNames.contains(nombre)
+      ? transaction.objectStore(nombre)
+      : db.createObjectStore(nombre, { keyPath: definicion.keyPath });
+    for (const indice of definicion.indexes) {
+      if (!store.indexNames.contains(indice.name)) {
         store.createIndex(indice.name, indice.keyPath, indice.options);
       }
-      continue;
     }
-    const store = db.transaction?.objectStore
-      ? null
-      : null;
-    void store;
   }
 }
 
@@ -54,21 +49,18 @@ function abrirBase(nombre, { crear = false } = {}) {
   return new Promise((resolve, reject) => {
     let solicitud;
     try {
-      solicitud = crear
-        ? indexedDB.open(nombre, DB_VERSION)
-        : indexedDB.open(nombre);
+      solicitud = crear ? indexedDB.open(nombre, DB_VERSION) : indexedDB.open(nombre);
     } catch (error) {
       reject(error);
       return;
     }
-
     solicitud.onupgradeneeded = event => {
       if (!crear && event.oldVersion === 0) {
         try { event.target.transaction.abort(); } catch (_) {}
         reject(new Error('La base histórica no existe; se evitó crearla accidentalmente.'));
         return;
       }
-      if (crear) crearEsquema(event.target.result);
+      if (crear) crearEsquema(event.target.result, event.target.transaction);
     };
     solicitud.onerror = () => reject(solicitud.error || new Error('No se pudo abrir IndexedDB.'));
     solicitud.onblocked = () => reject(new Error('La base está bloqueada por otra pestaña. Cerrá las demás ventanas de AutoPeritIA.'));
@@ -78,6 +70,26 @@ function abrirBase(nombre, { crear = false } = {}) {
       resolve(db);
     };
   });
+}
+
+function verificarEsquema(db) {
+  const faltantes = Object.keys(STORES).filter(nombre => !db.objectStoreNames.contains(nombre));
+  if (faltantes.length) {
+    throw new Error('Faltan almacenes requeridos: ' + faltantes.join(', '));
+  }
+  const tx = db.transaction(Object.keys(STORES), 'readonly');
+  for (const [nombre, definicion] of Object.entries(STORES)) {
+    const store = tx.objectStore(nombre);
+    if (store.keyPath !== definicion.keyPath) {
+      throw new Error('El almacén ' + nombre + ' tiene una clave incompatible.');
+    }
+    for (const indice of definicion.indexes) {
+      if (!store.indexNames.contains(indice.name) ||
+          store.index(indice.name).keyPath !== indice.keyPath) {
+        throw new Error('Falta el índice compatible ' + nombre + '.' + indice.name + '.');
+      }
+    }
+  }
 }
 
 function contarStores(db) {
@@ -105,48 +117,43 @@ function contarStores(db) {
   });
 }
 
+async function generarInforme(db) {
+  verificarEsquema(db);
+  const counts = await contarStores(db);
+  return {
+    nombre: db.name,
+    version: db.version,
+    stores: Array.from(db.objectStoreNames),
+    counts,
+    total: Object.values(counts).reduce((suma, n) => suma + Number(n || 0), 0),
+    modificada: false
+  };
+}
+
 export async function inspeccionarBaseHistorica() {
   const db = await abrirBase(LEGACY_DB_NAME);
   try {
-    const stores = Array.from(db.objectStoreNames);
-    const counts = await contarStores(db);
-    return {
-      nombre: LEGACY_DB_NAME,
-      version: db.version,
-      stores,
-      counts,
-      total: Object.values(counts).reduce((suma, n) => suma + Number(n || 0), 0),
-      modificada: false
-    };
+    return await generarInforme(db);
   } finally {
     db.close();
   }
 }
 
 export async function abrirBaseAislada(uid) {
-  const nombre = nombreBaseUsuario(uid);
-  const db = await abrirBase(nombre, { crear: true });
-  const stores = Array.from(db.objectStoreNames);
-  const faltantes = Object.keys(STORES).filter(store => !db.objectStoreNames.contains(store));
-  if (faltantes.length) {
+  const db = await abrirBase(nombreBaseUsuario(uid), { crear: true });
+  try {
+    verificarEsquema(db);
+    return db;
+  } catch (error) {
     db.close();
-    throw new Error('La base de usuario no tiene el esquema esperado: ' + faltantes.join(', '));
+    throw error;
   }
-  return db;
 }
 
 export async function inspeccionarBaseAislada(uid) {
   const db = await abrirBaseAislada(uid);
   try {
-    const counts = await contarStores(db);
-    return {
-      nombre: db.name,
-      version: db.version,
-      stores: Array.from(db.objectStoreNames),
-      counts,
-      total: Object.values(counts).reduce((suma, n) => suma + Number(n || 0), 0),
-      modificada: false
-    };
+    return await generarInforme(db);
   } finally {
     db.close();
   }
