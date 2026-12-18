@@ -80,6 +80,9 @@
     const cache = rol === 'foto-original' ? null : cacheAdjuntosMemoria.get(clave);
     if (typeof dataUrl === 'string' && cache?.dataUrl === dataUrl) return cache.adjunto;
     const blob = dataUrl instanceof Blob ? dataUrl : dataUrlABlob(dataUrl);
+    if (!MIME_PERMITIDOS.test(String(blob.type || ''))) {
+      throw new Error('El anexo tiene un formato no admitido. Utilizá JPG, PNG o WEBP.');
+    }
     const sha256 = await calcularHuellaBlob(blob);
     const adjunto = {
       clave,
