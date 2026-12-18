@@ -601,7 +601,7 @@ VEHÍCULO ${i + 1}:
 - Sistemas de seguridad / mecánica: ${v.sistemas || 'No evaluados'}
 `).join('\n');
 
-  const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial mejorando la sintaxis, cohesión técnica y ortografía, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado.
+  const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial mejorando la sintaxis, cohesión técnica y ortografía, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado. Si se adjuntan fotografías, examiná únicamente lo que resulte visualmente observable, describí cada imagen con su epígrafe y límites perceptivos, y nunca infieras causalidad, mecánica, identidad ni correspondencias no demostradas.
 
 REGLAS ESTRICTAS DE FIDELIDAD Y CANTIDAD DE VEHÍCULOS:
 1. NO resumas ni recortes información: desarrolla íntegramente todos los detalles de inspección ocular, posición final, daños y sistemas aportados.
@@ -715,7 +715,10 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
       }))
     : [];
   const contextoGPS = window.AutoPeritIAGPS || null;
-  const incluirImagenes = document.getElementById('aiIncluirImagenes')?.checked === true;
+  const controlConsentimientoImagenes = document.getElementById('aiIncluirImagenes');
+  const incluirImagenes = controlConsentimientoImagenes?.checked === true;
+  // La autorización vale para una sola generación; nunca queda activada para la pericia siguiente.
+  if (controlConsentimientoImagenes && incluirImagenes) controlConsentimientoImagenes.checked = false;
   const imagenesParaIA = incluirImagenes
     ? (Array.isArray(fotosAnexo) ? fotosAnexo : []).slice(0, 6).map(foto => {
         const dataUrl = String(foto.dataUrl || '');
