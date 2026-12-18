@@ -374,18 +374,19 @@
 
   async function hidratarRegistrosDesdeAdjuntos(db, registros, opciones = {}) {
     if (!Array.isArray(registros)) throw new Error('La lista de pericias para hidratar no es válida.');
-    const adjuntos = await leerAdjuntosPorPericia(db, registros);
     const salida = [];
-    // Limita la lectura/hash simultánea para no disparar el consumo de memoria
-    // cuando se exporta o transfiere una base con muchas pericias.
+    // La lectura binaria también se limita por bloque: no acumular en un único
+    // Map los Blobs de todas las pericias antes de empezar a convertirlos.
     for (let inicio = 0; inicio < registros.length; inicio += 3) {
       const bloque = registros.slice(inicio, inicio + 3);
+      const adjuntos = await leerAdjuntosPorPericia(db, bloque);
       const hidratados = await Promise.all(bloque.map(registro =>
         Number(registro?.versionAlmacenamientoAdjuntos) === 1
           ? hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], opciones)
           : clonarRegistro(registro)
       ));
       salida.push(...hidratados);
+      adjuntos.clear();
     }
     return salida;
   }
