@@ -139,6 +139,10 @@
           <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Pegá tu clave API">
         </label>
       </div>
+      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="checkbox" id="aiIncluirImagenes" style="margin-top:3px;flex:0 0 auto;">
+        <span><strong>Autorizar análisis visual de fotografías</strong><br><small>Desactivado por defecto. Si lo marcás, se enviarán al proveedor externo hasta 6 fotografías optimizadas del Anexo I, junto con sus epígrafes. No se envían los originales. Revisá que estés autorizado a transmitirlas.</small></span>
+      </label>
       <div class="api-bar ai-actions">
         <button type="button" onclick="guardarApiKey()">💾 Guardar configuración</button>
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
@@ -665,7 +669,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./js/ai-providers.js?v=20261217-multimodelo-v1"></script>
+<script src="./js/ai-providers.js?v=20261217-multimodal-optin-v2"></script>
   <script src="./js/core.js?v=20261217-contexto-integral-ia-v2"></script>
 <script src="./js/croquis.js?v=20261202-senalizacion-pericial-2"></script>
 <script src="./js/export.js?v=20261205-fotografias-originales"></script>
