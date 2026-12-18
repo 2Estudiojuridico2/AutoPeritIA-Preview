@@ -327,11 +327,11 @@
     return resultado;
   }
 
-  async function hidratarRegistroDesdeAdjuntos(db, registro) {
+  async function hidratarRegistroDesdeAdjuntos(db, registro, opciones = {}) {
     if (!registro) return null;
     if (Number(registro.versionAlmacenamientoAdjuntos) !== 1) return clonarRegistro(registro);
     const adjuntos = await leerAdjuntosPorPericia(db, [registro]);
-    return hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || []);
+    return hidratarRegistroConAdjuntos(registro, adjuntos.get(String(registro.id)) || [], opciones);
   }
 
   async function hidratarRegistrosDesdeAdjuntos(db, registros) {
