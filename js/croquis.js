@@ -375,16 +375,33 @@ function centrarMapaGPS() {
   setEstadoMapa('Obteniendo ubicación GPS...', 'var(--warning)');
 
   navigator.geolocation.getCurrentPosition(
-    pos => {
+    async pos => {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
 
-      colocarMarcadorEnMapa(
-        lat,
-        lng,
-        18,
-        'Ubicación GPS'
-      );
+      let referencia = '';
+      try {
+        if (navigator.onLine) {
+          const url = new URL('https://nominatim.openstreetmap.org/reverse');
+          url.search = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lng), zoom: '18', addressdetails: '1' }).toString();
+          const response = await fetch(url.toString(), { headers: { 'Accept-Language': 'es' } });
+          if (response.ok) {
+            const data = await response.json();
+            const a = data.address || {};
+            const calle = [a.road || a.pedestrian || a.residential, a.house_number].filter(Boolean).join(' ');
+            const localidad = a.suburb || a.neighbourhood || a.city_district || a.city || a.town || a.village || '';
+            referencia = [calle, localidad].filter(Boolean).join(', ');
+          }
+        }
+      } catch (error) { console.warn('No se pudo resolver la referencia GPS:', error); }
+      const etiquetaGPS = referencia ? 'Referencia aproximada: ' + referencia : 'Ubicación GPS';
+      colocarMarcadorEnMapa(lat, lng, 18, etiquetaGPS);
+      window.AutoPeritIAGPS = { latitude: lat, longitude: lng, accuracy: pos.coords.accuracy, reference: referencia, timestamp: new Date().toISOString() };
+      const campoLugar = document.getElementById('lugarHecho');
+      if (campoLugar && referencia && !campoLugar.value.includes(referencia)) {
+        campoLugar.value = [campoLugar.value.trim(), 'Referencia cartográfica aproximada: ' + referencia].filter(Boolean).join(' | ');
+        if (typeof sincronizarResumenVehiculos === 'function') sincronizarResumenVehiculos();
+      }
 
       // El GPS también puede informar el curso sobre el terreno,
       // pero sólo cuando el equipo se desplaza. No equivale al rumbo
@@ -398,7 +415,7 @@ function centrarMapaGPS() {
           : '';
 
       setEstadoMapa(
-        `GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}.` + detalleRumboGPS,
+        `${etiquetaGPS} · GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(pos.coords.accuracy)} m).` + detalleRumboGPS,
         'var(--success)'
       );
     },
