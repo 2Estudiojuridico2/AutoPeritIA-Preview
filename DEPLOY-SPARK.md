@@ -4,11 +4,14 @@ Esta guía habilita el portal de identidad y administración usando Firebase Aut
 
 ## 1. Configuración de Firebase
 
-En Firebase Console, seleccionar el proyecto que se utilizará para AutoPeritIA (confirmar el ID real antes de continuar; no asumir que coincide con el proyecto de Google Cloud usado para Drive).
+Proyecto Firebase confirmado para esta aplicación: **AutoPeritIA Clientes** (`autoperitia-clientes`). No confundirlo con el proyecto histórico de Google Cloud utilizado para Drive.
 
-1. Registrar una aplicación web.
-2. Copiar la configuración web: `apiKey`, `authDomain`, `projectId` y `appId`.
-3. En `clientes.html`, reemplazar únicamente los cuatro valores `COMPLETAR_...` de `firebaseConfig`.
+La configuración web pública ya está incorporada en `clientes.html`. El portal utiliza Firebase JavaScript SDK **13.5.1** mediante módulos ES cargados desde `gstatic`; no requiere npm ni Firebase Hosting.
+
+1. En Firebase Console, verificar que la aplicación web registrada sea la correspondiente a `autoperitia-clientes`.
+2. En Authentication → Sign-in method, habilitar **Email/Password**.
+3. En Authentication → Settings → Authorized domains, agregar el dominio desde el que se publicará el portal: `2estudiojuridico2.github.io` (y cualquier dominio propio que se utilice).
+4. Crear la base de datos de Cloud Firestore en modo producción.
 4. En Authentication → Sign-in method, habilitar **Email/Password**.
 5. En Authentication → Settings → Authorized domains, agregar los dominios desde los que se publicará el portal (por ejemplo, el dominio `github.io` correspondiente y cualquier dominio propio).
 6. Crear la base de datos de Cloud Firestore en modo producción.
