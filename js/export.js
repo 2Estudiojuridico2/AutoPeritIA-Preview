@@ -107,83 +107,85 @@ En tal sentido se adjunta un Informe Técnico, el cual consta de ${numeroALetras
   document.getElementById('vistaNotaElevacion').innerText = nota;
 }
 function cargarFotos(event, sectorTomaForzado = null) {
-  const files = Array.from(event.target.files || []);
+  const files = Array.from(event.target.files || []).filter(file =>
+    file instanceof Blob && /^image\//i.test(file.type || '')
+  );
   const sectorToma = sectorTomaForzado === null
     ? obtenerSectorTomaFotografica()
     : String(sectorTomaForzado || '').trim();
   const vehiculoId = obtenerVehiculoActivoParaProximasTomas();
 
-  // La carga desde archivos debe bloquear cambios de pericia igual que la cámara.
+  if (!files.length) {
+    const estado = document.getElementById('estadoCapturaCamara');
+    if (estado) estado.textContent = 'No se recibió una fotografía válida.';
+    return colaCargaFotos;
+  }
+
   fotosPendientesProcesamiento += files.length;
   actualizarEstadoColaFotos();
 
+  // Una sola imagen decodificada y un solo canvas a la vez: evita picos de RAM.
   files.forEach(file => {
-    colaCargaFotos = colaCargaFotos.catch(() => {}).then(() => new Promise(resolveArchivo => {
-    let finalizado = false;
-    const finalizarProcesamiento = () => {
-      if (finalizado) return;
-      finalizado = true;
-      fotosPendientesProcesamiento = Math.max(0, fotosPendientesProcesamiento - 1);
-      actualizarEstadoColaFotos();
-      resolveArchivo();
-    };
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const originalDataUrl = e.target.result;
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          const maxW = 720;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('No se pudo preparar la vista optimizada de la fotografía.');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
-
-          fotosAnexo.push({
-            id: Date.now() + Math.random(),
-            dataUrl: compressedUrl,
-            blobOriginal: file,
-            sectorToma,
-            vehiculoId,
-            epigrafe: construirEpigrafeFoto(sectorToma)
+    colaCargaFotos = colaCargaFotos.catch(() => {}).then(async () => {
+      let bitmap = null;
+      let objectUrl = null;
+      let canvas = null;
+      try {
+        if (typeof createImageBitmap === 'function') {
+          bitmap = await createImageBitmap(file);
+        } else {
+          objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = () => reject(new Error('No se pudo decodificar la fotografía.'));
+            img.src = objectUrl;
           });
-          recalcularFojasTotales();
-          renderizarGaleria();
-        } catch (error) {
-          console.error('No se pudo incorporar la fotografía seleccionada:', error);
-          const estado = document.getElementById('estadoCapturaCamara');
-          if (estado) estado.textContent = 'No se pudo procesar una fotografía seleccionada. El archivo original no fue descartado; intentá incorporarlo nuevamente.';
-        } finally {
-          finalizarProcesamiento();
+          bitmap = img;
         }
-      };
-      img.onerror = () => {
-        console.error('No se pudo decodificar una fotografía seleccionada.');
+
+        const maxW = 720;
+        const maxH = 900;
+        const scale = Math.min(1, maxW / bitmap.width, maxH / bitmap.height);
+        canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) throw new Error('No se pudo preparar la copia optimizada.');
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        const vistaBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No se pudo comprimir la fotografía.')), 'image/jpeg', 0.80);
+        });
+        // Solo la copia reducida pasa a Data URL; el original permanece como Blob/File intacto.
+        const dataUrl = await convertirBlobFotoADataURL(vistaBlob);
+
+        fotosAnexo.push({
+          id: Date.now() + Math.random(),
+          dataUrl,
+          blobOriginal: file,
+          sectorToma,
+          vehiculoId,
+          epigrafe: construirEpigrafeFoto(sectorToma)
+        });
+        recalcularFojasTotales();
+        renderizarGaleria();
         const estado = document.getElementById('estadoCapturaCamara');
-        if (estado) estado.textContent = 'No se pudo abrir una de las fotografías seleccionadas. El archivo original permanece en tu dispositivo.';
-        finalizarProcesamiento();
-      };
-      img.src = originalDataUrl;
-    };
-    reader.onerror = () => {
-      console.error('No se pudo leer una fotografía seleccionada:', reader.error);
-      const estado = document.getElementById('estadoCapturaCamara');
-      if (estado) estado.textContent = 'No se pudo leer una de las fotografías seleccionadas. El archivo original permanece en tu dispositivo.';
-      finalizarProcesamiento();
-    };
-    reader.onabort = finalizarProcesamiento;
-    try {
-      reader.readAsDataURL(file);
-    } catch (errorLectura) {
-      console.error('No se pudo iniciar la lectura de una fotografía:', errorLectura);
-      finalizarProcesamiento();
-    }
-    }));
+        if (estado) estado.textContent = 'Fotografía incorporada. El original se conserva sin modificar para el guardado local de la pericia.';
+      } catch (error) {
+        console.error('No se pudo incorporar una fotografía:', error);
+        const estado = document.getElementById('estadoCapturaCamara');
+        if (estado) estado.textContent = 'No se pudo procesar una fotografía. El archivo de origen no fue modificado; intentá incorporarlo nuevamente.';
+      } finally {
+        if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (canvas) { canvas.width = 1; canvas.height = 1; }
+        fotosPendientesProcesamiento = Math.max(0, fotosPendientesProcesamiento - 1);
+        actualizarEstadoColaFotos();
+      }
+    });
   });
+  return colaCargaFotos;
 }
 
 // Cámara desplegable para captura directa desde dispositivos móviles.
@@ -366,85 +368,59 @@ function inicializarCamaraFotografica() {
 
   const panel = document.createElement('section');
   panel.id = 'panelCamaraFotografica';
-  panel.style.cssText = 'margin:10px 0 14px;padding:12px;border:1px solid var(--border);border-radius:9px;background:#172033;';
+  panel.className = 'panel-captura-campo';
   panel.innerHTML = `
-    <div style="margin-bottom:12px;">
-      <label for="sectorTomaFotografica" style="display:block;margin-bottom:5px;font-weight:700;">Punto / sector activo para las próximas tomas</label>
-      <select id="sectorTomaFotografica" style="width:100%;max-width:440px;padding:9px;background:#0f172a;color:#f8fafc;border:1px solid var(--border);border-radius:6px;">
+    <div class="captura-campo-titulo">
+      <div><strong>Captura fotográfica de campo</strong><small>La cámara del teléfono se abre en su interfaz nativa.</small></div>
+      <span class="captura-local-chip">● Original local</span>
+    </div>
+    <div class="captura-campo-controles">
+      <label for="sectorTomaFotografica">Punto / sector de toma</label>
+      <select id="sectorTomaFotografica">
         <option value="Lugar del relevamiento" selected>Lugar del relevamiento</option>
-        <option value="Frente">Frente</option>
-        <option value="Posterior">Posterior</option>
-        <option value="Lateral derecho">Lateral derecho</option>
-        <option value="Lateral izquierdo">Lateral izquierdo</option>
-        <option value="Panorámica">Panorámica</option>
-        <option value="Vista general">Vista general</option>
-        <option value="Varios">Varios</option>
-        <option value="Calzada">Calzada</option>
-        <option value="Vereda">Vereda</option>
-        <option value="Intersección">Intersección</option>
-        <option value="Zona de impacto">Zona de impacto</option>
-        <option value="Posición final">Posición final</option>
-        <option value="Entorno / perímetro">Entorno / perímetro</option>
-        <option value="Sector del vehículo">Sector del vehículo</option>
+        <option value="Frente">Frente</option><option value="Posterior">Posterior</option>
+        <option value="Lateral derecho">Lateral derecho</option><option value="Lateral izquierdo">Lateral izquierdo</option>
+        <option value="Panorámica">Panorámica</option><option value="Vista general">Vista general</option>
+        <option value="Calzada">Calzada</option><option value="Vereda">Vereda</option>
+        <option value="Intersección">Intersección</option><option value="Zona de impacto">Zona de impacto</option>
+        <option value="Posición final">Posición final</option><option value="Entorno / perímetro">Entorno / perímetro</option>
+        <option value="Sector del vehículo">Sector del vehículo</option><option value="Varios">Varios</option>
         <option value="__otro__">Otro (especificar)</option>
       </select>
-      <input type="text" id="detalleSectorToma" placeholder="Especificar punto o sector" hidden
-        style="display:none;width:100%;max-width:440px;margin-top:7px;padding:9px;background:#0f172a;color:#f8fafc;border:1px solid var(--border);border-radius:6px;">
-      <small id="resumenSectorToma" aria-live="polite" style="display:block;margin-top:6px;color:var(--muted);">Se aplicará «Lugar del relevamiento» hasta que cambies el sector. Las tomas anteriores no se modifican.</small>
+      <input type="text" id="detalleSectorToma" placeholder="Especificar punto o sector" hidden>
+      <label for="vehiculoActivoFotografico">Vehículo asociado</label>
+      <select id="vehiculoActivoFotografico"><option value="">Sin vehículo asociado</option></select>
     </div>
-    <div style="margin-bottom:12px;">
-      <label for="vehiculoActivoFotografico" style="display:block;margin-bottom:5px;font-weight:700;">Vehículo activo para las próximas tomas</label>
-      <select id="vehiculoActivoFotografico" style="width:100%;max-width:440px;padding:9px;background:#0f172a;color:#f8fafc;border:1px solid var(--border);border-radius:6px;">
-        <option value="">Sin vehículo asociado</option>
-      </select>
-      <small style="display:block;margin-top:6px;color:var(--muted);">Las próximas fotos de cámara y archivos quedarán asociadas a este vehículo. Podés corregir cada placa individualmente en la galería.</small>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button type="button" id="btnAbrirCamara" class="btn-primary" style="min-width:0;">📷 Abrir cámara del celular</button>
-      <small style="color:var(--muted);">Usa preferentemente la cámara trasera. Requiere permiso del navegador y conexión HTTPS.</small>
-    </div>
-    <div id="visorCamaraFotografica" hidden style="margin-top:12px;">
-      <video id="videoCamaraFotografica" autoplay muted playsinline
-        style="display:block;width:100%;max-height:55vh;object-fit:contain;background:#000;border-radius:8px;"></video>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
-        <button type="button" id="btnCapturarFoto" class="btn-success" style="min-width:0;">● Tomar fotografía</button>
-        <button type="button" id="btnCerrarCamara" class="btn-warning" style="min-width:0;">Cerrar cámara</button>
-      </div>
-      <p id="estadoCapturaCamara" aria-live="polite" style="font-size:.85rem;color:var(--muted);margin:8px 0 0;">Cámara lista. Podés realizar varias tomas consecutivas.</p>
-    </div>
-    <div id="alternativaCamaraFotografica" hidden style="margin-top:10px;">
-      <p id="estadoCamaraFotografica" style="font-size:.85rem;color:var(--muted);margin:0 0 8px;"></p>
-      <button type="button" id="btnCamaraNativa" class="btn-primary" style="min-width:0;">📸 Usar cámara nativa del teléfono</button>
+    <div class="captura-campo-acciones">
+      <button type="button" id="btnCamaraNativa" class="btn-captura-nativa">📷 Abrir cámara del teléfono</button>
+      <button type="button" id="btnElegirFotos" class="btn-elegir-fotos">▣ Elegir fotos del dispositivo</button>
       <input type="file" id="inputCamaraNativa" accept="image/*" capture="environment" hidden>
+      <p id="estadoCapturaCamara" role="status" aria-live="polite">Los originales se incorporan como archivos binarios; la galería utiliza copias optimizadas.</p>
     </div>
   `;
 
   encabezado.insertAdjacentElement('afterend', panel);
   if (typeof asegurarIdentificadoresVehiculos === 'function') asegurarIdentificadoresVehiculos();
   actualizarSelectorVehiculoToma();
+
   const selectorSector = document.getElementById('sectorTomaFotografica');
   const detalleSector = document.getElementById('detalleSectorToma');
-  const resumenSector = document.getElementById('resumenSectorToma');
-  const actualizarSectorVisible = () => {
-    const esOtro = selectorSector.value === '__otro__';
-    detalleSector.hidden = !esOtro;
-    detalleSector.style.display = esOtro ? 'block' : 'none';
-    const sectorActual = obtenerSectorTomaFotografica();
-    resumenSector.textContent = 'Sector activo: «' + sectorActual + '». Se aplicará a las próximas tomas; las anteriores conservan su referencia.';
+  const actualizarSector = () => {
+    const otro = selectorSector.value === '__otro__';
+    detalleSector.hidden = !otro;
+    detalleSector.style.display = otro ? 'block' : 'none';
   };
-  selectorSector.addEventListener('change', actualizarSectorVisible);
-  detalleSector.addEventListener('input', actualizarSectorVisible);
-  actualizarSectorVisible();
+  selectorSector.addEventListener('change', actualizarSector);
+  actualizarSector();
 
-  document.getElementById('btnAbrirCamara').addEventListener('click', abrirCamaraFotografica);
-  document.getElementById('btnCapturarFoto').addEventListener('click', capturarFotoDesdeCamara);
-  document.getElementById('btnCerrarCamara').addEventListener('click', cerrarCamaraFotografica);
   document.getElementById('btnCamaraNativa').addEventListener('click', () => {
     document.getElementById('inputCamaraNativa')?.click();
   });
+  document.getElementById('btnElegirFotos').addEventListener('click', () => {
+    document.getElementById('inputFotos')?.click();
+  });
   document.getElementById('inputCamaraNativa').addEventListener('change', event => {
-    const archivo = event.target.files?.[0];
-    if (archivo) cargarFotos({ target: { files: [archivo] } });
+    if (event.target.files?.length) cargarFotos(event);
     event.target.value = '';
   });
 }
