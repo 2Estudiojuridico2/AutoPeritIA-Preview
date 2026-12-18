@@ -110,7 +110,9 @@ function cargarFotos(event, sectorTomaForzado = null) {
   const files = Array.from(event.target.files || []).filter(file =>
     file instanceof Blob && /^image\//i.test(file.type || '')
   );
-  const sectorToma = sectorTomaForzado === null
+
+  // Permite volver a seleccionar la misma imagen en el siguiente intento.
+  try { if (event.target && 'value' in event.target) event.target.value = ''; } catch (_) {}  const sectorToma = sectorTomaForzado === null
     ? obtenerSectorTomaFotografica()
     : String(sectorTomaForzado || '').trim();
   const vehiculoId = obtenerVehiculoActivoParaProximasTomas();
