@@ -719,7 +719,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
   const imagenesParaIA = incluirImagenes
     ? (Array.isArray(fotosAnexo) ? fotosAnexo : []).slice(0, 6).map(foto => {
         const dataUrl = String(foto.dataUrl || '');
-        const coincidencia = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+        const coincidencia = dataUrl.match(/^data:(image[/](?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
         if (!coincidencia) return null;
         return {
           mimeType: coincidencia[1].toLowerCase(),
