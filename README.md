@@ -62,3 +62,5 @@ La aplicación pericial principal sigue utilizando una única base IndexedDB loc
 Hasta completar el control de sesión en `index.html` y el aislamiento/migración del almacenamiento local por UID, el despliegue debe considerarse una etapa de prueba del portal de identidad y administración, no el lanzamiento productivo de expedientes multiusuario. No migrar, borrar ni sobrescribir la base local existente como parte de esta etapa.
 
 Ver [DEPLOY-SPARK.md](./DEPLOY-SPARK.md) para la secuencia de configuración y validación.
+
+El módulo preparatorio `js/multiusuario-storage.js` y el documento [MULTIUSER-ISOLATION.md](./MULTIUSER-ISOLATION.md) describen la futura separación local por UID. El módulo aún no se carga desde `index.html` y no modifica la base histórica.
