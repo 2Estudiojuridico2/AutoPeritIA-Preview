@@ -209,18 +209,45 @@
     const storeInformes = tx.objectStore('informes');
     const storeAdjuntos = tx.objectStore(STORE);
     const anteriores = storeAdjuntos.index('periciaId').getAll(IDBKeyRange.only(String(registro.id)));
-    const existentes = storeInformes.getAll();
+    // La validación de unicidad necesita únicamente identidad y numeración.
+    // No cargar todos los informes completos: pueden contener cientos de fotos,
+    // croquis y metadatos que no intervienen en esta comprobación.
+    const existentes = [];
     let anterioresListos = false;
     let existentesListos = false;
     let aplicacionIniciada = false;
     let rechazoValidacion = false;
     let errorOperacion = null;
 
+    const cursorExistentes = storeInformes.openCursor();
+    cursorExistentes.onsuccess = evento => {
+      const cursor = evento.target.result;
+      if (!cursor) {
+        existentesListos = true;
+        aplicar();
+        return;
+      }
+      const item = cursor.value || {};
+      existentes.push({
+        id: item.id,
+        numInforme: item.numInforme,
+        anioNumeracionCOP: item.anioNumeracionCOP,
+        periodoNumeracionCOP: item.periodoNumeracionCOP,
+        fechaInformeInput: item.fechaInformeInput,
+        idConflictoOrigen: item.idConflictoOrigen
+      });
+      cursor.continue();
+    };
+    cursorExistentes.onerror = () => {
+      errorOperacion = cursorExistentes.error || new Error('No se pudieron comprobar las pericias existentes.');
+      try { tx.abort(); } catch (_) {}
+    };
+
     const aplicar = () => {
       if (aplicacionIniciada || !anterioresListos || !existentesListos) return;
       aplicacionIniciada = true;
       try {
-        if (typeof validarExistentes === 'function' && validarExistentes(existentes.result || []) === false) {
+        if (typeof validarExistentes === 'function' && validarExistentes(existentes) === false) {
           rechazoValidacion = true;
           try { tx.abort(); } catch (_) {}
           return;
@@ -246,7 +273,6 @@
     };
 
     anteriores.onsuccess = () => { anterioresListos = true; aplicar(); };
-    existentes.onsuccess = () => { existentesListos = true; aplicar(); };
     anteriores.onerror = () => {
       errorOperacion = anteriores.error || new Error('No se pudieron consultar los anexos anteriores.');
       try { tx.abort(); } catch (_) {}
