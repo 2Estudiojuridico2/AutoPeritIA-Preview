@@ -110,22 +110,41 @@ function obtenerFechaFormateadaInforme() {
   return `${parseInt(dia, 10)} de ${meses[parseInt(mes, 10) - 1]} del ${anio}`;
 }
 
-function obtenerGPS() {
+async function obtenerGPS() {
   if (!navigator.geolocation) return alert('GPS no disponible.');
   const input = document.getElementById('lugarHecho');
-  const prev = input.value;
-  input.value = 'Obteniendo GPS...';
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const coords = `(GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
-      input.value = prev ? `${prev} ${coords}` : coords;
-      sincronizarResumenVehiculos();
-    },
-    () => {
-      input.value = prev;
-      alert('Permiso de GPS denegado.');
+  const anterior = input.value.trim();
+  input.value = 'Obteniendo ubicación GPS...';
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const coordenadas = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (precisión estimada ±${Math.round(accuracy)} m)`;
+    let referencia = '';
+    try {
+      if (navigator.onLine) {
+        const url = new URL('https://nominatim.openstreetmap.org/reverse');
+        url.search = new URLSearchParams({ format: 'jsonv2', lat: String(latitude), lon: String(longitude), zoom: '18', addressdetails: '1' }).toString();
+        const response = await fetch(url.toString(), { headers: { 'Accept-Language': 'es' } });
+        if (response.ok) {
+          const data = await response.json();
+          const a = data.address || {};
+          const calle = [a.road || a.pedestrian || a.residential, a.house_number].filter(Boolean).join(' ');
+          const interseccion = [a.road, a.crossing].filter(Boolean).join(' y ');
+          const localidad = a.suburb || a.neighbourhood || a.city_district || a.city || a.town || a.village || '';
+          referencia = [calle || interseccion, localidad].filter(Boolean).join(', ');
+        }
+      }
+    } catch (error) {
+      console.warn('No se pudo resolver la dirección aproximada del GPS:', error);
     }
-  );
+    const detalle = [referencia ? `Referencia cartográfica aproximada: ${referencia}` : '', coordenadas].filter(Boolean).join(' · ');
+    input.value = [anterior, detalle].filter(Boolean).join(' | ');
+    window.AutoPeritIAGPS = { latitude, longitude, accuracy, reference: referencia, timestamp: new Date().toISOString() };
+    sincronizarResumenVehiculos();
+  }, (error) => {
+    input.value = anterior;
+    const mensajes = { 1: 'Permiso de GPS denegado.', 2: 'Ubicación no disponible.', 3: 'Se agotó el tiempo de espera.' };
+    alert(mensajes[error.code] || 'No se pudo obtener la ubicación GPS.');
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 
 // Dictado por Voz
@@ -170,8 +189,9 @@ async function generarInforme() {
     if (!seguir) return;
   }
 
-  const apiKey = document.getElementById('apiKeyInput').value.trim() || localStorage.getItem('gemini_api_key_caba');
-  if (!apiKey) return alert('Pegá tu API Key de Google AI Studio arriba.');
+  if (!window.AutoPeritIAAI) return alert('No está disponible el módulo multimodelo. Actualizá la aplicación.');
+  const config = window.AutoPeritIAAI.getConfig();
+  if (!config.apiKey) return alert('Ingresá la clave API del proveedor seleccionado. La clave se mantiene sólo durante esta sesión.');
 
   const tpls = getTemplates();
   const fechaEscrito = obtenerFechaFormateadaInforme();
@@ -261,29 +281,30 @@ NOTAS ADICIONALES / DICTADO EN CAMPO:
 ${document.getElementById('notasExtra').value || 'Ninguna.'}
   `.trim();
 
-  const modelo = document.getElementById('modeloSelect').value;
+  
+  const contextoFotografico = (Array.isArray(window.fotosAnexo) ? window.fotosAnexo : (typeof fotosAnexo !== 'undefined' ? fotosAnexo : [])).map((foto, i) => ({
+    numero: i + 1, epigrafe: foto.epigrafe || '', sector: foto.sectorToma || '',
+    vehiculoAsociado: foto.vehiculoId || 'No asociado'
+  }));
+  const contextoCroquis = (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis))
+    ? elementosCroquis.map((el, i) => ({ numero: i + 1, tipo: el.tipo || '', etiqueta: el.texto || el.etiqueta || '', x: el.x ?? null, y: el.y ?? null, rotacion: el.rotacion ?? null }))
+    : [];
+  const contextoGPS = window.AutoPeritIAGPS || null;
+
+  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS (no interpretar imágenes no transmitidas):\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas de lienzo, no equivalen por sí solas a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO:\n${JSON.stringify(contextoGPS)}\n`;
+  const modelo = config.model;
   const btn = document.getElementById('btnGenerar');
   const output = document.getElementById('resultadoInforme');
   btn.disabled = true;
   btn.textContent = '⏳ Redactando...';
-  output.textContent = `Procesando con ${modelo}...`;
+  output.textContent = `Procesando con ${config.providerLabel} · ${modelo}...`;
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ parts: [{ text: datosUsuario }] }],
-        generationConfig: { temperature: 0.1 }
-      })
+    const texto = await window.AutoPeritIAAI.generate({
+      provider: config.provider, model: config.model, apiKey: config.apiKey,
+      systemPrompt: SYSTEM_PROMPT, userPrompt: datosUsuario
     });
 
-    const data = await response.json();
-    if (!response.ok || data.error) throw new Error(`[HTTP ${response.status}] ${data.error?.message || JSON.stringify(data)}`);
-
-    const texto = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!texto) throw new Error('Respuesta vacía.');
 
     const limpio = texto.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
