@@ -105,32 +105,47 @@
     }
     return data;
   }
-  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal }) {
+  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal, images = [] }) {
     if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
     if (!apiKey) throw new Error('Falta la clave API del proveedor seleccionado.');
     let response, data, text;
     if (provider === 'google') {
+      const partsGoogle = [{ text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        partsGoogle.push({ text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        partsGoogle.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
+      });
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: [{ text: userPrompt }] }] })
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: partsGoogle }] })
       });
       data = await readJson(response);
       text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
     } else if (provider === 'openai') {
+      const contenidoOpenAI = [{ type: 'text', text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        contenidoOpenAI.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        contenidoOpenAI.push({ type: 'image_url', image_url: { url: image.dataUrl, detail: 'high' } });
+      });
       response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: contenidoOpenAI }] })
       });
       data = await readJson(response);
       text = data.choices?.[0]?.message?.content;
       if (Array.isArray(text)) text = text.map(part => part.text || '').join('\n');
       text = String(text || '').trim();
     } else {
+      const contenidoAnthropic = [{ type: 'text', text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        contenidoAnthropic.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        contenidoAnthropic.push({ type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } });
+      });
       response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         signal,
-        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
+        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: contenidoAnthropic }] })
       });
       data = await readJson(response);
       text = (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
