@@ -4,18 +4,18 @@
     google: {
       label: 'Google Gemini',
       models: [
-        { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro · avanzado' },
-        { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash · equilibrado' },
-        { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash · rápido' }
+        { value: 'gemini-4-argon', label: 'Gemini 4 Argon · avanzado' },
+        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · equilibrado' },
+        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite · rápido' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
     openai: {
       label: 'OpenAI · ChatGPT',
       models: [
-        { value: 'gpt-4.1', label: 'GPT-4.1 · avanzado' },
-        { value: 'gpt-4.1-mini', label: 'GPT-4.1 mini · equilibrado' },
-        { value: 'gpt-4o-mini', label: 'GPT-4o mini · rápido' }
+        { value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra · avanzado' },
+        { value: 'gpt-6-sol', label: 'GPT-6 Sol · equilibrado' },
+        { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · rápido' }
       ],
       placeholder: 'API Key de OpenAI'
     },
