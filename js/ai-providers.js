@@ -4,9 +4,9 @@
     google: {
       label: 'Google Gemini',
       models: [
-        { value: 'gemini-4-argon', label: 'Gemini 4 Argon · avanzado' },
-        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · equilibrado' },
-        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite · rápido' }
+        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · recomendado / estable' },
+        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite · liviano' },
+        { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon · avanzado (puede requerir habilitación)' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
