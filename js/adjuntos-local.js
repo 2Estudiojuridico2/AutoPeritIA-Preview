@@ -22,16 +22,25 @@
   }
 
   function clonarRegistro(registro) {
-    if (typeof structuredClone === 'function') return structuredClone(registro);
+    // Blob/File es inmutable: se conserva la referencia para que los guardados
+    // consecutivos reconozcan el mismo original y no recalculen su SHA-256.
+    // El resto del registro se clona para aislar las mutaciones de persistencia.
+    const vistos = new WeakMap();
     const clonar = valor => {
-      if (valor instanceof Blob) return valor.slice(0, valor.size, valor.type);
-      if (Array.isArray(valor)) return valor.map(clonar);
-      if (valor && typeof valor === 'object') {
-        const copia = {};
-        Object.keys(valor).forEach(clave => { copia[clave] = clonar(valor[clave]); });
+      if (!valor || typeof valor !== 'object') return valor;
+      if (valor instanceof Blob) return valor;
+      if (valor instanceof Date) return new Date(valor.getTime());
+      if (vistos.has(valor)) return vistos.get(valor);
+      if (Array.isArray(valor)) {
+        const copia = [];
+        vistos.set(valor, copia);
+        valor.forEach(item => copia.push(clonar(item)));
         return copia;
       }
-      return valor;
+      const copia = {};
+      vistos.set(valor, copia);
+      Object.keys(valor).forEach(clave => { copia[clave] = clonar(valor[clave]); });
+      return copia;
     };
     return clonar(registro);
   }
