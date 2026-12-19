@@ -111,11 +111,12 @@
     }
     return data;
   }
-  async function listarModelosGoogle(apiKey) {
+  async function listarModelosGoogle(apiKey, signal) {
     if (!apiKey) throw new Error('Falta la clave API de Google para consultar los modelos disponibles.');
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
       method: 'GET',
-      headers: { 'x-goog-api-key': apiKey }
+      headers: { 'x-goog-api-key': apiKey },
+      signal
     });
     const data = await readJson(response);
     return (Array.isArray(data.models) ? data.models : []).map(item => ({
