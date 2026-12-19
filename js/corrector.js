@@ -3,11 +3,12 @@
   'use strict';
 
   let campoActivo = null;
+  let campoPropuesta = null;
   let textoOriginal = '';
   let sugerenciaActual = '';
 
   function esCampoCorregible(campo) {
-    if (!(campo instanceof HTMLElement) || campo.disabled || campo.readOnly) return false;
+    if (!(campo instanceof HTMLElement) || !document.contains(campo) || campo.disabled || campo.readOnly) return false;
     if (campo.id === 'ocularDetalle' || campo.id === 'notasExtra') return true;
     if (campo.matches('#contenedorVehiculos .vehiculo-box textarea')) return true;
     if (campo.matches('#contenedorVehiculos .vehiculo-box input[type="text"]')) {
@@ -80,7 +81,8 @@
       estado('Primero seleccioná un campo descriptivo habilitado para corrección.', 'error');
       return;
     }
-    textoOriginal = String(campoActivo.value || '').trim();
+    const destinoCorreccion = campoActivo;
+    textoOriginal = String(destinoCorreccion.value || '').trim();
     if (!textoOriginal) {
       estado('El campo seleccionado está vacío.', 'error');
       return;
@@ -109,6 +111,8 @@
         systemPrompt: 'Sos un corrector de estilo de textos técnicos periciales en español rioplatense formal. Tu única tarea es corregir ortografía, tildes, tipeo, puntuación, gramática, concordancia y sintaxis, y mejorar claridad profesional. REGLAS OBLIGATORIAS: no agregues hechos, datos, mediciones, daños, ubicaciones, tiempos, causalidades ni conclusiones; no elimines información; no cambies cifras, nombres, dominios, siglas, términos técnicos ni el sentido; no completes vacíos; no conviertas hipótesis en certezas. Conservá el alcance y la terminología del operador. Devolvé únicamente el texto corregido, sin introducciones, comillas ni explicaciones. Si no requiere cambios, devolvelo idéntico.',
         userPrompt: 'Corregí exclusivamente el siguiente texto aportado por el operador. Conservá todos sus datos y su significado:\n\n' + textoOriginal
       });
+      if (!document.contains(destinoCorreccion)) throw new Error('El campo seleccionado cambió o fue retirado mientras se procesaba. No se aplicó ninguna modificación.');
+      campoPropuesta = destinoCorreccion;
       sugerenciaActual = String(texto || '').trim();
       if (!sugerenciaActual) throw new Error('El proveedor no devolvió una propuesta utilizable.');
       document.getElementById('correctorPropuesta').value = sugerenciaActual;
@@ -123,7 +127,7 @@
   }
 
   function aceptar() {
-    if (!esCampoCorregible(campoActivo)) {
+    if (!esCampoCorregible(campoPropuesta)) {
       estado('El campo original ya no está disponible. No se aplicó ningún cambio.', 'error');
       return;
     }
@@ -132,18 +136,20 @@
       estado('La propuesta está vacía; no se aplicó ningún cambio.', 'error');
       return;
     }
-    campoActivo.value = propuesta;
-    campoActivo.dispatchEvent(new Event('input', { bubbles: true }));
-    campoActivo.dispatchEvent(new Event('change', { bubbles: true }));
+    campoPropuesta.value = propuesta;
+    campoPropuesta.dispatchEvent(new Event('input', { bubbles: true }));
+    campoPropuesta.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('correctorResultado').hidden = true;
     estado('Corrección aceptada. El texto original fue reemplazado por la propuesta revisada.', 'ok');
     sugerenciaActual = '';
+    campoPropuesta = null;
   }
 
   function rechazar() {
     document.getElementById('correctorResultado').hidden = true;
     document.getElementById('correctorPropuesta').value = '';
     sugerenciaActual = '';
+    campoPropuesta = null;
     estado('Propuesta rechazada. El texto original permanece intacto.');
   }
 
