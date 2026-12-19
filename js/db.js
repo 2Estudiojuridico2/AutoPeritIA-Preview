@@ -979,10 +979,16 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     alert('Hay fotografías todavía en procesamiento. Esperá a que terminen de incorporarse antes de cambiar de pericia.');
     return;
   }
-  const guardadoPrevio = await guardarEnBD(true);
-  if (!guardadoPrevio) {
-    alert('No se abrió la otra pericia porque no se pudo confirmar el guardado de la que está en pantalla. Tus datos actuales permanecen disponibles.');
-    return;
+  // En una actualización remota, Drive ya confirmó la fusión en IndexedDB y
+  // autoperitiaRecargarPericiaActiva verificó que no haya edición local pendiente.
+  // Guardar aquí el formulario visible (todavía antiguo) volvería a pisar la versión
+  // remota recién incorporada. El guardado previo solo corresponde al cambio manual.
+  if (!mantenerTab) {
+    const guardadoPrevio = await guardarEnBD(true);
+    if (!guardadoPrevio) {
+      alert('No se abrió la otra pericia porque no se pudo confirmar el guardado de la que está en pantalla. Tus datos actuales permanecen disponibles.');
+      return;
+    }
   }
 
   // Al cambiar de expediente, liberar las referencias temporales a originales
