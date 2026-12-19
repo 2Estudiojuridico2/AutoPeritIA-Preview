@@ -477,7 +477,7 @@ function interpretarErrorGemini(status, mensaje, codigo) {
       if (!mensaje || !String(mensaje).trim()) {
         return 'Google devolvió HTTP 404 sin contenido de error. Esto no confirma que el modelo o la clave sean inválidos: puede ser una falla transitoria del servicio GenerateContent. Esperá unos minutos y probá nuevamente; si persiste, verificá el estado de Gemini API y conservá el diagnóstico para soporte.';
       }
-      if (/model[s\\s/].*(not found|does not exist|not available)|not found for api version/i.test(detalle)) {
+      if (/model.*(not found|does not exist|not available)|not found for api version/i.test(detalle)) {
         return `Google no reconoce el modelo solicitado para esta API (HTTP 404). Verificá el identificador exacto y que el modelo admita generateContent. Detalle: ${detalle}`;
       }
       return `Google respondió HTTP 404 al solicitar GenerateContent. El detalle recibido no permite atribuirlo con certeza a la clave o al modelo; revisá el mensaje completo y reintentá más tarde si parece transitorio. Detalle: ${detalle}`;
