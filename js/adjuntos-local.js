@@ -42,6 +42,22 @@
       .join('|');
   }
 
+  function claveNumeracionCOP(registro) {
+    const cop = String(registro?.numInforme ?? '')
+      .trim().toLocaleUpperCase('es-AR').replace(/\\s+/g, ' ');
+    if (!cop) return '';
+    const fecha = String(registro?.fechaInformeInput || '').trim();
+    const anio = String(registro?.anioNumeracionCOP ||
+      fecha.match(/^(\\d{4})-\\d{2}-\\d{2}$/)?.[1] ||
+      new Date().getFullYear());
+    let periodo = String(registro?.periodoNumeracionCOP ?? '').trim();
+    if (!periodo) {
+      try { periodo = String(localStorage.getItem('autoperitia_periodo_cop_' + anio) || '1').trim() || '1'; }
+      catch (_) { periodo = '1'; }
+    }
+    return [cop, anio, periodo].join('|');
+  }
+
   function dataUrlABlob(dataUrl) {
     if (typeof dataUrl !== 'string') throw new Error('El anexo no contiene una imagen válida.');
     const coincidencia = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([a-z0-9+/=]+)$/i);
@@ -206,7 +222,13 @@
     }
     // Conversión y SHA se realizan antes de abrir la transacción: IndexedDB no
     // debe quedar inactiva mientras se esperan operaciones asíncronas.
-    const preparado = await prepararRegistroParaPersistencia(registro);
+    // Todos los caminos de guardado (edición, importación y sincronización)
+    // calculan la misma clave que usa el índice persistente.
+    const registroIndexado = { ...registro };
+    const claveCOPRegistro = claveNumeracionCOP(registroIndexado);
+    if (claveCOPRegistro) registroIndexado._claveUnicidadCOP = claveCOPRegistro;
+    else delete registroIndexado._claveUnicidadCOP;
+    const preparado = await prepararRegistroParaPersistencia(registroIndexado);
     const tx = db.transaction(['informes', STORE], 'readwrite');
     const storeInformes = tx.objectStore('informes');
     const storeAdjuntos = tx.objectStore(STORE);
