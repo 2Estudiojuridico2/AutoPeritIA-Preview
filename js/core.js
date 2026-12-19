@@ -474,7 +474,7 @@ function interpretarErrorGemini(status, mensaje, codigo) {
     case 402: return `La cuenta no tiene crédito disponible (HTTP 402). Revisá la facturación de Google AI Studio. Detalle: ${detalle}`;
     case 403: return `Google rechazó los permisos de la clave o del proyecto (HTTP 403). Revisá las restricciones de la API Key, la verificación del proyecto y la facturación. Detalle: ${detalle}`;
     case 404:
-      if (!mensaje || !String(mensaje).trim()) {
+      if (!mensaje || !String(mensaje).trim() || /^not found$/i.test(String(mensaje).trim())) {
         return 'Google devolvió HTTP 404 sin contenido de error. Esto no confirma que el modelo o la clave sean inválidos: puede ser una falla transitoria del servicio GenerateContent. Esperá unos minutos y probá nuevamente; si persiste, verificá el estado de Gemini API y conservá el diagnóstico para soporte.';
       }
       if (/model.*(not found|does not exist|not available)|not found for api version/i.test(detalle)) {
