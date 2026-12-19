@@ -221,29 +221,58 @@
     let rechazoValidacion = false;
     let errorOperacion = null;
 
-    const cursorExistentes = storeInformes.openCursor();
-    cursorExistentes.onsuccess = evento => {
-      const cursor = evento.target.result;
-      if (!cursor) {
+    const claveCOP = typeof registro._claveUnicidadCOP === 'string'
+      ? registro._claveUnicidadCOP
+      : '';
+    const indiceCOP = storeInformes.indexNames.contains('claveUnicidadCOP')
+      ? storeInformes.index('claveUnicidadCOP')
+      : null;
+
+    if (claveCOP && indiceCOP) {
+      // Camino rápido: consulta únicamente los registros con la misma clave COP.
+      const consultaCOP = indiceCOP.getAll(IDBKeyRange.only(claveCOP));
+      consultaCOP.onsuccess = () => {
+        (consultaCOP.result || []).forEach(item => existentes.push({
+          id: item.id,
+          numInforme: item.numInforme,
+          anioNumeracionCOP: item.anioNumeracionCOP,
+          periodoNumeracionCOP: item.periodoNumeracionCOP,
+          fechaInformeInput: item.fechaInformeInput,
+          idConflictoOrigen: item.idConflictoOrigen
+        }));
         existentesListos = true;
         aplicar();
-        return;
-      }
-      const item = cursor.value || {};
-      existentes.push({
-        id: item.id,
-        numInforme: item.numInforme,
-        anioNumeracionCOP: item.anioNumeracionCOP,
-        periodoNumeracionCOP: item.periodoNumeracionCOP,
-        fechaInformeInput: item.fechaInformeInput,
-        idConflictoOrigen: item.idConflictoOrigen
-      });
-      cursor.continue();
-    };
-    cursorExistentes.onerror = () => {
-      errorOperacion = cursorExistentes.error || new Error('No se pudieron comprobar las pericias existentes.');
-      try { tx.abort(); } catch (_) {}
-    };
+      };
+      consultaCOP.onerror = () => {
+        errorOperacion = consultaCOP.error || new Error('No se pudo consultar el índice de numeración COP.');
+        try { tx.abort(); } catch (_) {}
+      };
+    } else {
+      // Compatibilidad transitoria con bases previas a la creación del índice.
+      const cursorExistentes = storeInformes.openCursor();
+      cursorExistentes.onsuccess = evento => {
+        const cursor = evento.target.result;
+        if (!cursor) {
+          existentesListos = true;
+          aplicar();
+          return;
+        }
+        const item = cursor.value || {};
+        existentes.push({
+          id: item.id,
+          numInforme: item.numInforme,
+          anioNumeracionCOP: item.anioNumeracionCOP,
+          periodoNumeracionCOP: item.periodoNumeracionCOP,
+          fechaInformeInput: item.fechaInformeInput,
+          idConflictoOrigen: item.idConflictoOrigen
+        });
+        cursor.continue();
+      };
+      cursorExistentes.onerror = () => {
+        errorOperacion = cursorExistentes.error || new Error('No se pudieron comprobar las pericias existentes.');
+        try { tx.abort(); } catch (_) {}
+      };
+    }
 
     const aplicar = () => {
       if (aplicacionIniciada || !anterioresListos || !existentesListos) return;
