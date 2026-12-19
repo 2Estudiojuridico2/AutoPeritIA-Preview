@@ -966,8 +966,22 @@
 
   async function archivarPericiasEnDrive(registros, carpetaRaizId, huellasPrecalculadas) {
     for (const registroOriginal of registros) {
-      const registro = { ...registroOriginal };
+      let registro = { ...registroOriginal };
       delete registro._integridad;
+
+      // El respaldo integral hidrata primero las vistas optimizadas. Antes de
+      // archivar los anexos, recuperar también los originales binarios locales
+      // para que Drive conserve ambas versiones sin volver a pedirlas al operador.
+      const necesitaOriginales = Number(registro.versionAlmacenamientoAdjuntos) === 1 &&
+        Array.isArray(registro.fotos) &&
+        registro.fotos.some(foto => foto?.referenciasAdjuntos?.['foto-original'] &&
+          !(typeof foto.dataUrlOriginal === 'string' && foto.dataUrlOriginal));
+      if (necesitaOriginales) {
+        if (!window.AutoPeritIAAdjuntosLocales?.hidratarOriginalesDeRegistroDesdeAdjuntos) {
+          throw new Error('No está disponible la recuperación de originales fotográficos locales para el respaldo.');
+        }
+        registro = await window.AutoPeritIAAdjuntosLocales.hidratarOriginalesDeRegistroDesdeAdjuntos(db, registro);
+      }
       registro.identidadRegistro = registro.identidadRegistro ||
         (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
       const huellaPrecalculada = huellasPrecalculadas instanceof Map
