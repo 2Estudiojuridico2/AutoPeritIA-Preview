@@ -983,11 +983,18 @@ function imprimirAnexoFotosSolo() {
     }
     if (pendiente) programar(0);
   });
+  // Al pasar a segundo plano o abandonar la página, iniciar el guardado pendiente
+  // inmediatamente. Programar un setTimeout(0) en pagehide podía dejarlo sin ejecutar
+  // si Android suspendía la pestaña antes de despachar el temporizador.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && pendiente) programar(0);
+    if (document.visibilityState === 'hidden' && (pendiente || guardando || timer)) {
+      vaciarCola().catch(error => console.warn('No se pudo completar el guardado al ocultar la página:', error));
+    }
   });
   window.addEventListener('pagehide', () => {
-    if (pendiente) programar(0);
+    if (pendiente || guardando || timer) {
+      vaciarCola().catch(error => console.warn('No se pudo completar el guardado al salir de la página:', error));
+    }
   });
 })();
 
