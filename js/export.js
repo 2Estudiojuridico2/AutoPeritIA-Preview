@@ -512,75 +512,132 @@ function obtenerEtiquetaVehiculoAsociado(foto) {
   return indice >= 0 ? construirEtiquetaVehiculoFoto(vehiculosList[indice], indice) : '';
 }
 
+// Conserva los nodos de las fotografías ya renderizadas. Así, incorporar una toma
+// no destruye los controles, el foco ni el estado visual de las fotografías anteriores.
+const nodosGaleriaFotos = new Map();
+
+function crearNodoFotoGaleria() {
+  const div = document.createElement('div');
+  div.className = 'photo-item';
+  div.innerHTML = `
+    <div class="photo-item-cabecera" style="display:flex;justify-content:space-between;align-items:center;">
+      <strong class="photo-item-numero" style="font-size:0.85rem;color:var(--accent);"></strong>
+      <button type="button" class="btn-danger photo-item-eliminar" aria-label="Eliminar fotografía">✕</button>
+    </div>
+    <img class="photo-item-imagen" loading="lazy" decoding="async" alt="Fotografía del relevamiento">
+    <label class="photo-item-label-sector" style="display:block;margin:7px 0 4px;font-size:0.8rem;font-weight:700;">Vista / sector de toma</label>
+    <select class="photo-item-sector" style="width:100%;margin-bottom:7px;padding:8px;"></select>
+    <label class="photo-item-label-vehiculo" style="display:block;margin:7px 0 4px;font-size:0.8rem;font-weight:700;">Vehículo asociado</label>
+    <select class="photo-item-vehiculo" data-vehiculo-asociado="true" style="width:100%;margin-bottom:7px;padding:8px;"></select>
+    <input class="photo-item-epigrafe" type="text">
+  `;
+  return div;
+}
+
+function actualizarOpcionesSelectFoto(select, opciones, valor) {
+  const firma = opciones.map(opcion => opcion.value + '\\u0000' + opcion.label).join('\\u0001');
+  if (select.dataset.firmaOpciones !== firma) {
+    select.replaceChildren(...opciones.map(opcion => {
+      const elemento = document.createElement('option');
+      elemento.value = opcion.value;
+      elemento.textContent = opcion.label;
+      if (opcion.vehiculoId) elemento.dataset.vehiculoId = opcion.vehiculoId;
+      return elemento;
+    }));
+    select.dataset.firmaOpciones = firma;
+  }
+  if (select.value !== valor) select.value = valor;
+}
+
 function renderizarGaleria() {
-  document.getElementById('fotoCount').textContent = fotosAnexo.length;
+  const contador = document.getElementById('fotoCount');
   const galeria = document.getElementById('galeriaFotos');
-  galeria.innerHTML = '';
+  if (contador) contador.textContent = fotosAnexo.length;
+  if (!galeria) return;
+
   const sectoresDisponibles = [
-    'Lugar del relevamiento',
-    'Frente',
-    'Posterior',
-    'Lateral derecho',
-    'Lateral izquierdo',
-    'Panorámica',
-    'Vista general',
-    'Varios',
-    'Calzada',
-    'Vereda',
-    'Intersección',
-    'Zona de impacto',
-    'Posición final',
-    'Entorno / perímetro',
-    'Sector del vehículo'
+    'Lugar del relevamiento', 'Frente', 'Posterior', 'Lateral derecho',
+    'Lateral izquierdo', 'Panorámica', 'Vista general', 'Varios',
+    'Calzada', 'Vereda', 'Intersección', 'Zona de impacto',
+    'Posición final', 'Entorno / perímetro', 'Sector del vehículo'
   ];
+  const idsPresentes = new Set();
+  let nodoAnterior = null;
 
   fotosAnexo.forEach((foto, idx) => {
-    const div = document.createElement('div');
-    div.className = 'photo-item';
-    const sectorActual = String(foto.sectorToma || '');
-    const sectoresFoto = sectoresDisponibles.slice();
-    // Conserva y muestra cualquier clasificación personalizada ya existente.
-    if (sectorActual && !sectoresFoto.includes(sectorActual)) sectoresFoto.push(sectorActual);
-    const opcionesSector = [
-      `<option value="" ${sectorActual ? '' : 'selected'}>Sin clasificar</option>`,
-      ...sectoresFoto.map(sector =>
-        `<option value="${escapeAttr(sector)}" ${sector === sectorActual ? 'selected' : ''}>${escapeHTML(sector)}</option>`
-      )
-    ].join('');
-    const vehiculoActualId = String(foto.vehiculoId || '');
-    const existeVehiculoActual = vehiculosList.some(vehiculo =>
-      String(vehiculo.vehiculoId || '') === vehiculoActualId
-    );
-    const opcionesVehiculo = [
-      `<option value="" ${vehiculoActualId ? '' : 'selected'}>Sin vehículo asociado</option>`,
-      ...vehiculosList.map((vehiculo, indiceVehiculo) => {
-        const id = String(vehiculo.vehiculoId || '');
-        return `<option value="${escapeAttr(id)}" data-vehiculo-id="${escapeAttr(id)}" ${id === vehiculoActualId ? 'selected' : ''}>${escapeHTML(construirEtiquetaVehiculoFoto(vehiculo, indiceVehiculo))}</option>`;
-      })
-    ];
-    if (vehiculoActualId && !existeVehiculoActual) {
-      opcionesVehiculo.push(`<option value="${escapeAttr(vehiculoActualId)}" selected>Referencia no disponible</option>`);
+    const id = String(foto.id ?? ('foto-' + idx));
+    idsPresentes.add(id);
+    let div = nodosGaleriaFotos.get(id);
+    if (!div) {
+      div = crearNodoFotoGaleria();
+      div.dataset.fotoId = id;
+      nodosGaleriaFotos.set(id, div);
     }
 
-    div.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-size:0.85rem; color:var(--accent);">PLACA N° ${idx + 1}</strong>
-        <button type="button" class="btn-danger" onclick="eliminarFoto(${idx})">✕</button>
-      </div>
-      <img src="${foto.dataUrl}" loading="lazy" decoding="async">
-      <label for="clasificacionFoto-${idx}" style="display:block;margin:7px 0 4px;font-size:0.8rem;font-weight:700;">Vista / sector de toma</label>
-      <select id="clasificacionFoto-${idx}" onchange="actualizarSectorTomaFoto(${idx}, this.value)" style="width:100%;margin-bottom:7px;padding:8px;">
-        ${opcionesSector}
-      </select>
-      <label for="vehiculoFoto-${idx}" style="display:block;margin:7px 0 4px;font-size:0.8rem;font-weight:700;">Vehículo asociado</label>
-      <select id="vehiculoFoto-${idx}" data-vehiculo-asociado="true" onchange="actualizarVehiculoAsociadoFoto(${idx}, this.value)" style="width:100%;margin-bottom:7px;padding:8px;">
-        ${opcionesVehiculo.join('')}
-      </select>
-      <input type="text" value="${escapeAttr(foto.epigrafe)}" aria-label="Epígrafe de la placa ${idx + 1}" onchange="actualizarEpigrafe(${idx}, this.value)">
-    `;
-    galeria.appendChild(div);
+    const numero = div.querySelector('.photo-item-numero');
+    const eliminar = div.querySelector('.photo-item-eliminar');
+    const imagen = div.querySelector('.photo-item-imagen');
+    const labelSector = div.querySelector('.photo-item-label-sector');
+    const selectorSector = div.querySelector('.photo-item-sector');
+    const labelVehiculo = div.querySelector('.photo-item-label-vehiculo');
+    const selectorVehiculo = div.querySelector('.photo-item-vehiculo');
+    const epigrafe = div.querySelector('.photo-item-epigrafe');
+
+    numero.textContent = 'PLACA N° ' + (idx + 1);
+    eliminar.setAttribute('aria-label', 'Eliminar fotografía ' + (idx + 1));
+    eliminar.onclick = () => eliminarFoto(idx);
+    if (imagen.dataset.fotoId !== id) {
+      imagen.src = foto.dataUrl;
+      imagen.dataset.fotoId = id;
+    }
+
+    const sectorActual = String(foto.sectorToma || '');
+    const sectoresFoto = sectoresDisponibles.slice();
+    if (sectorActual && !sectoresFoto.includes(sectorActual)) sectoresFoto.push(sectorActual);
+    actualizarOpcionesSelectFoto(
+      selectorSector,
+      [{value:'',label:'Sin clasificar'}, ...sectoresFoto.map(sector => ({value:sector,label:sector}))],
+      sectorActual
+    );
+    labelSector.htmlFor = 'clasificacionFoto-' + idx;
+    selectorSector.id = 'clasificacionFoto-' + idx;
+    selectorSector.onchange = () => actualizarSectorTomaFoto(idx, selectorSector.value);
+
+    const vehiculoActualId = String(foto.vehiculoId || '');
+    const opcionesVehiculo = [{value:'',label:'Sin vehículo asociado'}];
+    vehiculosList.forEach((vehiculo, indiceVehiculo) => {
+      const vehiculoId = String(vehiculo.vehiculoId || '');
+      opcionesVehiculo.push({
+        value: vehiculoId,
+        label: construirEtiquetaVehiculoFoto(vehiculo, indiceVehiculo),
+        vehiculoId
+      });
+    });
+    if (vehiculoActualId && !vehiculosList.some(v => String(v.vehiculoId || '') === vehiculoActualId)) {
+      opcionesVehiculo.push({value:vehiculoActualId,label:'Referencia no disponible'});
+    }
+    actualizarOpcionesSelectFoto(selectorVehiculo, opcionesVehiculo, vehiculoActualId);
+    labelVehiculo.htmlFor = 'vehiculoFoto-' + idx;
+    selectorVehiculo.id = 'vehiculoFoto-' + idx;
+    selectorVehiculo.onchange = () => actualizarVehiculoAsociadoFoto(idx, selectorVehiculo.value);
+
+    epigrafe.id = 'epigrafeFoto-' + idx;
+    epigrafe.setAttribute('aria-label', 'Epígrafe de la placa ' + (idx + 1));
+    if (epigrafe.value !== String(foto.epigrafe || '')) epigrafe.value = String(foto.epigrafe || '');
+    epigrafe.onchange = () => actualizarEpigrafe(idx, epigrafe.value);
+
+    // Solo se mueve un nodo cuando cambió realmente su posición.
+    const siguiente = nodoAnterior ? nodoAnterior.nextElementSibling : galeria.firstElementChild;
+    if (siguiente !== div) galeria.insertBefore(div, siguiente || null);
+    nodoAnterior = div;
   });
-  // Mantiene el resumen superior actualizado también al recuperar una pericia guardada.
+
+  for (const [id, nodo] of nodosGaleriaFotos) {
+    if (!idsPresentes.has(id)) {
+      nodo.remove();
+      nodosGaleriaFotos.delete(id);
+    }
+  }
   actualizarEstadoColaFotos();
 }
 
