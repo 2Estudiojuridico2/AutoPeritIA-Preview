@@ -473,7 +473,14 @@ function interpretarErrorGemini(status, mensaje, codigo) {
     case 401: return `API Key inválida o vencida (HTTP 401). Volvé a guardarla desde Google AI Studio. Detalle: ${detalle}`;
     case 402: return `La cuenta no tiene crédito disponible (HTTP 402). Revisá la facturación de Google AI Studio. Detalle: ${detalle}`;
     case 403: return `Google rechazó los permisos de la clave o del proyecto (HTTP 403). Revisá las restricciones de la API Key, la verificación del proyecto y la facturación. Detalle: ${detalle}`;
-    case 404: return `El modelo o recurso no está disponible para esta clave (HTTP 404). Probá Gemini 3 Flash Preview o Gemini 3.8 Flash; verificá también que el modelo esté habilitado para el proyecto. Detalle: ${detalle}`;
+    case 404:
+      if (!mensaje || !String(mensaje).trim()) {
+        return 'Google devolvió HTTP 404 sin contenido de error. Esto no confirma que el modelo o la clave sean inválidos: puede ser una falla transitoria del servicio GenerateContent. Esperá unos minutos y probá nuevamente; si persiste, verificá el estado de Gemini API y conservá el diagnóstico para soporte.';
+      }
+      if (/model[s\\s/].*(not found|does not exist|not available)|not found for api version/i.test(detalle)) {
+        return `Google no reconoce el modelo solicitado para esta API (HTTP 404). Verificá el identificador exacto y que el modelo admita generateContent. Detalle: ${detalle}`;
+      }
+      return `Google respondió HTTP 404 al solicitar GenerateContent. El detalle recibido no permite atribuirlo con certeza a la clave o al modelo; revisá el mensaje completo y reintentá más tarde si parece transitorio. Detalle: ${detalle}`;
     case 429: return `Se alcanzó el límite de solicitudes o cuota (HTTP 429). Esperá el restablecimiento o revisá los límites del proyecto. Detalle: ${detalle}`;
     case 503: return `El servicio de Google está temporalmente sobrecargado (HTTP 503). Intentá nuevamente en unos minutos. Detalle: ${detalle}`;
     case 504: return `Google demoró más de lo permitido en responder (HTTP 504). El informe puede requerir un nuevo intento. Detalle: ${detalle}`;
