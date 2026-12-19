@@ -556,7 +556,36 @@ async function probarConexionIA() {
       window.clearTimeout(temporizador);
     }
   } catch (error) {
-    if (estado) estado.textContent = error.name === 'AbortError' ? 'La prueba superó 45 segundos. Revisá la conexión.' : error.message;
+    let detalle = error.name === 'AbortError'
+      ? 'La prueba superó 45 segundos. Revisá la conexión.'
+      : error.message;
+    // Ante respuestas de modelo/permisos, consultar el catálogo oficial de Gemini
+    // para distinguir un ID no habilitado de una falla transitoria del servicio.
+    if (config?.provider === 'google' && /Error de (400|403|404)/i.test(String(error.message || '')) &&
+        typeof window.AutoPeritIAAI.listarModelosGoogle === 'function') {
+      const diagnostico = new AbortController();
+      const limite = window.setTimeout(() => diagnostico.abort(), 12000);
+      try {
+        const modelos = await window.AutoPeritIAAI.listarModelosGoogle(config.apiKey, diagnostico.signal);
+        const elegido = modelos.find(item => item.name === config.model);
+        if (!elegido) {
+          const disponibles = modelos.filter(item => item.supportedGenerationMethods.includes('generateContent'))
+            .map(item => item.name).slice(0, 8);
+          detalle += '\\n\\nDiagnóstico de Google: el modelo seleccionado no aparece en el catálogo accesible para esta API Key/proyecto.' +
+            (disponibles.length ? '\\nModelos con generateContent disponibles: ' + disponibles.join(', ') : '');
+        } else if (!elegido.supportedGenerationMethods.includes('generateContent')) {
+          detalle += '\\n\\nDiagnóstico de Google: el modelo existe, pero no informa compatibilidad con generateContent.';
+        } else {
+          detalle += '\\n\\nDiagnóstico de Google: el modelo figura en el catálogo y admite generateContent. La falla puede ser transitoria, de cuota o de acceso del proyecto; no se cambió el modelo elegido.';
+        }
+      } catch (diagnosticoError) {
+        detalle += '\\n\\nNo se pudo completar la consulta del catálogo Gemini: ' +
+          (diagnosticoError.name === 'AbortError' ? 'tiempo de espera agotado.' : diagnosticoError.message);
+      } finally {
+        window.clearTimeout(limite);
+      }
+    }
+    if (estado) estado.textContent = detalle;
   } finally {
     if (boton) { boton.disabled = false; boton.textContent = '🔌 Probar conexión'; }
   }
