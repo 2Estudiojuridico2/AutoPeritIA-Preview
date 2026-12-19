@@ -52,7 +52,6 @@
 /* Galería pericial: dimensiones estables y fotografía completa, sin recorte visual. */
 .photo-item {
   min-width: 0;
-  contain: layout paint;
 }
 .photo-item .photo-item-cabecera {
   min-height: 36px;
@@ -85,7 +84,6 @@
   min-height: 42px;
 }
 @media (max-width:760px) {
-  .photo-item { overflow: hidden; }
   .photo-item .photo-item-imagen { max-height: 260px; }
   .photo-item .photo-item-cabecera button { min-height: 44px; }
 }
