@@ -1871,7 +1871,13 @@
             JSON.stringify(anteriorHidratado) === JSON.stringify(registro)) {
           paquetesFusion.push({ registro: anteriorAlmacenado, adjuntos: null, id: String(registro.id) });
         } else {
-          const preparado = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
+          const registroIndexado = { ...registro };
+          const claveCOP = typeof obtenerClaveUnicidadCOP === 'function'
+            ? obtenerClaveUnicidadCOP(registroIndexado)
+            : '';
+          if (claveCOP) registroIndexado._claveUnicidadCOP = claveCOP;
+          else delete registroIndexado._claveUnicidadCOP;
+          const preparado = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registroIndexado);
           paquetesFusion.push({ ...preparado, id: String(registro.id) });
         }
       }
