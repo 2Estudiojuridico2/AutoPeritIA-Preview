@@ -689,14 +689,22 @@ async function sincronizarAhora(silencioso = false) {
             // En igualdad de marcas temporales gana la versión local: no hay
             // evidencia suficiente para afirmar que la copia remota sea más nueva.
             if (fechaActual >= fechaFusion) return;
-            storeW.put({
+            const fusionIndexada = {
               ...itemFusion,
               id: actualPorIdentidad.id,
               identidadRegistro: actualPorIdentidad.identidadRegistro || itemFusion.identidadRegistro
-            });
+            };
+            const claveFusion = obtenerClaveUnicidadCOP(fusionIndexada);
+            if (claveFusion) fusionIndexada._claveUnicidadCOP = claveFusion;
+            else delete fusionIndexada._claveUnicidadCOP;
+            storeW.put(fusionIndexada);
             return;
           }
-          storeW.put(itemFusion);
+          const itemFusionIndexado = { ...itemFusion };
+          const claveFusion = obtenerClaveUnicidadCOP(itemFusionIndexado);
+          if (claveFusion) itemFusionIndexado._claveUnicidadCOP = claveFusion;
+          else delete itemFusionIndexado._claveUnicidadCOP;
+          storeW.put(itemFusionIndexado);
         });
       };
       reqActuales.onsuccess = () => {
@@ -1809,6 +1817,9 @@ function importarBackupJSON(event) {
               : window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paqueteBase, idDestino);
             paquete.registro.identidadRegistro = identidadDestino ||
               paquete.registro.identidadRegistro || String(idDestino);
+            const claveCOPImportada = obtenerClaveUnicidadCOP(paquete.registro);
+            if (claveCOPImportada) paquete.registro._claveUnicidadCOP = claveCOPImportada;
+            else delete paquete.registro._claveUnicidadCOP;
             const storeAdjuntos = tx.objectStore('adjuntos');
             const consultaAdjuntos = storeAdjuntos.index('periciaId').getAllKeys(
               IDBKeyRange.only(String(idDestino))
