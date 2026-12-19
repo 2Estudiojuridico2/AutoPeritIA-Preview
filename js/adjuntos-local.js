@@ -9,9 +9,11 @@
   const MIME_PERMITIDOS = /^image\/(?:jpeg|png|webp)$/i;
   const cacheAdjuntosMemoria = new Map();
 
-  function cachearAdjunto(clave, dataUrl, adjunto) {
+  function cachearAdjunto(clave, origen, adjunto) {
     cacheAdjuntosMemoria.delete(clave);
-    cacheAdjuntosMemoria.set(clave, { dataUrl, adjunto });
+    // Se conserva la identidad del Blob/File original mientras siga en memoria.
+    // Así, un autoguardado repetido no vuelve a leer ni calcular su SHA-256.
+    cacheAdjuntosMemoria.set(clave, { origen, adjunto });
     // El caché solo evita recalcular hashes durante autoguardados recientes;
     // limita su tamaño para no retener indefinidamente originales fotográficos.
     while (cacheAdjuntosMemoria.size > 50) {
@@ -77,8 +79,8 @@
 
   async function crearAdjunto(idPericia, rol, idElemento, dataUrl) {
     const clave = claveAdjunto(idPericia, rol, idElemento);
-    const cache = rol === 'foto-original' ? null : cacheAdjuntosMemoria.get(clave);
-    if (typeof dataUrl === 'string' && cache?.dataUrl === dataUrl) return cache.adjunto;
+    const cache = cacheAdjuntosMemoria.get(clave);
+    if (cache && cache.origen === dataUrl) return cache.adjunto;
     const blob = dataUrl instanceof Blob ? dataUrl : dataUrlABlob(dataUrl);
     if (!MIME_PERMITIDOS.test(String(blob.type || ''))) {
       throw new Error('El anexo tiene un formato no admitido. Utilizá JPG, PNG o WEBP.');
@@ -95,7 +97,7 @@
       actualizadoEn: Date.now(),
       blob
     };
-    if (rol !== 'foto-original') cachearAdjunto(clave, dataUrl, adjunto);
+    cachearAdjunto(clave, dataUrl, adjunto);
     return adjunto;
   }
 
