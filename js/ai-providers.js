@@ -111,6 +111,21 @@
     }
     return data;
   }
+  async function listarModelosGoogle(apiKey) {
+    if (!apiKey) throw new Error('Falta la clave API de Google para consultar los modelos disponibles.');
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey }
+    });
+    const data = await readJson(response);
+    return (Array.isArray(data.models) ? data.models : []).map(item => ({
+      name: String(item.name || '').replace(/^models\//, ''),
+      displayName: item.displayName || item.name || '',
+      supportedGenerationMethods: Array.isArray(item.supportedGenerationMethods)
+        ? item.supportedGenerationMethods
+        : []
+    }));
+  }
   async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal, images = [] }) {
     if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
     if (!apiKey) throw new Error('Falta la clave API del proveedor seleccionado.');
@@ -159,5 +174,5 @@
     if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
     return text;
   }
-  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, listarModelosGoogle, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
 })();
