@@ -161,3 +161,29 @@
     display: none !important;
   }
 }
+
+/* Captura de campo: una acción por fila para evitar desplazamientos y toques erróneos. */
+@media (max-width:520px) {
+  .captura-campo-controles,
+  .captura-campo-acciones {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .captura-campo-controles > *,
+  .captura-campo-acciones > * {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+  }
+  .captura-campo-controles input,
+  .captura-campo-acciones p {
+    grid-column:auto;
+  }
+  .captura-campo-acciones button {
+    min-height:50px;
+    touch-action:manipulation;
+  }
+  .captura-campo-controles select,
+  .captura-campo-controles input {
+    font-size:16px;
+  }
+}
