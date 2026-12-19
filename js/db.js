@@ -326,11 +326,31 @@ function aplicarPreferenciasCaso(preferencias) {
   return true;
 }
 
-const requestDB = indexedDB.open("PericiasVialesCABA_DB", 3);
+const requestDB = indexedDB.open("PericiasVialesCABA_DB", 4);
 requestDB.onupgradeneeded = (e) => {
   db = e.target.result;
+  let storeInformes;
   if (!db.objectStoreNames.contains("informes")) {
-    db.createObjectStore("informes", { keyPath: "id" });
+    storeInformes = db.createObjectStore("informes", { keyPath: "id" });
+  } else {
+    storeInformes = e.target.transaction.objectStore("informes");
+  }
+  if (!storeInformes.indexNames.contains("claveUnicidadCOP")) {
+    // Índice no único: conserva registros históricos y copias de conflicto.
+    // La actualización de metadatos ocurre dentro de la transacción versionchange;
+    // no elimina pericias ni modifica su contenido pericial.
+    storeInformes.createIndex("claveUnicidadCOP", "_claveUnicidadCOP", { unique: false });
+    const cursorMigracion = storeInformes.openCursor();
+    cursorMigracion.onsuccess = evento => {
+      const cursor = evento.target.result;
+      if (!cursor) return;
+      const item = cursor.value || {};
+      const clave = obtenerClaveUnicidadCOP(item);
+      if (clave) item._claveUnicidadCOP = clave;
+      else delete item._claveUnicidadCOP;
+      cursor.update(item);
+      cursor.continue();
+    };
   }
   if (!db.objectStoreNames.contains("eliminaciones")) {
     db.createObjectStore("eliminaciones", { keyPath: "identidadRegistro" });
@@ -814,6 +834,8 @@ async function guardarEnBD(silencioso = false) {
   if (!registro.identidadRegistro) registro.identidadRegistro = obtenerIdentidadLegadaPericia(registro);
 
   const claveUnicidadCOP = obtenerClaveUnicidadCOP(registro);
+  if (claveUnicidadCOP) registro._claveUnicidadCOP = claveUnicidadCOP;
+  else delete registro._claveUnicidadCOP;
   let duplicadoCOP = null;
 
   try {
