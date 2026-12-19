@@ -112,7 +112,8 @@ function cargarFotos(event, sectorTomaForzado = null) {
   );
 
   // Permite volver a seleccionar la misma imagen en el siguiente intento.
-  try { if (event.target && 'value' in event.target) event.target.value = ''; } catch (_) {}  const sectorToma = sectorTomaForzado === null
+  try { if (event.target && 'value' in event.target) event.target.value = ''; } catch (_) {}
+  const sectorToma = sectorTomaForzado === null
     ? obtenerSectorTomaFotografica()
     : String(sectorTomaForzado || '').trim();
   const vehiculoId = obtenerVehiculoActivoParaProximasTomas();
@@ -358,6 +359,7 @@ function encolarProcesamientoFoto(
     } finally {
       fotosPendientesProcesamiento = Math.max(0, fotosPendientesProcesamiento - 1);
       actualizarEstadoColaFotos();
+      if (!fotosPendientesProcesamiento) window.programarAutoguardadoPeritIA?.(1200);
     }
   });
 
