@@ -49,6 +49,47 @@
   grid-column:1/-1; margin:0; color:#a9bdd4; font-size:.76rem; line-height:1.45;
 }
 #inputFotos { display:none !important; }
+/* Galería pericial: dimensiones estables y fotografía completa, sin recorte visual. */
+.photo-item {
+  min-width: 0;
+  contain: layout paint;
+}
+.photo-item .photo-item-cabecera {
+  min-height: 36px;
+  gap: 8px;
+}
+.photo-item .photo-item-cabecera strong {
+  min-width: 0;
+}
+.photo-item .photo-item-cabecera button {
+  flex: 0 0 40px;
+  min-width: 40px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.photo-item .photo-item-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  object-position: center;
+  background: #07111f;
+}
+.photo-item select,
+.photo-item input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+@media (max-width:760px) {
+  .photo-item { overflow: hidden; }
+  .photo-item .photo-item-imagen { max-height: 260px; }
+  .photo-item .photo-item-cabecera button { min-height: 44px; }
+}
+
 @media (max-width:760px) {
   body { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .tabs {
