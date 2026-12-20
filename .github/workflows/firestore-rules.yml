@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
