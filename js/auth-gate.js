@@ -106,6 +106,15 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
       specialization: profile.specialization || '',
       professionalSignature: profile.professionalSignature || ''
     };
+    const nombreLegajo = String(profile.legajo || '').trim();
+    const etiquetaLegajo = nombreLegajo
+      ? (/\\bLP\\b/i.test(nombreLegajo) ? nombreLegajo : 'LP ' + nombreLegajo)
+      : '';
+    const identidadEncabezado = [profile.hierarchy, profile.displayName, etiquetaLegajo]
+      .map(value => String(value || '').trim()).filter(Boolean).join(' ');
+    const campoIdentidad = document.getElementById('peritoActuanteIdentidad');
+    if (campoIdentidad) campoIdentidad.textContent = identidadEncabezado || 'Usuario autorizado';
+
     // La cuenta administradora conserva íntegra la base histórica; cada invitado
     // recibe una base nueva e independiente, sin copiar registros de terceros.
     window.AUTOPERITIA_DB_NAME = isAdmin
