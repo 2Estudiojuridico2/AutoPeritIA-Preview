@@ -393,9 +393,9 @@
         </div>
         <div class="zoom-croquis-control">
           <strong>Zoom continuo del trazado:</strong>
-          <button type="button" class="btn-voice" onclick="establecerZoomCalzada(zoomCroquisVial/1.15)" aria-label="Alejar">−</button>
+          <button type="button" class="btn-voice" onclick="ajustarZoomCalzada(1 / 1.15)" aria-label="Alejar">−</button>
           <input id="zoomCroquisControl" type="range" min="0.7" max="5" step="0.05" value="1" oninput="establecerZoomCalzada(this.value)" aria-label="Nivel de zoom del trazado">
-          <button type="button" class="btn-voice" onclick="establecerZoomCalzada(zoomCroquisVial*1.15)" aria-label="Acercar">+</button>
+          <button type="button" class="btn-voice" onclick="ajustarZoomCalzada(1.15)" aria-label="Acercar">+</button>
           <output id="zoomCroquisValor">100%</output>
           <small>Rango 70–500 %. Acercá o alejá la vista sin modificar coordenadas. Con el plano ampliado, mové dos dedos juntos para recorrerlo.</small>
         </div>
