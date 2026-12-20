@@ -229,6 +229,13 @@
         })
       });
       data = await readJson(response);
+      const candidatoGoogle = data.candidates?.[0];
+      if (candidatoGoogle?.finishReason === 'MAX_TOKENS') {
+        throw new Error('Gemini alcanzó el límite de extensión de respuesta. El informe anterior se conserva; reducí el volumen de datos o volvé a intentar con un modelo de mayor capacidad de salida.');
+      }
+      if (candidatoGoogle?.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(candidatoGoogle.finishReason)) {
+        throw new Error(`Gemini no completó la redacción (motivo: ${candidatoGoogle.finishReason}). Revisá el pedido y la configuración del modelo.`);
+      }
       text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
     } else if (provider === 'openai') {
       response = await fetchResiliente('https://api.openai.com/v1/chat/completions', {
@@ -236,7 +243,14 @@
         body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
-      text = data.choices?.[0]?.message?.content;
+      const eleccionOpenAI = data.choices?.[0];
+      if (eleccionOpenAI?.finish_reason === 'length') {
+        throw new Error('OpenAI alcanzó el límite de extensión de respuesta. El informe anterior se conserva; dividí el relevamiento o elegí un modelo con mayor capacidad de salida.');
+      }
+      if (eleccionOpenAI?.finish_reason === 'content_filter') {
+        throw new Error('OpenAI detuvo la respuesta por sus filtros de contenido. No se reemplazó el informe anterior.');
+      }
+      text = eleccionOpenAI?.message?.content;
       if (Array.isArray(text)) text = text.map(part => part.text || '').join('\n');
       text = String(text || '').trim();
     } else {
@@ -247,6 +261,12 @@
         body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
+      if (data.stop_reason === 'max_tokens') {
+        throw new Error('Claude alcanzó el límite de extensión de respuesta. El informe anterior se conserva; dividí el relevamiento o elegí un modelo con mayor capacidad de salida.');
+      }
+      if (data.stop_reason && !['end_turn', 'stop_sequence'].includes(data.stop_reason)) {
+        throw new Error(`Claude no completó la redacción (motivo: ${data.stop_reason}). No se reemplazó el informe anterior.`);
+      }
       text = (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
     }
     if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
