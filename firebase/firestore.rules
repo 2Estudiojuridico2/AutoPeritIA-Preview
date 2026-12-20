@@ -61,9 +61,8 @@ service cloud.firestore {
     }
 
     function validProfessionalFields(data) {
-      return data.hierarchy is string
-        && data.hierarchy.size() >= 2
-        && data.hierarchy.size() <= 100
+      return (!data.keys().hasAny(['hierarchy'])
+          || (data.hierarchy is string && data.hierarchy.size() >= 2 && data.hierarchy.size() <= 100))
         && (!data.keys().hasAny(['legajo'])
           || (data.legajo is string && data.legajo.size() <= 40))
         && (!data.keys().hasAny(['professionalTitle'])
