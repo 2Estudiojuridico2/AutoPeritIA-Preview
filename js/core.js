@@ -645,8 +645,7 @@ La identificación institucional y profesional del actuante se incorpora automá
 ESTRUCTURA Y ORDEN OBLIGATORIO DEL CUERPO:
 NO redactes ni repitas el encabezado administrativo, los números de informe, la referencia de sumario, la fecha, el destinatario ni el párrafo introductorio. Esos datos se insertan automáticamente desde el formulario y no deben ser generados por IA.
 Comenzá directamente con el título "OBJETOS DE LA INSPECCIÓN" y continuá con las secciones siguientes, respetando su orden.
-No agregues membretes, datos identificatorios ni líneas administrativas dentro del cuerpo.
-[Texto genérico]
+No agregues membretes, datos identificatorios ni líneas administrativas dentro del cuerpo. Desarrollá el contenido en español rioplatense formal, con párrafos completos y transiciones naturales; evitá frases telegráficas, repeticiones y fórmulas genéricas que no aporten información.
 
 ELEMENTOS OFRECIDOS PARA ESTUDIO
 • VEHÍCULO 1: ...
