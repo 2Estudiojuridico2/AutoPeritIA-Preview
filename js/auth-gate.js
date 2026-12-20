@@ -108,7 +108,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     };
     const nombreLegajo = String(profile.legajo || '').trim();
     const etiquetaLegajo = nombreLegajo
-      ? (/\\bLP\\b/i.test(nombreLegajo) ? nombreLegajo : 'LP ' + nombreLegajo)
+      ? (/\bLP\b/i.test(nombreLegajo) ? nombreLegajo : 'LP ' + nombreLegajo)
       : '';
     const identidadEncabezado = [profile.hierarchy, profile.displayName, etiquetaLegajo]
       .map(value => String(value || '').trim()).filter(Boolean).join(' ');
