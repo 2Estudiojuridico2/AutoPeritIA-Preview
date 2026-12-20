@@ -67,16 +67,23 @@
     return [cop, anio, periodo].join('|');
   }
 
+  function normalizarMime(mime) {
+    const valor = String(mime || '').trim().toLowerCase();
+    return valor === 'image/jpg' ? 'image/jpeg' : valor;
+  }
+
   function dataUrlABlob(dataUrl) {
     if (typeof dataUrl !== 'string') throw new Error('El anexo no contiene una imagen válida.');
-    const coincidencia = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([a-z0-9+/=]+)$/i);
-    if (!coincidencia || !MIME_PERMITIDOS.test(coincidencia[1])) {
+    const normalizado = dataUrl.replace(/\r\n?/g, '');
+    const coincidencia = normalizado.match(/^data:(image\/(?:jpe?g|png|webp));base64,([a-z0-9+/]*={0,2})$/i);
+    const mime = normalizarMime(coincidencia?.[1]);
+    if (!coincidencia || !MIME_PERMITIDOS.test(mime)) {
       throw new Error('El anexo contiene un Data URL inválido o un formato no admitido.');
     }
     const binario = atob(coincidencia[2]);
     const bytes = new Uint8Array(binario.length);
     for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
-    return new Blob([bytes], { type: coincidencia[1].toLowerCase() });
+    return new Blob([bytes], { type: mime });
   }
 
   function leerBlobComo(blob, tipo) {
@@ -107,7 +114,8 @@
     const cache = cacheAdjuntosMemoria.get(clave);
     if (cache && cache.origen === dataUrl) return cache.adjunto;
     const blob = dataUrl instanceof Blob ? dataUrl : dataUrlABlob(dataUrl);
-    if (!MIME_PERMITIDOS.test(String(blob.type || ''))) {
+    const mime = normalizarMime(blob.type);
+    if (!MIME_PERMITIDOS.test(mime)) {
       throw new Error('El anexo tiene un formato no admitido. Utilizá JPG, PNG o WEBP.');
     }
     const sha256 = await calcularHuellaBlob(blob);
@@ -116,7 +124,7 @@
       periciaId: String(idPericia),
       rol,
       elementoId: String(idElemento ?? 'principal'),
-      mimeType: blob.type,
+      mimeType: mime,
       tamano: blob.size,
       sha256,
       actualizadoEn: Date.now(),
@@ -392,8 +400,8 @@
       const adjunto = mapa.get(clave);
       if (!adjunto || !(adjunto.blob instanceof Blob) ||
           adjunto.blob.size !== Number(adjunto.tamano) ||
-          !MIME_PERMITIDOS.test(String(adjunto.mimeType || '')) ||
-          adjunto.blob.type !== adjunto.mimeType) {
+          !MIME_PERMITIDOS.test(normalizarMime(adjunto.mimeType)) ||
+          normalizarMime(adjunto.blob.type) !== normalizarMime(adjunto.mimeType)) {
         throw new Error('Falta un anexo o su metadata no coincide. La pericia no se abrió parcialmente.');
       }
       const huella = await calcularHuellaBlob(adjunto.blob);
@@ -439,8 +447,10 @@
     const salida = [];
     // La lectura binaria también se limita por bloque: no acumular en un único
     // Map los Blobs de todas las pericias antes de empezar a convertirlos.
-    for (let inicio = 0; inicio < registros.length; inicio += 3) {
-      const bloque = registros.slice(inicio, inicio + 3);
+    // Dos pericias por bloque limitan la conversión simultánea de originales
+    // (SHA-256 + Data URL) y reducen picos de memoria en móviles.
+    for (let inicio = 0; inicio < registros.length; inicio += 2) {
+      const bloque = registros.slice(inicio, inicio + 2);
       const adjuntos = await leerAdjuntosPorPericia(db, bloque);
       const hidratados = await Promise.all(bloque.map(registro =>
         Number(registro?.versionAlmacenamientoAdjuntos) === 1
@@ -466,8 +476,8 @@
       const adjunto = mapa.get(clave);
       if (!adjunto || !(adjunto.blob instanceof Blob) ||
           adjunto.blob.size !== Number(adjunto.tamano) ||
-          !MIME_PERMITIDOS.test(String(adjunto.mimeType || '')) ||
-          adjunto.blob.type !== adjunto.mimeType) {
+          !MIME_PERMITIDOS.test(normalizarMime(adjunto.mimeType)) ||
+          normalizarMime(adjunto.blob.type) !== normalizarMime(adjunto.mimeType)) {
         throw new Error('Falta el original de una fotografía o su metadata no coincide.');
       }
       const huella = await calcularHuellaBlob(adjunto.blob);
@@ -484,7 +494,13 @@
   }
 
   function eliminarAdjuntosEnTransaccion(tx, idPericia) {
+    if (!tx?.objectStoreNames?.contains?.(STORE)) {
+      throw new Error('La transacción no incluye el almacén de anexos; no se eliminó ningún archivo.');
+    }
     const store = tx.objectStore(STORE);
+    if (!store.indexNames?.contains?.('periciaId')) {
+      throw new Error('El almacén de anexos no tiene el índice periciaId; no se eliminó ningún archivo.');
+    }
     const req = store.index('periciaId').getAllKeys(IDBKeyRange.only(String(idPericia)));
     req.onsuccess = () => (req.result || []).forEach(clave => store.delete(clave));
     return req;
