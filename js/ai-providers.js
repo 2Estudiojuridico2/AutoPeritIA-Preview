@@ -18,15 +18,6 @@
         { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · rápido' }
       ],
       placeholder: 'API Key de OpenAI'
-    },
-    anthropic: {
-      label: 'Anthropic · Claude',
-      models: [
-        { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 · equilibrado' },
-        { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 · avanzado' },
-        { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 · rápido' }
-      ],
-      placeholder: 'API Key de Anthropic'
     }
   };
   const SESSION_KEYS = Object.create(null);
@@ -258,20 +249,7 @@
       }
       text = String(text || '').trim();
     } else {
-      response = await fetchResiliente('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        signal,
-        body: JSON.stringify({ model, max_tokens: 16000, temperature: 0.2, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
-      });
-      data = await readJson(response);
-      if (data.stop_reason === 'max_tokens') {
-        throw new Error('Claude alcanzó el límite de extensión de respuesta. El informe anterior se conserva; dividí el relevamiento o elegí un modelo con mayor capacidad de salida.');
-      }
-      if (data.stop_reason && !['end_turn', 'stop_sequence'].includes(data.stop_reason)) {
-        throw new Error(`Claude no completó la redacción (motivo: ${data.stop_reason}). No se reemplazó el informe anterior.`);
-      }
-      text = (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
+      throw new Error('Proveedor no habilitado. Actualmente AutoPeritIA admite Google Gemini y OpenAI.');
     }
     if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
     return text;
