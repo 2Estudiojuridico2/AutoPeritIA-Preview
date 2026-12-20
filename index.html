@@ -127,33 +127,29 @@
     <div class="ai-settings-content">
       <div class="ai-provider-grid">
         <label for="aiProviderSelect">Proveedor
-          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="window.AutoPeritIAAI?.updateModels?.()">
+          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="cancelarGeneracionInformeIA(); window.AutoPeritIAAI?.updateModels?.()">
             <option value="google">Google · Gemini</option>
             <option value="openai">OpenAI · ChatGPT</option>
             <option value="anthropic">Anthropic · Claude</option>
           </select>
         </label>
         <label for="modeloSelect">Modelo
-          <select id="modeloSelect" aria-label="Modelo de inteligencia artificial"></select>
+          <select id="modeloSelect" aria-label="Modelo de inteligencia artificial" onchange="cancelarGeneracionInformeIA()"></select>
         </label>
         <label class="ai-key-field" for="apiKeyInput">Clave API del proveedor seleccionado
           <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Pegá tu clave API">
         </label>
       </div>
-      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
-        <input type="checkbox" id="aiIncluirImagenes" style="margin-top:3px;flex:0 0 auto;">
-        <span><strong>Autorizar análisis visual de fotografías</strong><br><small>Desactivado por defecto. Si lo marcás, se enviarán una sola vez al proveedor externo hasta 6 fotografías optimizadas del Anexo I, junto con sus epígrafes. La autorización se desactiva automáticamente después de iniciar la redacción. No se envían los originales. Revisá que estés autorizado a transmitirlas.</small></span>
-      </label>
-      <label class="ai-image-consent" style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
-        <input type="checkbox" id="aiIncluirCroquis" style="margin-top:3px;flex:0 0 auto;">
-        <span><strong>Autorizar análisis visual del croquis fijado</strong><br><small>Desactivado por defecto. Si lo marcás, se transmitirá una copia del croquis del Anexo II junto con el texto de la solicitud. No se transmite si no existe un croquis fijado.</small></span>
-      </label>
+      <p class="ai-text-only-note" style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <strong>Modo de redacción exclusivamente textual.</strong>
+        La IA recibe los datos escritos del relevamiento para mejorar su redacción. No se transmiten fotografías del Anexo I, el croquis del Anexo II, sus imágenes, coordenadas gráficas ni metadatos visuales. Los anexos y la maquetación del informe se conservan y procesan localmente.
+      </p>
       <div class="api-bar ai-actions">
         <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
         <span class="api-status" id="apiStatus" aria-live="polite"></span>
       </div>
-      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> la clave API se conserva únicamente en la memoria de esta sesión y no se guarda en el almacenamiento local. La conexión se realiza directamente desde el navegador al proveedor seleccionado; por eso la clave puede quedar expuesta en el entorno del equipo y en las comunicaciones del navegador. Este mecanismo todavía no utiliza un servidor intermediario seguro y no está habilitado para uso institucional con datos reales o sensibles. La prueba de conexión transmite solo un texto de prueba; al redactar, se envían al proveedor los datos incorporados al informe y los metadatos de fotos, GPS y croquis.</p>
+      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> la clave API se conserva únicamente en la memoria de esta sesión y no se guarda en el almacenamiento local. La conexión se realiza directamente desde el navegador al proveedor seleccionado; por eso la clave puede quedar expuesta en el entorno del equipo y en las comunicaciones del navegador. Este mecanismo todavía no utiliza un servidor intermediario seguro y no está habilitado para uso institucional con datos reales o sensibles. La prueba de conexión transmite solo un texto de prueba. Al redactar, se envían al proveedor los datos textuales necesarios para elaborar el cuerpo del informe; no se envían imágenes, croquis, GPS ni metadatos de esos anexos. Hasta implementar un intermediario autenticado, no utilices esta conexión directa con datos reales sensibles o sujetos a reserva.</p>
     </div>
   </details>
 
@@ -295,6 +291,7 @@
       <div class="btn-group">
         <button type="button" class="btn-voice" id="btnVoz" onclick="toggleDictado()">🎤 Dictar por Voz</button>
         <button type="button" class="btn-primary" id="btnGenerar" onclick="generarInforme()">✨ Redactar Informe Completo</button>
+        <button type="button" class="btn-warning" id="btnCancelarGeneracion" onclick="cancelarGeneracionInformeIA()" style="display:none;">Cancelar redacción</button>
       </div>
     </div>
 
