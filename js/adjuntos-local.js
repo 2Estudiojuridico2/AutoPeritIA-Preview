@@ -74,8 +74,8 @@
 
   function dataUrlABlob(dataUrl) {
     if (typeof dataUrl !== 'string') throw new Error('El anexo no contiene una imagen válida.');
-    const normalizado = dataUrl.replace(/\r\n?/g, '');
-    const coincidencia = normalizado.match(/^data:(image\/(?:jpe?g|png|webp));base64,([a-z0-9+/]*={0,2})$/i);
+    const normalizado = dataUrl.replace(/[\r\n]/g, '');
+    const coincidencia = normalizado.match(/^data:(image\/(?:jpe?g|png|webp));base64,([a-z0-9+/]+={0,2})$/i);
     const mime = normalizarMime(coincidencia?.[1]);
     if (!coincidencia || !MIME_PERMITIDOS.test(mime)) {
       throw new Error('El anexo contiene un Data URL inválido o un formato no admitido.');
