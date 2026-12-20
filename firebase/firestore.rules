@@ -131,10 +131,10 @@ service cloud.firestore {
 
       allow read: if owns(uid) || isAdmin();
 
-      // Customers may edit only their basic identity fields and optional
-      // identifier. Username, email, UID and approval status are immutable.
-      // Administrators may change account status only through the audited
-      // status-transition batch; identity fields remain immutable here too.
+      // Users may edit their professional identity fields and record acceptance
+      // of the current terms. Username, email, UID and approval status remain
+      // immutable to the account owner. Administrators change status only through
+      // the audited status-transition batch.
       allow update: if (isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.updatedAt is timestamp
