@@ -111,7 +111,7 @@
   .btn-group button { width:100%; min-height:44px; }
   .photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .photo-item { min-width:0; }
-  .photo-item img { max-width:100%; height:auto; }
+  .photo-item img { max-width:100%; height:auto; object-fit:contain; object-position:center; }
   .panel-captura-campo { padding:12px; }
 }
 @media (max-width:420px) {
@@ -160,10 +160,8 @@
   #tab-anexo > h2 > div > label input {
     display: none !important;
   }
-}
 
-/* Captura de campo: una acción por fila para evitar desplazamientos y toques erróneos. */
-@media (max-width:520px) {
+  /* Captura de campo: una acción por fila para evitar desplazamientos y toques erróneos. */
   .captura-campo-controles,
   .captura-campo-acciones {
     grid-template-columns:minmax(0,1fr);
