@@ -5,6 +5,7 @@
   let campoActivo = null;
   let campoPropuesta = null;
   let textoOriginal = '';
+  let textoFuentePropuesta = '';
   let sugerenciaActual = '';
 
   function esCampoCorregible(campo) {
@@ -108,11 +109,12 @@
     try {
       const texto = await api.generate({
         ...config,
-        systemPrompt: 'Sos un corrector de estilo de textos técnicos periciales en español rioplatense formal. Tu única tarea es corregir ortografía, tildes, tipeo, puntuación, gramática, concordancia y sintaxis, y mejorar claridad profesional. REGLAS OBLIGATORIAS: no agregues hechos, datos, mediciones, daños, ubicaciones, tiempos, causalidades ni conclusiones; no elimines información; no cambies cifras, nombres, dominios, siglas, términos técnicos ni el sentido; no completes vacíos; no conviertas hipótesis en certezas. Conservá el alcance y la terminología del operador. Devolvé únicamente el texto corregido, sin introducciones, comillas ni explicaciones. Si no requiere cambios, devolvelo idéntico.',
+        systemPrompt: 'Sos un corrector de textos técnicos periciales en español rioplatense formal. Tu tarea es corregir únicamente errores inequívocos de ortografía, tildes, tipeo, puntuación, gramática, concordancia y sintaxis, mejorando la claridad sin cambiar el contenido. REGLAS ESTRICTAS: no agregues hechos, datos, mediciones, daños, ubicaciones, tiempos, causalidades ni conclusiones; no elimines ni resumas información; no cambies cifras, nombres, dominios, siglas, marcas, modelos, lateralidad, orientación, componentes ni términos técnicos. No sustituyas palabras técnicas por sinónimos ni términos aproximados: por ejemplo, no cambies guardabarros por paragolpes, hundimiento por deformación, abrasión por roce, izquierdo por derecho ni delantero por posterior. Si una palabra parece extraña, ambigua o producto de un dictado, pero podría ser una denominación técnica, conservála sin adivinar. No expandas abreviaturas ni completes frases incompletas mediante inferencias. Conservá el grado de certeza y la distinción entre observación propia e información de terceros. Devolvé únicamente el texto corregido, sin introducciones, comillas ni explicaciones. Si no requiere cambios, devolvelo idéntico.',
         userPrompt: 'Corregí exclusivamente el siguiente texto aportado por el operador. Conservá todos sus datos y su significado:\n\n' + textoOriginal
       });
       if (!document.contains(destinoCorreccion)) throw new Error('El campo seleccionado cambió o fue retirado mientras se procesaba. No se aplicó ninguna modificación.');
       campoPropuesta = destinoCorreccion;
+      textoFuentePropuesta = textoOriginal;
       sugerenciaActual = String(texto || '').trim();
       if (!sugerenciaActual) throw new Error('El proveedor no devolvió una propuesta utilizable.');
       document.getElementById('correctorPropuesta').value = sugerenciaActual;
@@ -129,6 +131,10 @@
   function aceptar() {
     if (!esCampoCorregible(campoPropuesta)) {
       estado('El campo original ya no está disponible. No se aplicó ningún cambio.', 'error');
+      return;
+    }
+    if (String(campoPropuesta.value || '').trim() !== textoFuentePropuesta) {
+      estado('El campo original cambió mientras se preparaba la propuesta. No se aplicó la corrección para evitar sobrescribir tus modificaciones; volvé a revisarlo.', 'error');
       return;
     }
     const propuesta = String(document.getElementById('correctorPropuesta')?.value || '').trim();
