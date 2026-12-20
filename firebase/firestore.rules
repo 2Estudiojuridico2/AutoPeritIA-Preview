@@ -60,6 +60,27 @@ service cloud.firestore {
           && data.identifierValue.size() <= 80);
     }
 
+    function validProfessionalFields(data) {
+      return data.hierarchy is string
+        && data.hierarchy.size() >= 2
+        && data.hierarchy.size() <= 100
+        && (!data.keys().hasAny(['legajo'])
+          || (data.legajo is string && data.legajo.size() <= 40))
+        && (!data.keys().hasAny(['professionalTitle'])
+          || (data.professionalTitle is string && data.professionalTitle.size() <= 140))
+        && (!data.keys().hasAny(['specialization'])
+          || (data.specialization is string && data.specialization.size() <= 160))
+        && (!data.keys().hasAny(['professionalSignature'])
+          || (data.professionalSignature is string && data.professionalSignature.size() <= 240));
+    }
+
+    function validTermsAcceptance(data) {
+      return data.termsVersion is string
+        && data.termsVersion.size() > 0
+        && data.termsVersion.size() <= 40
+        && data.termsAcceptedAt is timestamp;
+    }
+
     // Role assignments are provisioned only out-of-band by the owner.
     // No browser session, including an active administrator, may grant,
     // modify, or revoke global privileges.
@@ -89,10 +110,13 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
           'uid', 'username', 'displayName', 'identifierType', 'identifierValue',
-          'email', 'status', 'createdAt', 'updatedAt'
+          'email', 'status', 'createdAt', 'updatedAt', 'hierarchy', 'legajo',
+          'professionalTitle', 'specialization', 'professionalSignature',
+          'termsVersion', 'termsAcceptedAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'username', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
+          'uid', 'username', 'displayName', 'email', 'status', 'createdAt', 'updatedAt',
+          'hierarchy', 'termsVersion', 'termsAcceptedAt'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.username is string
@@ -102,7 +126,9 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 1
-        && validOptionalIdentifier(request.resource.data);
+        && validOptionalIdentifier(request.resource.data)
+        && validProfessionalFields(request.resource.data)
+        && validTermsAcceptance(request.resource.data);
 
       allow read: if owns(uid) || isAdmin();
 
@@ -128,7 +154,9 @@ service cloud.firestore {
         || (owns(uid)
           && request.auth.token.email_verified == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'displayName', 'identifierType', 'identifierValue', 'updatedAt'
+            'displayName', 'identifierType', 'identifierValue', 'updatedAt',
+            'hierarchy', 'legajo', 'professionalTitle', 'specialization',
+            'professionalSignature', 'termsVersion', 'termsAcceptedAt'
           ])
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.username == resource.data.username
@@ -139,7 +167,10 @@ service cloud.firestore {
               && request.resource.data.displayName.size() >= 2
               && request.resource.data.displayName.size() <= 100))
           && request.resource.data.updatedAt is timestamp
-          && validOptionalIdentifier(request.resource.data));
+          && validOptionalIdentifier(request.resource.data)
+          && validProfessionalFields(request.resource.data)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAcceptedAt'])
+            || validTermsAcceptance(request.resource.data)));
 
       match /activity/{eventId} {
         allow create: if owns(uid)
