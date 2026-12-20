@@ -5,17 +5,22 @@ import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const gateSource = fs.readFileSync('js/auth-gate.js', 'utf8');
 const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 const inlineScripts = scriptTags
   .filter(match => !/\bsrc\s*=/.test(match[1]))
   .map(match => match[2])
   .filter(source => source.trim());
-const localModules = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)]
-  .map(match => match[1].split('?')[0])
+const referenciasHTML = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)]
+  .map(match => match[1].split('?')[0]);
+const referenciasGate = [...gateSource.matchAll(/\bsrc:\s*["']([^"']+)["']/g)]
+  .map(match => match[1].split('?')[0]);
+const localModules = [...new Set([...referenciasHTML, ...referenciasGate])]
   .filter(src => src.startsWith('./js/'))
   .map(src => src.slice(2));
 const activeSources = [
   ...inlineScripts,
+  gateSource,
   ...localModules.map(file => fs.readFileSync(file, 'utf8'))
 ];
 const activeCode = activeSources.join('\n');
@@ -26,10 +31,10 @@ const declaredFunctions = new Set([
 
 test('todos los módulos locales cargados por index.html existen', () => {
   assert.ok(localModules.length > 0, 'No se encontraron módulos locales activos.');
-  assert.ok(html.includes('./js/dispositivos.js?v=20261216-limite-transferencia-v1'));
-  assert.ok(html.includes('./js/nube-drive.js?v=20261217-drive-blob-atomic-v1'));
-  assert.ok(html.includes('./js/adjuntos-local.js?v=20261217-blob-storage-foundation-v3'));
-  assert.ok(html.includes('./js/db.js?v=20261217-blob-storage-local-first-v3'));
+  assert.match(gateSource, /\.\/js\/dispositivos\.js\?v=/);
+  assert.match(gateSource, /\.\/js\/nube-drive\.js\?v=/);
+  assert.match(gateSource, /\.\/js\/adjuntos-local\.js\?v=/);
+  assert.match(gateSource, /\.\/js\/db\.js\?v=/);
   for (const file of localModules) {
     assert.ok(fs.existsSync(file), 'Falta el módulo activo: ' + file);
   }
@@ -64,7 +69,7 @@ test('la configuración del asistente IA permanece accesible y plegada fuera del
 test('el portal de usuarios está enlazado desde el centro de trabajo y permite volver', () => {
   const portal = fs.readFileSync('clientes.html', 'utf8');
   assert.match(html, /window\.location\.href='\.\/clientes\.html'/);
-  assert.match(portal, /class="brand-home" href="\.\/index\.html"/);
+  assert.match(portal, /class="brand-home" href="\.\/inicio\.html"/);
   assert.match(portal, /Crear una cuenta/);
   assert.match(portal, /Correo electrónico o nombre de usuario/);
   assert.match(portal, /Administración de cuentas/);
@@ -107,7 +112,7 @@ test('el guardado protege la identidad y evita expedientes vacíos o duplicados'
   assert.match(db, /guardarRegistroAtomico\(/);
   assert.match(db, /buscarDuplicadoCOP\(registro, existentes\)/);
   const capa = fs.readFileSync('js/adjuntos-local.js', 'utf8');
-  assert.match(capa, /validarExistentes\(existentes\.result \|\| \[\]\)/);
+  assert.match(capa, /validarExistentes\(existentes\)/);
   assert.match(capa, /storeInformes\.put\(preparado\.registro\)/);
   assert.match(capa, /preparado\.adjuntos\.forEach\(adjunto => storeAdjuntos\.put\(adjunto\)\)/);
   assert.match(capa, /tx\.oncomplete = \(\) => resolve\(\{ guardado: true/);
@@ -116,7 +121,7 @@ test('el guardado protege la identidad y evita expedientes vacíos o duplicados'
 
 test('el procesamiento fotográfico conserva originales y bloquea acciones durante la cola', () => {
   const source = fs.readFileSync('js/export.js', 'utf8');
-  assert.match(source, /dataUrlOriginal:\s*originalDataUrl/);
+  assert.match(source, /blobOriginal:\s*file/);
   assert.match(source, /fotosPendientesProcesamiento\s*\+=\s*files\.length/);
   assert.match(source, /bloqueadoPorColaFotos/);
   assert.match(source, /reader\.onerror/);
@@ -186,8 +191,8 @@ test('la sincronización prepara documentos una sola vez antes de publicar refer
   assert.ok(inicioCompactos >= 0 && finCompactos > inicioCompactos,
     'No se pudo localizar la preparación de estados compactos.');
   const compactos = source.slice(inicioCompactos, finCompactos);
-  assert.ok(compactos.includes('await archivarPericiasEnDrive(faltantes, carpetaId, huellasFaltantes)'),
-    'Los documentos faltantes deben archivarse antes de crear referencias compactas.');
+  assert.ok(compactos.includes('await archivarPericiasEnDrive([registro], carpetaId,'),
+    'Cada documento faltante debe archivarse y verificarse antes de publicar su referencia compacta.');
 
   const finPublicacion = source.indexOf('function programarSincronizacionAutomatica(', finCompactos);
   const publicacion = source.slice(finCompactos, finPublicacion);
@@ -419,8 +424,9 @@ test('toda importacion consulta y respeta tombstones dentro de la transaccion In
   const importar = source.slice(inicio);
   assert.ok(importar.includes('db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite")'),
     'Toda importación debe consultar ambas tablas dentro de una única transacción.');
-  assert.ok(importar.includes('eliminarAdjuntosEnTransaccion(tx, registro.id)') && importar.includes('eliminarAdjuntosEnTransaccion(tx, mismoRegistro.id)'),
-    'La restauración debe retirar adjuntos antiguos al eliminar o reemplazar una pericia.');
+  assert.ok(importar.includes("storeAdjuntos.index('periciaId').getAllKeys") &&
+    importar.includes('(consultaAdjuntos.result || []).forEach(clave => storeAdjuntos.delete(clave))'),
+    'La restauración debe retirar los adjuntos anteriores del destino antes de escribir el paquete nuevo.');
   assert.ok(importar.includes('const reqEliminaciones = tx.objectStore("eliminaciones").getAll()'),
     'La lectura de eliminaciones no debe depender de que sea una transferencia entre dispositivos.');
   assert.ok(importar.includes('eliminacionesLocales === null'),
@@ -1146,7 +1152,8 @@ test('Google Drive ofrece sincronización manual por defecto y modos automático
   assert.match(drive, /value="automatic"/);
   assert.match(drive, /addEventListener\('click', sincronizarConDrive\)/,
     'La sincronización manual debe seguir disponible independientemente de la preferencia.');
-  assert.match(html, /nube-drive\.js\?v=20261217-drive-blob-atomic-v1/);
+  const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(gate, /nube-drive\.js\?v=20261220-user-scope-v3/);
 });
 
 
@@ -1244,7 +1251,7 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(capa, /const ids = \[\.\.\.new Set/);
   assert.match(capa, /db\.transaction\(\[STORE\], 'readonly'\)/);
   assert.match(capa, /async function hidratarRegistrosDesdeAdjuntos\(db, registros\)/);
-  assert.match(capa, /inicio \+= 3/);
+  assert.match(capa, /inicio \+= 2/);
   assert.match(capa, /hidratarRegistrosDesdeAdjuntos,/);
   assert.match(db, /req\.onsuccess = async \(\) => \{\s*let r;\s*try \{\s*r = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos/);
   assert.match(db, /registro = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos\(db, registroLeido\)/);
@@ -1281,7 +1288,7 @@ test('la preparación Blob convierte imágenes, conserva huellas y no persiste D
   };
   vm.runInNewContext(source, sandbox);
   const api = windowStub.AutoPeritIAAdjuntosLocales;
-  const imagen = 'data:image/png;base64,' + Buffer.from([137,80,78,71,13,10,26,10]).toString('base64');
+  const imagen = new Blob([Uint8Array.from([137,80,78,71,13,10,26,10])], { type: 'image/png' });
   const registroOriginal = {
     id: 'pericia-blob-1',
     fotos: [{ id: 'foto-1', dataUrl: imagen, dataUrlOriginal: imagen }],
@@ -1356,7 +1363,22 @@ test('guardarRegistroAtomico confirma o revierte informe y adjuntos como una sol
         abortada: false,
         objectStore(nombre) {
           if (nombre === 'informes') return {
+            indexNames: { contains: () => false },
             getAll: () => crearSolicitud(state.informes.map(item => ({ ...item }))),
+            openCursor() {
+              const req = {};
+              Object.defineProperty(req, 'onsuccess', {
+                set(callback) {
+                  pendientes++;
+                  queueMicrotask(() => {
+                    callback({ target: { result: null } });
+                    pendientes--;
+                    if (pendientes === 0 && !tx.abortada) queueMicrotask(() => tx.oncomplete?.());
+                  });
+                }
+              });
+              return req;
+            },
             put(item) {
               const indice = state.informes.findIndex(actual => String(actual.id) === String(item.id));
               if (indice >= 0) state.informes[indice] = item;
@@ -1436,7 +1458,7 @@ test('la sincronización Drive fusiona registros Blob con hidratación y persist
   assert.match(rutina, /const registrosLocalesAlmacenados = await obtenerRegistrosLocales\(\)/);
   assert.match(rutina, /hidratarRegistrosDesdeAdjuntos\(\s*db,\s*registrosLocalesAlmacenados\s*\)/);
   assert.doesNotMatch(rutina, /La fusión de sincronización todavía no admite registros con adjuntos Blob/);
-  assert.match(rutina, /prepararRegistroParaPersistencia\(registro\)/);
+  assert.match(rutina, /prepararRegistroParaPersistencia\(registroIndexado\)/);
   assert.match(rutina, /db\.transaction\(\['informes', 'eliminaciones', 'adjuntos'\], 'readwrite'\)/);
   assert.match(rutina, /snapshotCoincide/);
   assert.match(rutina, /JSON\.stringify\(actualesPorId\.get\(id\)\) === JSON\.stringify\(item\)/);
