@@ -18,7 +18,7 @@ const APP_SCRIPTS = [
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
   { src: './js/db.js?v=20261220-user-scope-v1' },
   { src: './js/dispositivos.js?v=20261216-limite-transferencia-v1' },
-  { src: './js/nube-drive.js?v=20261220-user-scope-v2' },
+  { src: './js/nube-drive.js?v=20261220-user-scope-v3' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
 ];
 
