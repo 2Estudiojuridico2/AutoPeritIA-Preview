@@ -773,8 +773,8 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     const numerosRespuesta = new Set(cuerpoExtraido.match(/\d+(?:[.,]\d+)?/g) || []);
     const numerosOmitidos = numerosFuente.filter(numero => !numerosRespuesta.has(numero));
     const raicesOrientacion = ['izquierd', 'derech', 'delanter', 'posterior', 'anterior', 'frontal', 'traser'];
-    const orientacionesFuente = raicesOrientacion.filter(raiz => new RegExp('\\\\b' + raiz + '\\\\w*', 'i').test(fuenteTecnicaFiel));
-    const orientacionesOmitidas = orientacionesFuente.filter(raiz => !new RegExp('\\\\b' + raiz + '\\\\w*', 'i').test(cuerpoExtraido));
+    const orientacionesFuente = raicesOrientacion.filter(raiz => new RegExp('\\b' + raiz + '\\w*', 'i').test(fuenteTecnicaFiel));
+    const orientacionesOmitidas = orientacionesFuente.filter(raiz => !new RegExp('\\b' + raiz + '\\w*', 'i').test(cuerpoExtraido));
     const advertenciasFidelidad = [];
     if (dominiosAlterados.length) advertenciasFidelidad.push('dominios: ' + dominiosAlterados.join(', '));
     if (numerosOmitidos.length) advertenciasFidelidad.push('referencias numéricas: ' + numerosOmitidos.join(', '));
