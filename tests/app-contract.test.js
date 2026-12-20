@@ -1446,20 +1446,50 @@ test('la sincronización Drive fusiona registros Blob con hidratación y persist
   assert.match(rutina, /publicarEstadoDispositivo\(fusionadosActivos, carpetaId, eliminacionesActivas\)/);
 });
 
-test('el laboratorio IA ofrece OpenAI, Claude y Gemini con claves y modelos independientes', () => {
+test('el laboratorio IA respeta los proveedores y endpoints vigentes del adaptador', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const adapter = fs.readFileSync('js/ai-providers.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   assert.match(html, /aiProviderSelect/);
   assert.match(html, /value="openai">OpenAI · ChatGPT/);
-  assert.match(html, /value="anthropic">Anthropic · Claude/);
   assert.match(html, /value="google">Google · Gemini/);
+  assert.doesNotMatch(html, /value="anthropic"/,
+    'No debe ofrecerse Anthropic si el adaptador no lo implementa.');
   assert.match(html, /probarConexionIA\(\)/);
-  assert.match(adapter, /api\.openai\.com\/v1\/chat\/completions/);
+  assert.match(adapter, /api\.openai\.com\/v1\/responses/);
   assert.match(adapter, /gpt-6\.1-terra/);
-  assert.match(adapter, /api\.anthropic\.com\/v1\/messages/);
   assert.match(adapter, /generativelanguage\.googleapis\.com/);
-  assert.match(adapter, /autoperitia_ai_key_/);
+  assert.match(adapter, /:generateContent/);
+  assert.doesNotMatch(adapter, /api\.openai\.com\/v1\/chat\/completions/);
+  assert.doesNotMatch(adapter, /api\.anthropic\.com\/v1\/messages/);
+  assert.doesNotMatch(adapter, /autoperitia_ai_key_/,
+    'No debe volver a exigirse el prefijo de persistencia heredado de claves.');
+  assert.match(adapter, /SESSION_KEYS/);
   assert.match(core, /AutoPeritIAAI\.generate/);
-  assert.match(html, /No se envían datos del informe al probar conexión/);
+  assert.match(html, /Modo de redacción exclusivamente textual/);
 });
+
+test('el corrector inteligente permite cancelar y limita la espera sin alterar el texto original', () => {
+  const corrector = fs.readFileSync('js/corrector.js', 'utf8');
+  const adapter = fs.readFileSync('js/ai-providers.js', 'utf8');
+  assert.match(corrector, /new AbortController\(\)/);
+  assert.match(corrector, /signal:\s*solicitud\.controller\.signal/);
+  assert.match(corrector, /TIMEOUT_CORRECCION_MS\s*=\s*60000/);
+  assert.match(corrector, /solicitud\.controller\.abort\(\)/);
+  assert.match(corrector, /btnCancelarCorreccion/);
+  assert.match(corrector, /document\.contains\(destinoCorreccion\)/);
+  assert.match(corrector, /textoFuentePropuesta/);
+  assert.match(adapter, /async function generate\(\{ provider, model, apiKey, systemPrompt, userPrompt, signal \}\)/);
+});
+
+test('la vista previa A4 se adapta al ancho móvil sin cambiar la salida física de exportación', () => {
+  const mobile = fs.readFileSync('css/mobile-field.css', 'utf8');
+  const exporter = fs.readFileSync('js/export.js', 'utf8');
+  assert.match(mobile, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(mobile, /\.paper-sheet-scroll[\s\S]*?overflow-x:\s*hidden/);
+  assert.match(mobile, /#hojaOficial\.paper-sheet[\s\S]*?width:\s*100%/);
+  assert.match(mobile, /#hojaOficial\.paper-sheet[\s\S]*?height:\s*auto/);
+  assert.match(exporter, /@page\s+SectionInforme\s*\{\s*size:\s*21\.0cm\s+29\.7cm/);
+  assert.match(exporter, /@page\s*\{\s*size:\s*A4\s+portrait/);
+});
+
