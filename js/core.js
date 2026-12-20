@@ -770,7 +770,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
       document.getElementById('notasExtra')?.value
     ].filter(Boolean).join(' ');
     const numerosFuente = [...new Set(fuenteTecnicaFiel.match(/\d+(?:[.,]\d+)?/g) || [])];
-    const numerosRespuesta = new Set(cuerpoExtraido.match(/\\d+(?:[.,]\\d+)?/g) || []);
+    const numerosRespuesta = new Set(cuerpoExtraido.match(/\d+(?:[.,]\d+)?/g) || []);
     const numerosOmitidos = numerosFuente.filter(numero => !numerosRespuesta.has(numero));
     const raicesOrientacion = ['izquierd', 'derech', 'delanter', 'posterior', 'anterior', 'frontal', 'traser'];
     const orientacionesFuente = raicesOrientacion.filter(raiz => new RegExp('\\\\b' + raiz + '\\\\w*', 'i').test(fuenteTecnicaFiel));
