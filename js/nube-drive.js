@@ -341,8 +341,54 @@
       if (!resultado.id) throw new Error('Google Drive no devolvió el identificador de la carpeta principal autoperitia.');
       carpetaId = resultado.id;
     }
-    // La carpeta histórica se conserva intacta; los nuevos respaldos usan la raíz autoperitia.
-    return carpetaId;
+    // La cuenta titular conserva la estructura histórica directamente en autoperitia.
+    // Cada invitado utiliza una subcarpeta propia, incluso si por error conecta el
+    // mismo Google Drive que otra cuenta AutoPeritIA.
+    if (window.AUTOPERITIA_ES_ADMIN === true) return carpetaId;
+
+    const uid = String(window.AUTOPERITIA_UID || '');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
+      throw new Error('No se pudo determinar una identidad válida para separar el respaldo de Drive.');
+    }
+    const nombreUsuario = 'usuario_' + uid;
+    const consultaUsuario = "name = '" + escaparConsultaDrive(nombreUsuario) +
+      "' and '" + escaparConsultaDrive(carpetaId) +
+      "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+    const carpetasUsuario = await listarArchivosDrive(
+      consultaUsuario, 'id,name,mimeType,parents,appProperties'
+    );
+    const propias = carpetasUsuario.filter(carpeta =>
+      carpeta.appProperties?.aplicacion === 'AutoPeritIA' &&
+      carpeta.appProperties?.tipo === 'espacio-usuario' &&
+      carpeta.appProperties?.uid === uid
+    );
+    if (propias.length > 1) {
+      throw new Error('Hay más de una carpeta de respaldo para esta cuenta. Se detuvo la operación para evitar mezclar datos.');
+    }
+    if (!propias.length && carpetasUsuario.length) {
+      throw new Error('Existe una carpeta con el nombre reservado para esta cuenta, pero no tiene identidad verificable. No se utilizará.');
+    }
+    if (propias.length === 1) return propias[0].id;
+
+    const creadaUsuario = await driveFetch('https://www.googleapis.com/drive/v3/files?fields=id,name,parents,appProperties', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: nombreUsuario,
+        mimeType: 'application/vnd.google-apps.folder',
+        parents: [carpetaId],
+        appProperties: {
+          aplicacion: 'AutoPeritIA',
+          tipo: 'espacio-usuario',
+          uid
+        }
+      })
+    });
+    const resultadoUsuario = await creadaUsuario.json();
+    if (!resultadoUsuario.id) {
+      throw new Error('Google Drive no devolvió el identificador del espacio de respaldo de esta cuenta.');
+    }
+    return resultadoUsuario.id;
   }
 
   async function obtenerRegistrosLocales() {
