@@ -166,6 +166,17 @@
         <button type="button" class="sub-btn" onclick="cambiarSubTab('vehiculos', this)">3. Vehículos y Daños (<span id="vehiculosCount">1</span>)</button>
       </div>
 
+      <nav class="mobile-step-nav" aria-label="Navegación guiada del relevamiento">
+        <div class="mobile-step-nav-head">
+          <strong id="mobileSubStepTitle">Etapa 1 de 3 · Sumario y Fecha</strong>
+          <span id="mobileSubStepHint">Datos iniciales de la actuación</span>
+        </div>
+        <div class="mobile-step-nav-actions">
+          <button type="button" id="mobileSubStepPrev" class="btn-voice" onclick="navegarSubEtapa(-1)" disabled>← Anterior</button>
+          <button type="button" id="mobileSubStepNext" class="btn-primary" onclick="navegarSubEtapa(1)">Siguiente →</button>
+        </div>
+      </nav>
+
       <!-- SUB-SOLAPA 1 -->
       <div id="sub-generales">
         <div class="row-3">
