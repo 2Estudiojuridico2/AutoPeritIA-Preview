@@ -215,7 +215,7 @@
       'permission-denied':'La operación no fue autorizada por las reglas de seguridad.',
       'auth/network-request-failed':'No se pudo conectar. Revisá la conexión e intentá nuevamente.'
     };
-    return known[code] || 'No se pudo completar la operación. Revisá los datos y volvé a intentar.';
+    return known[code] || (code ? 'Error de Firebase (' + code + ').' : 'No se pudo completar la operación. Revisá los datos y volvé a intentar.');
   }
   function hideAllPrivate() {
     show('profileArea',false); show('accountArea',false); show('adminArea',false);
