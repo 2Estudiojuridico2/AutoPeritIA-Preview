@@ -15,7 +15,7 @@
     .shell{position:relative;width:min(1320px,calc(100% - 52px));margin:auto}
     header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
     .brand{display:flex;align-items:center;gap:11px;text-decoration:none}
-    .brand img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(58,165,225,.3))}
+    .brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(117,190,235,.6);border-radius:12px;background:linear-gradient(145deg,#d8e7f3,#4e6c86 38%,#10253b 72%);color:#071421;font-weight:950;font-size:1.35rem;text-shadow:0 1px 1px #fff;box-shadow:0 5px 16px #0008,0 0 18px #3298ed55}
     .brand strong{display:block;font-size:.94rem;letter-spacing:.15em}
     .brand small{display:block;color:var(--muted);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase}
     .trust{display:flex;align-items:center;gap:10px;color:#b8cde0;font-size:.8rem;letter-spacing:.04em}
@@ -27,7 +27,7 @@
     .logo-stage:before{content:"";position:absolute;inset:9% 10% 17%;border-radius:50%;background:rgba(44,158,218,.14);filter:blur(48px);transform:translateZ(-35px)}
     .emblem-wrap{position:relative;width:100%;display:grid;place-items:center;transform:translateZ(35px)}
     .emblem-wrap:after{content:"";position:absolute;width:72%;height:13%;bottom:8%;border-radius:50%;background:rgba(0,0,0,.65);filter:blur(24px);z-index:-1}
-    .emblem{display:block;width:100%;max-height:500px;object-fit:contain;filter:drop-shadow(0 12px 5px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(40,157,220,.25))}
+    .hero-art{display:block;width:100%;max-height:540px;object-fit:contain;border-radius:24px;filter:drop-shadow(0 25px 28px rgba(0,0,0,.55)) drop-shadow(0 0 24px rgba(40,157,220,.2));transform:translateZ(35px)}
     .logo-caption{position:relative;margin-top:-2px;padding:13px 30px 11px;border:1px solid rgba(135,191,224,.32);border-radius:12px;background:linear-gradient(180deg,#263d53,#0b1725);box-shadow:0 15px 30px #0008,inset 0 1px rgba(255,255,255,.16);color:#d9e7f2;font-size:clamp(.9rem,1.8vw,1.25rem);font-weight:800;letter-spacing:.18em;text-shadow:0 2px 3px #000}
     .right-side{max-width:650px;padding:12px 0}
     .eyebrow{display:flex;align-items:center;gap:10px;color:#a8c7df;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
@@ -64,7 +64,7 @@
   <div class="shell">
     <header>
       <a class="brand" href="./inicio.html" aria-label="AutoPeritIA, inicio">
-        <img src="./img/emblema-autoperitia.webp" alt="">
+        <span class="brand-mark" aria-hidden="true">A</span>
         <span><strong>AUTOPERITIA</strong><small>Investigación científica vial</small></span>
       </a>
       <div class="trust"><span class="trust-mark" aria-hidden="true">◈</span> Seguro <span>·</span> Confiable <span>·</span> Profesional</div>
@@ -73,8 +73,7 @@
       <section class="logo-side" aria-label="Emblema de AutoPeritIA">
         <div class="logo-halo"></div>
         <div class="logo-stage">
-          <div class="emblem-wrap"><img class="emblem" src="./img/emblema-autoperitia.webp" alt="Emblema original de AutoPeritIA"></div>
-          <div class="logo-caption">AUTOPERITIA</div>
+          <div class="emblem-wrap"><img class="hero-art" src="https://images.openai.com/static-rsc-4/DrzKzQuU1tMiECC5hvAFHSvp7IXfSyo0buj9VOOIN8Vrl_oABPMO9gbYRtHhX_UxghMx1MeofLx7lwApR-zjMCaPMCfcEKnoyUN09cXvXlQkG5UK3a77eTJBUDlWPlGcMOtn7WFYQ-ZNW69MIxZR_wiMxVPOvLtP78DQE5Y9-KE?purpose=inline" alt="Emblema metálico tridimensional de presentación de AutoPeritIA"></div>
         </div>
       </section>
       <section class="right-side" aria-labelledby="welcomeTitle">
@@ -89,13 +88,13 @@
         </div>
         <div class="access-panel">
           <h2>Para comenzar</h2>
-          <a class="access-link" href="./clientes.html#loginForm">
+          <a class="access-link" href="./clientes.html?modo=login#loginForm">
             <svg class="action-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 29 14 34a8 8 0 0 1-11-11l9-9a8 8 0 0 1 11 0"/><path d="m29 19 5-5a8 8 0 0 1 11 11l-9 9a8 8 0 0 1-11 0"/><path d="m16 32 16-16"/></svg>
-            <span><span class="action-title">TENGO UN LINK DE ACCESO</span><span class="action-sub">Ingresar al programa con mi cuenta</span></span>
+            <span><span class="action-title">YA TENGO MI CUENTA</span><span class="action-sub">Ingresar con mi correo o nombre de usuario</span></span>
           </a>
-          <a class="access-link register" href="./clientes.html#registerForm">
+          <a class="access-link register" href="./clientes.html?modo=registro#registerForm">
             <svg class="action-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="13" r="8"/><path d="M3 42v-4a14 14 0 0 1 28 0v4M37 19v18M28 28h18"/></svg>
-            <span><span class="action-title">CREAR MI USUARIO</span><span class="action-sub">Registrarme como nuevo usuario</span></span>
+            <span><span class="action-title">TODAVÍA NO TENGO CUENTA</span><span class="action-sub">Crear mi usuario y solicitar acceso</span></span>
           </a>
         </div>
         <div class="features">
