@@ -597,7 +597,7 @@ let controladorGeneracionInforme = null;
 function cancelarGeneracionInformeIA() {
   if (controladorGeneracionInforme && !controladorGeneracionInforme.signal.aborted) {
     controladorGeneracionInforme.abort();
-    const estado = document.getElementById('apiStatus');
+    const estado = document.getElementById('estadoRedaccionInforme') || document.getElementById('apiStatus');
     if (estado) estado.textContent = 'Cancelando la redacción… Se conservará el informe anterior y los datos locales.';
   }
 }
@@ -730,7 +730,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
   btn.textContent = '⏳ Redactando...';
   const btnCancelar = document.getElementById('btnCancelarGeneracion');
   if (btnCancelar) btnCancelar.style.display = 'inline-flex';
-  const estadoIA = document.getElementById('apiStatus');
+  const estadoIA = document.getElementById('estadoRedaccionInforme') || document.getElementById('apiStatus');
   if (estadoIA) estadoIA.textContent = `Redactando texto con ${aiConfig.providerLabel} · ${modelo}...`;
 
   let controlador = null;
