@@ -32,10 +32,21 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      - name: Obtener código
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}
+      - name: Descargar código fuente compatible con repositorios Git SHA-256
+        env:
+          SOURCE_REF: ${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/autoperitia-source.zip"
+          destino="$RUNNER_TEMP/autoperitia-source"
+          curl --fail --location --silent --show-error \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/zipball/$SOURCE_REF" \
+            --output "$archive"
+          mkdir -p "$destino"
+          unzip -q "$archive" -d "$destino"
+          source_dir="$(find "$destino" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$source_dir"
+          cp -a "$source_dir/." "$GITHUB_WORKSPACE/"
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
