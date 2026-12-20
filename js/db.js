@@ -78,7 +78,7 @@ function obtenerPeriodoNumeracionCOP(registro, anio = obtenerAnioNumeracionCOP(r
     return String(registro.periodoNumeracionCOP).trim();
   }
   try {
-    return String(localStorage.getItem('autoperitia_periodo_cop_' + anio) || '1').trim() || '1';
+    return String(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('autoperitia_periodo_cop_' + anio) : 'autoperitia_periodo_cop_' + anio) || '1').trim() || '1';
   } catch (_) {
     return '1';
   }
@@ -485,13 +485,13 @@ function guardarConfigSync() {
     sala: document.getElementById('syncSalaInput').value.trim(),
     url: document.getElementById('syncUrlInput').value.trim()
   };
-  localStorage.setItem('pericias_caba_sync_cfg', JSON.stringify(cfg));
+  localStorage.setItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_sync_cfg') : 'pericias_caba_sync_cfg', JSON.stringify(cfg));
   actualizarEstadoSyncUI();
   sincronizarAhora(false);
 }
 
 function actualizarEstadoSyncUI() {
-  const cfg = JSON.parse(localStorage.getItem('pericias_caba_sync_cfg') || '{}');
+  const cfg = JSON.parse(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_sync_cfg') : 'pericias_caba_sync_cfg') || '{}');
   const dot = document.getElementById('syncDot');
   const txt = document.getElementById('syncTexto');
   if (cfg.url && cfg.sala) {
@@ -512,7 +512,7 @@ async function sincronizarAhora(silencioso = false) {
   try {
     let cfg = {};
     try {
-      cfg = JSON.parse(localStorage.getItem('pericias_caba_sync_cfg') || '{}');
+      cfg = JSON.parse(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_sync_cfg') : 'pericias_caba_sync_cfg') || '{}');
     } catch (_) {
       throw new Error('La configuración de sincronización local está dañada. No se modificó ninguna base.');
     }
