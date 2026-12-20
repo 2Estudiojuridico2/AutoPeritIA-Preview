@@ -94,6 +94,73 @@
     localStorage.setItem(STORAGE_MODELS, JSON.stringify(models));
     return config;
   }
+  function esperarReintento(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        const error = new Error('La solicitud fue cancelada.');
+        error.name = 'AbortError';
+        reject(error);
+        return;
+      }
+      let temporizador;
+      const limpiar = () => {
+        if (temporizador) clearTimeout(temporizador);
+        signal?.removeEventListener('abort', cancelar);
+      };
+      const cancelar = () => {
+        limpiar();
+        const error = new Error('La solicitud fue cancelada.');
+        error.name = 'AbortError';
+        reject(error);
+      };
+      signal?.addEventListener('abort', cancelar, { once: true });
+      temporizador = setTimeout(() => {
+        limpiar();
+        resolve();
+      }, ms);
+    });
+  }
+
+  function obtenerRetryAfter(response) {
+    const valor = response?.headers?.get?.('Retry-After');
+    if (!valor) return 0;
+    const segundos = Number(valor);
+    if (Number.isFinite(segundos) && segundos >= 0) return segundos * 1000;
+    const fecha = Date.parse(valor);
+    return Number.isFinite(fecha) ? Math.max(0, fecha - Date.now()) : 0;
+  }
+
+  async function fetchResiliente(url, opciones = {}) {
+    const maxIntentos = 3;
+    const signal = opciones.signal;
+    for (let intento = 0; intento < maxIntentos; intento++) {
+      if (signal?.aborted) {
+        const error = new Error('La solicitud fue cancelada.');
+        error.name = 'AbortError';
+        throw error;
+      }
+      let response;
+      try {
+        response = await fetch(url, opciones);
+      } catch (error) {
+        if (error?.name === 'AbortError' || signal?.aborted) throw error;
+        if (!(error instanceof TypeError) || intento === maxIntentos - 1) throw error;
+        await esperarReintento(700 * (2 ** intento) + Math.floor(Math.random() * 500), signal);
+        continue;
+      }
+
+      if (![429, 502, 503, 504].includes(response.status) || intento === maxIntentos - 1) {
+        return response;
+      }
+      const retryAfter = obtenerRetryAfter(response);
+      const espera = retryAfter > 0
+        ? retryAfter + Math.floor(Math.random() * 250)
+        : 700 * (2 ** intento) + Math.floor(Math.random() * 500);
+      await esperarReintento(espera, signal);
+    }
+    throw new Error('No se pudo completar la solicitud al proveedor de IA.');
+  }
+
   async function readJson(response) {
     const raw = await response.text();
     let data = {};
@@ -113,7 +180,7 @@
   }
   async function listarModelosGoogle(apiKey, signal) {
     if (!apiKey) throw new Error('Falta la clave API de Google para consultar los modelos disponibles.');
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+    const response = await fetchResiliente('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
       method: 'GET',
       headers: { 'x-goog-api-key': apiKey },
       signal
@@ -137,7 +204,7 @@
         partsGoogle.push({ text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
         partsGoogle.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
       });
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      response = await fetchResiliente(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
         body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: partsGoogle }] })
       });
@@ -149,7 +216,7 @@
         contenidoOpenAI.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
         contenidoOpenAI.push({ type: 'image_url', image_url: { url: image.dataUrl, detail: 'high' } });
       });
-      response = await fetch('https://api.openai.com/v1/chat/completions', {
+      response = await fetchResiliente('https://api.openai.com/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
         body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: contenidoOpenAI }] })
       });
@@ -163,7 +230,7 @@
         contenidoAnthropic.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
         contenidoAnthropic.push({ type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } });
       });
-      response = await fetch('https://api.anthropic.com/v1/messages', {
+      response = await fetchResiliente('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         signal,
