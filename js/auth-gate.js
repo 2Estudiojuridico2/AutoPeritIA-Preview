@@ -10,15 +10,15 @@ import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11
 const TERMS_VERSION = '2026-12-20-v1';
 const APP_SCRIPTS = [
   { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' },
-  { src: './js/ai-providers.js?v=20261220-sin-anthropic-v1' },
+  { src: './js/ai-providers.js?v=20261220-user-scope-v1' },
   { src: './js/corrector.js?v=20261220-corrector-fiel-v2' },
-  { src: './js/core.js?v=20261220-identidad-profesional-v1' },
+  { src: './js/core.js?v=20261220-user-scope-v1' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
   { src: './js/export.js?v=20261220-firma-profesional-v1' },
-  { src: './js/adjuntos-local.js?v=20261220-reubicacion-referencias-v1' },
-  { src: './js/db.js?v=20261220-sync-hydration-guard-v5' },
+  { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
+  { src: './js/db.js?v=20261220-user-scope-v1' },
   { src: './js/dispositivos.js?v=20261216-limite-transferencia-v1' },
-  { src: './js/nube-drive.js?v=20261218-originales-drive-v6' },
+  { src: './js/nube-drive.js?v=20261220-user-scope-v1' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
 ];
 
