@@ -1,16 +1,18 @@
 // Configuración WEB compartida por el portal de cuentas y la aplicación principal.
-// Completar únicamente con los datos públicos de la aplicación WEB de Firebase.
+// Valores públicos de la aplicación WEB de Firebase.
 // No incluir claves privadas, service accounts ni secretos de servidor.
 export const firebaseConfig = Object.freeze({
-  apiKey: 'COMPLETAR_API_KEY',
-  authDomain: 'COMPLETAR_AUTH_DOMAIN',
-  projectId: 'COMPLETAR_PROJECT_ID',
-  appId: 'COMPLETAR_APP_ID'
+  apiKey: 'AIzaSyBrcqXA2CRwvpsNWT30Hc5lpc4yq8s-Cqg',
+  authDomain: 'autoperitia-clientes.firebaseapp.com',
+  projectId: 'autoperitia-clientes',
+  storageBucket: 'autoperitia-clientes.firebasestorage.app',
+  messagingSenderId: '677977098874',
+  appId: '1:677977098874:web:7df150f4bfa4f71f1689c3'
 });
 
 // Clave pública de reCAPTCHA v3 para Firebase App Check.
-// Se utiliza en el portal cuando se habilita el acceso por nombre de usuario.
-export const recaptchaSiteKey = 'COMPLETAR_RECAPTCHA_SITE_KEY';
+// Se mantiene desactivada hasta que se configure la Site Key en Firebase.
+export const recaptchaSiteKey = '';
 
 export function firebaseConfigEstaCompleta() {
   return Object.values(firebaseConfig).every(value =>
