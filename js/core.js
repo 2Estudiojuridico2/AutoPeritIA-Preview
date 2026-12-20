@@ -615,6 +615,9 @@ async function generarInforme() {
 
   const tpls = getTemplates();
   const fechaEscrito = obtenerFechaFormateadaInforme();
+  const lugarRelevamientoIA = String(document.getElementById('lugarHecho')?.value || '[Completar]')
+    .replace(/\\s*(?:·|\\|)?\\s*GPS:\\s*-?\\d+(?:[.,]\\d+)?\\s*,\\s*-?\\d+(?:[.,]\\d+)?(?:\\s*\\(precisión estimada[^)]*\\))?/gi, '')
+    .trim() || '[Completar]';
 
   const bloquesVehiculos = vehiculosList.map((v, i) => `
 VEHÍCULO ${i + 1}:
@@ -706,7 +709,7 @@ Hora de arribo: ${document.getElementById('horaArribo').value || '[Completar]'}
 Consigna policial: ${document.getElementById('consigna').value || '[Completar]'}
 
 INSPECCIÓN OCULAR DEL ESCENARIO:
-- Lugar del relevamiento: ${document.getElementById('lugarHecho').value || '[Completar]'}
+- Lugar del relevamiento: ${lugarRelevamientoIA}
 - Calzada: ${document.getElementById('ocularCalzada').value || 'No informada'}
 - Iluminación: ${document.getElementById('ocularLuz').value || 'No informada'}
 - Estado de preservación de escena: ${document.getElementById('ocularEscena').value || 'No informado'}
