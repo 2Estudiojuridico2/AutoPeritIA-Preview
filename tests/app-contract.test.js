@@ -1493,3 +1493,16 @@ test('la vista previa A4 se adapta al ancho móvil sin cambiar la salida física
   assert.match(exporter, /@page\s*\{\s*size:\s*A4\s+portrait/);
 });
 
+
+test('CI ejecuta contratos y reglas de seguridad en la rama Preview', () => {
+  const syntaxWorkflow = fs.readFileSync('.github/workflows/app-syntax.yml', 'utf8');
+  const rulesWorkflow = fs.readFileSync('.github/workflows/firestore-rules.yml', 'utf8');
+  assert.match(syntaxWorkflow, /preview-source/);
+  assert.match(syntaxWorkflow, /'css\/\*\*'/);
+  assert.match(syntaxWorkflow, /workflow_dispatch/);
+  assert.match(syntaxWorkflow, /node --test tests\/app-contract\.test\.js/);
+  assert.match(rulesWorkflow, /preview-source/);
+  assert.match(rulesWorkflow, /workflow_dispatch/);
+  assert.match(rulesWorkflow, /emulators:exec --only firestore/);
+});
+
