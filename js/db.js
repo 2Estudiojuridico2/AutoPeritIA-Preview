@@ -804,6 +804,10 @@ function notificarCambioBaseLocal(origen, registroEliminado) {
 }
 
 async function guardarEnBD(silencioso = false) {
+  if (window.autoperitiaHidratacionIncompleta) {
+    if (!silencioso) alert('La carga de la pericia anterior quedó incompleta. Recargá AutoPeritIA y volvé a abrir el expediente antes de guardar, para evitar asociar datos parciales a otro registro.');
+    return false;
+  }
   if (!db) {
     if (!silencioso) alert('La base de datos local todavía no está disponible. Esperá a que termine de inicializarse y volvé a guardar.');
     return false;
@@ -1059,6 +1063,7 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     }
 
     try {
+    window.autoperitiaHidratacionIncompleta = true;
     const establecerValor = (campoId, valor) => {
       const campo = document.getElementById(campoId);
       if (campo) campo.value = valor ?? '';
@@ -1141,9 +1146,11 @@ async function cargarDesdeBD(id, mantenerTab = false) {
       anio: obtenerAnioNumeracionCOP(r),
       periodo: obtenerPeriodoNumeracionCOP(r)
     };
+    window.autoperitiaHidratacionIncompleta = false;
     } catch (errorHidratacionDOM) {
+      window.autoperitiaHidratacionIncompleta = true;
       console.error('No se pudo completar la hidratación del editor:', errorHidratacionDOM);
-      alert('No se pudo completar la carga de todos los campos de la pericia. El identificador activo anterior se conservó; revisá la pantalla y volvé a abrir el expediente.');
+      alert('No se pudo completar la carga de todos los campos. El guardado quedó bloqueado para evitar mezclar datos; recargá AutoPeritIA y volvé a abrir el expediente.');
     }
   };
 
