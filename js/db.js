@@ -805,10 +805,10 @@ async function guardarEnBD(silencioso = false) {
     fechaInformeInput: leerValor('fechaInformeInput'),
     anioNumeracionCOP: informeActualId == null
       ? String(new Date().getFullYear())
-      : (numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: document.getElementById('fechaInformeInput').value })),
+      : (numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: leerValor('fechaInformeInput') })),
     periodoNumeracionCOP: informeActualId == null
       ? obtenerPeriodoNumeracionCOP(null, String(new Date().getFullYear()))
-      : (numeracionPericiaActual?.periodo || obtenerPeriodoNumeracionCOP(null, numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: document.getElementById('fechaInformeInput').value }))),
+      : (numeracionPericiaActual?.periodo || obtenerPeriodoNumeracionCOP(null, numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: leerValor('fechaInformeInput') }))),
     usarFechaSistema: leerMarcado('usarFechaSistema'),
     consigna: leerValor('consigna'),
     lugarHecho: leerValor('lugarHecho'),
@@ -879,7 +879,7 @@ async function guardarEnBD(silencioso = false) {
     // Tras confirmar el guardado, las fotos conservan su vista optimizada y
     // sus referencias binarias, pero liberan los Data URL originales de RAM.
     // La exportación y los respaldos recuperan el original desde IndexedDB.
-    if (Array.isArray(fotosAnexo) && Array.isArray(resultadoGuardado.registro?.fotos)) {
+    if (typeof fotosAnexo !== 'undefined' && Array.isArray(fotosAnexo) && Array.isArray(resultadoGuardado.registro?.fotos)) {
       fotosAnexo.forEach((foto, indice) => {
         const persistida = resultadoGuardado.registro.fotos[indice];
         if (!foto || !persistida) return;
