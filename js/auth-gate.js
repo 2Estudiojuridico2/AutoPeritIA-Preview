@@ -23,6 +23,7 @@ const APP_SCRIPTS = [
 ];
 
 let auth = null;
+let db = null;
 let appLoaded = false;
 let authStateSequence = 0;
 let appLoading = false;
@@ -197,7 +198,7 @@ if (!firebaseConfigEstaCompleta()) {
         isTokenAutoRefreshEnabled: true
       });
     }
-    const db = getFirestore(app);
+    db = getFirestore(app);
     onAuthStateChanged(auth, user => {
       const sequence = ++authStateSequence;
       validarCuenta(user, sequence);
