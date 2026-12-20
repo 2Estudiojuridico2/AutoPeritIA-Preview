@@ -10,7 +10,10 @@
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
+    html.autoperitia-auth-lock .container,
+    html.autoperitia-auth-denied .container { display:none !important; }
   </style>
+  <script>document.documentElement.classList.add('autoperitia-auth-lock');</script>
 </head>
 <body>
 
@@ -707,17 +710,6 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
-<script src="./js/ai-providers.js?v=20261220-sin-anthropic-v1"></script>
-<script src="./js/corrector.js?v=20261220-corrector-fiel-v2"></script>
-<script src="./js/core.js?v=20261220-identidad-profesional-v1"></script>
-<script src="./js/croquis.js?v=20261220-auditoria-robustez-v1"></script>
-<script src="./js/export.js?v=20261220-firma-profesional-v1"></script>
-<script src="./js/adjuntos-local.js?v=20261220-reubicacion-referencias-v1"></script>
-<script src="./js/db.js?v=20261220-sync-hydration-guard-v5"></script>
-<script src="./js/dispositivos.js?v=20261216-limite-transferencia-v1"></script>
-<script src="./js/nube-drive.js?v=20261218-originales-drive-v6"></script>
-
-<script src="./js/app-inline.js?v=20261220-app-inline-v1"></script>
+<script type="module" src="./js/auth-gate.js?v=20261220-auth-gate-v1"></script>
 </body>
 </html>
