@@ -1178,16 +1178,16 @@ test('la sincronización automática respeta conectividad y cambios de red', () 
 });
 
 
-test('IndexedDB v3 prepara un almacén binario separado sin migrar ni borrar datos heredados', () => {
+test('IndexedDB v4 prepara un almacén binario separado sin migrar ni borrar datos heredados', () => {
   const db = fs.readFileSync('js/db.js', 'utf8');
-  const html = fs.readFileSync('index.html', 'utf8');
+  const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
   const capa = fs.readFileSync('js/adjuntos-local.js', 'utf8');
 
-  assert.match(db, /indexedDB\.open\("PericiasVialesCABA_DB", 3\)/);
+  assert.match(db, /indexedDB\.open\(nombreDBAutoPeritIA, 4\)/);
   assert.match(db, /createObjectStore\("adjuntos", \{ keyPath: "clave" \}\)/);
   assert.match(db, /createIndex\("periciaId", "periciaId"/);
   assert.match(db, /no migra,[\s\S]*?elimina ni reescribe pericias existentes/);
-  assert.ok(html.indexOf('adjuntos-local.js') < html.indexOf('js/db.js'),
+  assert.ok(gate.indexOf("'./js/adjuntos-local.js") < gate.indexOf("'./js/db.js"),
     'La capa binaria debe cargarse antes de inicializar IndexedDB.');
   assert.match(capa, /async function prepararRegistroParaPersistencia/);
   assert.match(capa, /async function guardarRegistroAtomico/);
