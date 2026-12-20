@@ -171,16 +171,7 @@
         <button type="button" class="sub-btn" onclick="cambiarSubTab('vehiculos', this)">3. Vehículos y Daños (<span id="vehiculosCount">1</span>)</button>
       </div>
 
-      <nav class="mobile-step-nav" aria-label="Navegación guiada del relevamiento">
-        <div class="mobile-step-nav-head">
-          <strong id="mobileSubStepTitle">Etapa 1 de 3 · Sumario y Fecha</strong>
-          <span id="mobileSubStepHint">Datos iniciales de la actuación</span>
-        </div>
-        <div class="mobile-step-nav-actions">
-          <button type="button" id="mobileSubStepPrev" class="btn-voice" onclick="navegarSubEtapa(-1)" disabled>← Anterior</button>
-          <button type="button" id="mobileSubStepNext" class="btn-primary" onclick="navegarSubEtapa(1)">Siguiente →</button>
-        </div>
-      </nav>
+
 
       <!-- SUB-SOLAPA 1 -->
       <div id="sub-generales">
@@ -233,6 +224,16 @@
           <label for="consigna">Efectivo de Consigna (Jerarquía, Nombre, LP y Dependencia):</label>
           <input type="text" id="consigna" placeholder="Ej: jerarquía, nombre, LP y dependencia del personal interviniente">
         </div>
+              <nav class="mobile-step-nav" data-mobile-step="1" aria-label="Navegación de etapa 1">
+          <div class="mobile-step-nav-head">
+            <strong>Etapa 1 de 3 · Sumario y Fecha</strong>
+            <span>Al finalizar los datos iniciales, continuá con la inspección ocular.</span>
+          </div>
+          <div class="mobile-step-nav-actions">
+            
+            <button type="button" class="btn-primary" onclick="navegarSubEtapa(1)">Siguiente →</button>
+          </div>
+        </nav>
       </div>
 
       <!-- SUB-SOLAPA 2 -->
@@ -287,6 +288,16 @@
           <span class="chip" onclick="insertarEnCampo('ocularDetalle', 'Se constataron restos vítreos y fragmentos plásticos dispersos sobre la calzada.')">+ Restos vítreos/plásticos</span>
           <span class="chip" onclick="insertarEnCampo('ocularDetalle', 'Se relevó huella de frenado rectilínea sobre la calzada.')">+ Huella de frenado</span>
         </div>
+              <nav class="mobile-step-nav" data-mobile-step="2" aria-label="Navegación de etapa 2">
+          <div class="mobile-step-nav-head">
+            <strong>Etapa 2 de 3 · Inspección Ocular</strong>
+            <span>Al finalizar el relevamiento del lugar, continuá con los vehículos.</span>
+          </div>
+          <div class="mobile-step-nav-actions">
+            <button type="button" class="btn-voice" onclick="navegarSubEtapa(-1)">← Anterior</button>
+            <button type="button" class="btn-primary" onclick="navegarSubEtapa(1)">Siguiente →</button>
+          </div>
+        </nav>
       </div>
 
       <!-- SUB-SOLAPA 3 -->
@@ -296,6 +307,16 @@
           <button type="button" class="btn-success" style="flex:0 0 auto; padding:6px 12px; font-size:0.82rem;" onclick="agregarVehiculo()">+ Agregar Vehículo</button>
         </div>
         <div id="contenedorVehiculos"></div>
+              <nav class="mobile-step-nav" data-mobile-step="3" aria-label="Navegación de etapa 3">
+          <div class="mobile-step-nav-head">
+            <strong>Etapa 3 de 3 · Vehículos y Daños</strong>
+            <span>Finalizaste las tres etapas del relevamiento.</span>
+          </div>
+          <div class="mobile-step-nav-actions">
+            <button type="button" class="btn-voice" onclick="navegarSubEtapa(-1)">← Anterior</button>
+            
+          </div>
+        </nav>
       </div>
 
       <div>
