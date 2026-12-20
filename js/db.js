@@ -787,14 +787,17 @@ async function guardarEnBD(silencioso = false) {
 
   const leerValor = campoId => document.getElementById(campoId)?.value ?? '';
   const leerMarcado = campoId => Boolean(document.getElementById(campoId)?.checked);
+  const origenActual = typeof detectarOrigenDispositivo === 'function'
+    ? detectarOrigenDispositivo()
+    : 'Dispositivo';
   const ahoraTs = Date.now();
   const idRegistro = informeActualId == null ? generarIdentificadorPericia() : informeActualId;
   const registro = {
     id: idRegistro,
     identidadRegistro: identidadPericiaActual || (informeActualId == null ? idRegistro : null),
     actualizadoEn: ahoraTs,
-    origen: detectarOrigenDispositivo(),
-    estadoSync: detectarOrigenDispositivo().includes('Móvil') ? 'Borrador de campo' : 'Revisado en PC',
+    origen: origenActual,
+    estadoSync: origenActual.includes('Móvil') ? 'Borrador de campo' : 'Revisado en PC',
     fechaGuardado: new Date().toLocaleDateString('es-AR'),
     numInforme: leerValor('numInforme'),
     sumario: leerValor('sumario'),
