@@ -51,7 +51,7 @@
     <div><span class="estado-trabajo-label">Conectividad</span><strong id="estadoConexionTrabajo" aria-live="polite">Comprobando conexión…</strong></div>
   </div>
   <div class="estado-trabajo-item">
-    <span class="estado-trabajo-dot" id="estadoFotosDot" class="estado-trabajo-dot is-ok" aria-hidden="true"></span>
+    <span class="estado-trabajo-dot is-ok" id="estadoFotosDot" aria-hidden="true"></span>
     <div><span class="estado-trabajo-label">Fotografías</span><strong id="estadoFotosTrabajo" aria-live="polite">0 listas · sin pendientes</strong></div>
   </div>
   <div class="estado-trabajo-item">
@@ -127,7 +127,7 @@
     <div class="ai-settings-content">
       <div class="ai-provider-grid">
         <label for="aiProviderSelect">Proveedor
-          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="window.AutoPeritIAAI.updateModels()">
+          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="window.AutoPeritIAAI?.updateModels?.()">
             <option value="google">Google · Gemini</option>
             <option value="openai">OpenAI · ChatGPT</option>
             <option value="anthropic">Anthropic · Claude</option>
@@ -676,8 +676,8 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./js/ai-providers.js?v=20261218-gemini-catalogo-v1"></script>
 <script src="./js/corrector.js?v=20261218-corrector-independiente-v1"></script>
-  <script src="./js/core.js?v=20261218-gemini-diagnostico-catalogo-v1"></script>
-<script src="./js/croquis.js?v=20261202-senalizacion-pericial-2"></script>
+<script src="./js/core.js?v=20261218-gemini-diagnostico-catalogo-v1"></script>
+<script src="./js/croquis.js?v=20261220-auditoria-robustez-v1"></script>
 <script src="./js/export.js?v=20261218-autoguardado-captura-v2"></script>
 <script src="./js/adjuntos-local.js?v=20261218-cache-huella-original-v13"></script>
 <script src="./js/db.js?v=20261218-sync-refresh-v1"></script>
@@ -704,7 +704,8 @@ function imprimirAnexoFotosSolo() {
   // El Anexo I comienza en la primera página de esta impresión independiente.
   // Los saltos posteriores se conservan para continuar en páginas sucesivas.
   const htmlAnexo = construirHTMLAnexoFotos(false)
-    .replace('page-break-before:always;break-before:page;', 'page-break-before:auto;break-before:auto;');
+    .replace(/page-break-before\s*:\s*always\s*;\s*break-before\s*:\s*page\s*;/gi, 'page-break-before:auto;break-before:auto;')
+    .replace(/<\/script/gi, '<\\/script');
 
   ventana.document.write(`<!DOCTYPE html>
 <html>
@@ -817,7 +818,7 @@ function imprimirAnexoFotosSolo() {
     const hayCamposCompletados = camposConDatos.some(id =>
       String(document.getElementById(id)?.value || '').trim()
     );
-    const hayVehiculosDescriptos = Array.isArray(vehiculosList) && vehiculosList.some(v =>
+    const hayVehiculosDescriptos = typeof vehiculosList !== 'undefined' && Array.isArray(vehiculosList) && vehiculosList.some(v =>
       ['tipo','marcaModelo','dominio','posicionFinal','danos','sistemas']
         .some(campo => String(v?.[campo] || '').trim())
     );
@@ -828,9 +829,9 @@ function imprimirAnexoFotosSolo() {
     return hayCamposCompletados ||
       hayVehiculosDescriptos ||
       hayInformeRedactado ||
-      Boolean(fotosAnexo?.length) ||
-      Boolean(elementosCroquis?.length) ||
-      Boolean(croquisFijadoDataUrl);
+      (typeof fotosAnexo !== 'undefined' && Boolean(fotosAnexo?.length)) ||
+      (typeof elementosCroquis !== 'undefined' && Boolean(elementosCroquis?.length)) ||
+      (typeof croquisFijadoDataUrl !== 'undefined' && Boolean(croquisFijadoDataUrl));
   }
 
   async function guardarPendiente() {
@@ -975,7 +976,7 @@ function imprimirAnexoFotosSolo() {
   }
 
   // Solicita al navegador conservar la base local y fuerza un último intento al ocultarse.
-  requestDB?.addEventListener?.('success', () => {
+  if (typeof requestDB !== 'undefined' && requestDB?.addEventListener) requestDB.addEventListener('success', () => {
     if (navigator.storage?.persist) {
       navigator.storage.persist().then(persistente => {
         if (!persistente) console.info('El navegador no concedió almacenamiento persistente.');
