@@ -187,3 +187,190 @@
     font-size:16px;
   }
 }
+
+
+/* Renovación visual móvil: navegación por etapas y controles táctiles. */
+@media (max-width: 760px) {
+  :root {
+    --mobile-surface: #102238;
+    --mobile-surface-soft: #142b43;
+    --mobile-line: rgba(148, 184, 218, .22);
+    --mobile-accent: #38bdf8;
+  }
+  body {
+    padding-left: 10px;
+    padding-right: 10px;
+    background-image: radial-gradient(ellipse at 50% -18%, rgba(14,165,233,.13), transparent 48%);
+  }
+  .container { width: 100%; max-width: 100%; }
+  header {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 12px;
+    border-radius: 0 0 14px 14px;
+  }
+  header h1 { font-size: 1.28rem; letter-spacing: -.025em; }
+  header > div:first-child { min-width: 0; }
+  header > div:first-child > span { display: block; line-height: 1.4; }
+  header > div:last-child {
+    align-items: flex-end !important;
+    flex-direction: column;
+    gap: 5px !important;
+    flex: 0 0 auto;
+  }
+  .sync-pill { font-size: .7rem; }
+  #dbCounter { font-size: .68rem !important; text-align: right; }
+  .notice-box { font-size: .74rem !important; line-height: 1.45; padding: 9px 11px; }
+  .tabs {
+    top: 0;
+    margin: 0 -2px 10px;
+    padding: 7px 3px;
+    border-radius: 0 0 12px 12px;
+    background: rgba(7, 19, 33, .97);
+  }
+  .tabs .tab-btn {
+    min-height: 46px;
+    padding: 9px 13px;
+    border: 1px solid var(--mobile-line);
+    border-radius: 10px;
+    background: var(--mobile-surface);
+    font-size: .78rem;
+    font-weight: 700;
+  }
+  .tabs .tab-btn.active {
+    color: #f0f9ff;
+    border-color: rgba(56,189,248,.68);
+    background: linear-gradient(145deg, #164568, #12334e);
+    box-shadow: inset 0 -2px 0 var(--mobile-accent);
+  }
+  .workflow-progress {
+    margin: 8px 0 10px;
+    padding: 11px 12px;
+    border: 1px solid var(--mobile-line);
+    border-radius: 12px;
+    background: var(--mobile-surface);
+  }
+  .workflow-progress-head { gap: 8px; flex-wrap: wrap; }
+  .workflow-progress-head strong { font-size: .88rem; }
+  .workflow-progress-head span { font-size: .73rem; }
+  .workflow-progress-track { height: 6px; border-radius: 99px; overflow: hidden; }
+  .estado-trabajo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 6px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .estado-trabajo-item {
+    min-width: 0;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 4px;
+  }
+  .estado-trabajo-item > div { min-width: 0; }
+  .estado-trabajo-label { font-size: .62rem; }
+  .estado-trabajo-item strong {
+    display: block;
+    font-size: .68rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .workspace-dashboard {
+    margin: 10px 0;
+    padding: 13px;
+    border-radius: 13px;
+  }
+  .workspace-dashboard-head h2 { font-size: 1.1rem; }
+  .workspace-dashboard-head p { font-size: .78rem; line-height: 1.45; }
+  .workspace-dashboard-head .autoperitia-emblema-presentacion {
+    width: 112px !important;
+    margin-bottom: 7px !important;
+  }
+  .workspace-shortcuts { gap: 7px; }
+  .workspace-shortcut {
+    min-height: 58px;
+    padding: 9px 10px;
+    border-radius: 10px;
+  }
+  .workspace-shortcut-icon { width: 36px; height: 36px; flex-basis: 36px; }
+  .workspace-shortcut strong { font-size: .8rem; }
+  .workspace-shortcut small { font-size: .68rem; }
+  .card {
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 13px;
+  }
+  .card > h2 {
+    font-size: 1rem;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+  .sub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 6px;
+    margin: 0 0 13px;
+    padding: 5px;
+    border: 1px solid var(--mobile-line);
+    border-radius: 11px;
+    background: #0a192a;
+  }
+  .sub-tabs .sub-btn {
+    min-width: 0;
+    min-height: 52px;
+    padding: 8px 5px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    white-space: normal;
+    font-size: .72rem;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  .sub-tabs .sub-btn.active {
+    color: #f0f9ff;
+    border-color: rgba(56,189,248,.55);
+    background: #164568;
+    box-shadow: inset 0 -2px 0 var(--mobile-accent);
+  }
+  label {
+    display: block;
+    margin: 11px 0 6px;
+    font-size: .79rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  textarea { min-height: 100px; line-height: 1.45; }
+  .btn-group button, button.btn-primary, button.btn-success, button.btn-warning,
+  button.btn-danger, button.btn-voice {
+    min-height: 47px;
+    border-radius: 10px;
+    touch-action: manipulation;
+  }
+  .ai-settings { border-radius: 12px; }
+  .ai-settings > summary { min-height: 48px; padding: 12px; font-size: .82rem; }
+  .ai-security-note { font-size: .73rem; }
+}
+@media (max-width: 420px) {
+  header { flex-wrap: wrap; }
+  header > div:last-child {
+    width: 100%;
+    flex-direction: row;
+    align-items: center !important;
+    justify-content: space-between;
+  }
+  .estado-trabajo { gap: 3px; padding: 6px 4px; }
+  .estado-trabajo-item { flex-direction: column; align-items: flex-start; }
+  .estado-trabajo-item strong { font-size: .64rem; }
+  .sub-tabs .sub-btn { min-height: 56px; font-size: .68rem; }
+}
