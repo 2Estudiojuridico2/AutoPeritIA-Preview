@@ -142,7 +142,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     logout.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;min-height:42px;padding:9px 13px;border:1px solid #54718f;border-radius:10px;background:#10243a;color:#edf6ff;font:700 13px system-ui,sans-serif;box-shadow:0 5px 18px #0005;';
     logout.addEventListener('click', async () => {
       logout.disabled = true;
-      try { await signOut(auth); location.replace('./clientes.html'); }
+      try { await signOut(auth); location.replace('./inicio.html'); }
       catch (_) { logout.disabled = false; }
     });
     document.body.appendChild(logout);
@@ -156,11 +156,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
 
 async function validarCuenta(user, sequence) {
   if (!user) {
-    if (appLoaded) {
-      location.replace('./clientes.html');
-      return;
-    }
-    mostrarPantallaAcceso('Acceso individual', 'Ingresá con tu cuenta AutoPeritIA. Las cuentas invitadas requieren verificación y aprobación del titular.');
+    location.replace('./inicio.html');
     return;
   }
   try {
