@@ -2152,8 +2152,7 @@
 
   function instalarPanel() {
     const tab = document.getElementById('tab-basedatos');
-    const panelAnterior = document.getElementById('panelVinculacionPeritIA');
-    if (!tab || !panelAnterior || document.getElementById('panelDrivePeritIA')) return;
+    if (!tab || document.getElementById('panelDrivePeritIA')) return;
     const panel = document.createElement('section');
     panel.id = 'panelDrivePeritIA';
     panel.style.cssText = 'margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:9px;background:#172033;';
@@ -2216,7 +2215,9 @@
       </details>
       <small style="display:block;color:var(--muted);margin-top:8px;">La conexión requiere Google Drive API y un ID OAuth de tipo «Aplicación web». El ID de cliente no es una contraseña; el permiso se solicita mediante la ventana oficial de Google. La autorización se mantiene en memoria durante la sesión y debe renovarse cuando caduque.</small>
     `;
-    panelAnterior.insertAdjacentElement('afterend', panel);
+    const encabezadoBase = tab.querySelector('h2');
+    if (encabezadoBase) encabezadoBase.insertAdjacentElement('afterend', panel);
+    else tab.prepend(panel);
     document.getElementById('driveClientIdPeritIA').value = localStorage.getItem(claveLocalDrive(CLAVE_CLIENTE)) || '';
     const selectorModo = document.getElementById('modoSincronizacionDrivePeritIA');
     selectorModo.value = obtenerModoSincronizacion();
