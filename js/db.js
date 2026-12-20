@@ -566,6 +566,11 @@ async function sincronizarAhora(silencioso = false) {
     }
     remotos = remotosVerificados;
 
+    const clonarRegistroRemoto = registro => {
+      if (typeof structuredClone === 'function') return structuredClone(registro);
+      // Los registros remotos ya fueron validados como JSON; evitar referencias anidadas compartidas.
+      return JSON.parse(JSON.stringify(registro));
+    };
     const mapaFusion = new Map();
     locales.forEach(item => {
       if (item && item.id != null) mapaFusion.set(String(item.id), item);
@@ -573,7 +578,7 @@ async function sincronizarAhora(silencioso = false) {
 
     remotos.forEach(remOriginal => {
       if (!remOriginal || remOriginal.id == null) return;
-      const rem = { ...remOriginal };
+      const rem = clonarRegistroRemoto(remOriginal);
       const key = String(rem.id);
       const loc = mapaFusion.get(key);
 
@@ -655,6 +660,12 @@ async function sincronizarAhora(silencioso = false) {
     // La red pudo demorar mientras el usuario editaba o eliminaba una pericia.
     // Releer informes y tombstones dentro de la transacción final evita pisar
     // cambios recientes o resucitar una identidad eliminada durante la espera.
+    if (!db || !db.objectStoreNames ||
+        !db.objectStoreNames.contains("informes") ||
+        !db.objectStoreNames.contains("eliminaciones")) {
+      throw new Error('La conexión local de IndexedDB dejó de estar disponible durante la sincronización. No se envió la fusión al servidor; volvé a intentar.');
+    }
+    let informesParaEnviar = fusionados;
     const txW = db.transaction(["informes", "eliminaciones"], "readwrite");
     await new Promise((resolve, reject) => {
       txW.oncomplete = () => resolve(true);
@@ -678,6 +689,11 @@ async function sincronizarAhora(silencioso = false) {
         const identidadesEliminadas = new Set(
           eliminacionesActuales.map(marca => String(marca?.identidadRegistro || '').trim()).filter(Boolean)
         );
+        // Filtrar también el payload remoto con los tombstones releídos tras el fetch.
+        informesParaEnviar = fusionados.filter(itemFusion => {
+          const identidad = identidadDe(itemFusion);
+          return !identidad || !identidadesEliminadas.has(identidad);
+        });
         fusionados.forEach(itemFusion => {
           const identidad = identidadDe(itemFusion);
           if (identidad && identidadesEliminadas.has(identidad)) return;
@@ -728,7 +744,7 @@ async function sincronizarAhora(silencioso = false) {
     const postResp = await fetch(cfg.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sala: cfg.sala, informes: fusionados })
+      body: JSON.stringify({ sala: cfg.sala, informes: informesParaEnviar })
     });
     if (!postResp.ok) {
       const detalle = await postResp.text().catch(() => '');
@@ -769,6 +785,8 @@ async function guardarEnBD(silencioso = false) {
     return false;
   }
 
+  const leerValor = campoId => document.getElementById(campoId)?.value ?? '';
+  const leerMarcado = campoId => Boolean(document.getElementById(campoId)?.checked);
   const ahoraTs = Date.now();
   const idRegistro = informeActualId == null ? generarIdentificadorPericia() : informeActualId;
   const registro = {
@@ -778,39 +796,39 @@ async function guardarEnBD(silencioso = false) {
     origen: detectarOrigenDispositivo(),
     estadoSync: detectarOrigenDispositivo().includes('Móvil') ? 'Borrador de campo' : 'Revisado en PC',
     fechaGuardado: new Date().toLocaleDateString('es-AR'),
-    numInforme: document.getElementById('numInforme').value,
-    sumario: document.getElementById('sumario').value,
-    comisaria: document.getElementById('comisaria').value,
-    fiscalia: document.getElementById('fiscalia').value,
-    caratula: document.getElementById('caratula').value,
-    horaArribo: document.getElementById('horaArribo').value,
-    fechaInformeInput: document.getElementById('fechaInformeInput').value,
+    numInforme: leerValor('numInforme'),
+    sumario: leerValor('sumario'),
+    comisaria: leerValor('comisaria'),
+    fiscalia: leerValor('fiscalia'),
+    caratula: leerValor('caratula'),
+    horaArribo: leerValor('horaArribo'),
+    fechaInformeInput: leerValor('fechaInformeInput'),
     anioNumeracionCOP: informeActualId == null
       ? String(new Date().getFullYear())
       : (numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: document.getElementById('fechaInformeInput').value })),
     periodoNumeracionCOP: informeActualId == null
       ? obtenerPeriodoNumeracionCOP(null, String(new Date().getFullYear()))
       : (numeracionPericiaActual?.periodo || obtenerPeriodoNumeracionCOP(null, numeracionPericiaActual?.anio || obtenerAnioNumeracionCOP({ fechaInformeInput: document.getElementById('fechaInformeInput').value }))),
-    usarFechaSistema: document.getElementById('usarFechaSistema').checked,
-    consigna: document.getElementById('consigna').value,
-    lugarHecho: document.getElementById('lugarHecho').value,
-    ocularCalzada: document.getElementById('ocularCalzada').value,
-    ocularLuz: document.getElementById('ocularLuz').value,
-    ocularEscena: document.getElementById('ocularEscena').value,
-    ocularDetalle: document.getElementById('ocularDetalle').value,
-    vehiculosList: vehiculosList,
-    notasExtra: document.getElementById('notasExtra').value,
+    usarFechaSistema: leerMarcado('usarFechaSistema'),
+    consigna: leerValor('consigna'),
+    lugarHecho: leerValor('lugarHecho'),
+    ocularCalzada: leerValor('ocularCalzada'),
+    ocularLuz: leerValor('ocularLuz'),
+    ocularEscena: leerValor('ocularEscena'),
+    ocularDetalle: leerValor('ocularDetalle'),
+    vehiculosList: typeof vehiculosList !== 'undefined' && Array.isArray(vehiculosList) ? vehiculosList : [],
+    notasExtra: leerValor('notasExtra'),
     textoFinal: obtenerTextoInformePlano(),
-    fotos: fotosAnexo,
-    croquisElementos: elementosCroquis,
-    croquisCondicion: document.getElementById('croquisCondicion').value,
-    croquisCooperacion: document.getElementById('croquisCooperacion').value,
+    fotos: typeof fotosAnexo !== 'undefined' && Array.isArray(fotosAnexo) ? fotosAnexo : [],
+    croquisElementos: typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis) ? elementosCroquis : [],
+    croquisCondicion: leerValor('croquisCondicion'),
+    croquisCooperacion: leerValor('croquisCooperacion'),
     croquisActuante: document.getElementById('croquisActuante')?.value || '',
     croquisOrientacion: document.getElementById('croquisOrientacion')?.value || 'portrait',
     croquisPapel: document.getElementById('croquisPapel')?.value || 'A4',
     croquisZoom: Number(document.getElementById('zoomCroquisControl')?.value || 1),
     preferenciasCaso: obtenerPreferenciasCasoActual(),
-    croquisFijadoDataUrl: croquisFijadoDataUrl
+    croquisFijadoDataUrl: typeof croquisFijadoDataUrl !== 'undefined' ? croquisFijadoDataUrl : null
   };
   // El autoguardado nunca debe crear ni actualizar un registro sin contenido de trabajo.
   // Esta validación central protege también frente a eventos indirectos o carreras de la interfaz.
@@ -844,16 +862,11 @@ async function guardarEnBD(silencioso = false) {
   const claveUnicidadCOP = obtenerClaveUnicidadCOP(registro);
   if (claveUnicidadCOP) registro._claveUnicidadCOP = claveUnicidadCOP;
   else delete registro._claveUnicidadCOP;
-  let duplicadoCOP = null;
-
   try {
     const resultadoGuardado = await window.AutoPeritIAAdjuntosLocales.guardarRegistroAtomico(
       db,
       registro,
-      existentes => {
-        if (claveUnicidadCOP) duplicadoCOP = buscarDuplicadoCOP(registro, existentes);
-        return !duplicadoCOP;
-      }
+      existentes => !claveUnicidadCOP || !buscarDuplicadoCOP(registro, existentes)
     );
 
     if (!resultadoGuardado.guardado) {
@@ -935,7 +948,10 @@ function renderizarBD() {
       (r.numInforme || '').toLowerCase().includes(filtro) ||
       (r.sumario || '').toLowerCase().includes(filtro) ||
       (r.lugarHecho || '').toLowerCase().includes(filtro) ||
-      (r.textoFinal || '').toLowerCase().includes(filtro)
+      (r.textoFinal || '').toLowerCase().includes(filtro) ||
+      (Array.isArray(r.vehiculosList) && r.vehiculosList.some(v =>
+        [v?.dominio, v?.marcaModelo].some(valor => String(valor || '').toLowerCase().includes(filtro))
+      ))
     );
 
     if (registros.length === 0) {
@@ -1012,17 +1028,12 @@ async function cargarDesdeBD(id, mantenerTab = false) {
       return;
     }
 
+    try {
     const establecerValor = (campoId, valor) => {
       const campo = document.getElementById(campoId);
       if (campo) campo.value = valor ?? '';
     };
 
-    informeActualId = r.id;
-    identidadPericiaActual = r.identidadRegistro || obtenerIdentidadLegadaPericia(r) || null;
-    numeracionPericiaActual = {
-      anio: obtenerAnioNumeracionCOP(r),
-      periodo: obtenerPeriodoNumeracionCOP(r)
-    };
     establecerValor('numInforme', r.numInforme);
     establecerValor('sumario', r.sumario);
     establecerValor('comisaria', r.comisaria);
@@ -1093,6 +1104,17 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     renderizarGaleria();
     actualizarNotaElevacion();
     if (!mantenerTab) cambiarTab('editor', document.querySelectorAll('.tab-btn')[0]);
+    // La identidad activa se actualiza solo cuando concluyó toda la hidratación.
+    informeActualId = r.id;
+    identidadPericiaActual = r.identidadRegistro || obtenerIdentidadLegadaPericia(r) || null;
+    numeracionPericiaActual = {
+      anio: obtenerAnioNumeracionCOP(r),
+      periodo: obtenerPeriodoNumeracionCOP(r)
+    };
+    } catch (errorHidratacionDOM) {
+      console.error('No se pudo completar la hidratación del editor:', errorHidratacionDOM);
+      alert('No se pudo completar la carga de todos los campos de la pericia. El identificador activo anterior se conservó; revisá la pantalla y volvé a abrir el expediente.');
+    }
   };
 
   req.onerror = () => {
@@ -1294,7 +1316,7 @@ async function exportarPericiaIndividual(id) {
     if (!esDispositivoMovil && window.isSecureContext &&
         typeof window.showDirectoryPicker === 'function') {
       const guardarEnCarpetas = confirm(
-        '¿Crear la estructura de carpetas AUTO PERITIA en la PC?\\n\\n' +
+        '¿Crear la estructura de carpetas AUTO PERITIA en la PC?\n\n' +
         'Seleccioná la carpeta donde se creará AUTO PERITIA. Dentro se organizará la pericia por COP, sumario y año.'
       );
       if (guardarEnCarpetas) {
@@ -1580,7 +1602,7 @@ async function exportarPericiaIndividual(id) {
     console.error('Error al exportar la pericia individual:', error);
     const detalle = String(error?.message || error || 'Error desconocido');
     const tipo = String(error?.name || 'Error');
-    alert('No se pudo exportar esta pericia. Los datos originales permanecen en la base local.\\n\\nDetalle técnico: ' + tipo + ' — ' + detalle);
+    alert('No se pudo exportar esta pericia. Los datos originales permanecen en la base local.\n\nDetalle técnico: ' + tipo + ' — ' + detalle);
   }
 }
 
@@ -1632,10 +1654,14 @@ async function compartirBackupMovil() {
       } catch (e) {}
     }
     const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = fileName;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   } catch (error) {
     console.error('Error al crear el respaldo móvil:', error);
     alert('No se pudo crear el respaldo móvil. Los datos originales permanecen en la base local. ' +
@@ -1846,6 +1872,10 @@ function importarBackupJSON(event) {
           datosAImportar.forEach(itemOriginal => {
             const item = { ...itemOriginal };
             const paqueteOriginal = paquetesImportacion.get(String(item.id));
+            if (!paqueteOriginal) {
+              throw new Error('Falta el paquete binario preparado para la pericia ' +
+                String(item.id) + '. Se canceló la importación completa.');
+            }
             const firma = obtenerFirmaPericia(item);
 
             const copiaConflicto = existentes.find(registro =>
