@@ -46,9 +46,13 @@ service cloud.firestore {
     }
 
     function canUseAccount(uid) {
-      return isAdmin() || (owns(uid)
+      // El rol administrativo gestiona cuentas, pero no concede acceso a las
+      // pericias ni a la configuración privada de otros usuarios.
+      return owns(uid)
         && request.auth.token.email_verified == true
-        && accountApproved(uid));
+        && accountApproved(uid)
+        && get(userPath(uid)).data.termsVersion == '2026-12-20-v1'
+        && get(userPath(uid)).data.termsAcceptedAt is timestamp;
     }
 
     function validOptionalIdentifier(data) {
