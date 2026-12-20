@@ -92,7 +92,11 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
   if (appLoaded || appLoading) return;
   appLoading = true;
   try {
-    window.AUTOPERITIA_UID = uid;
+    const uidSeguro = String(uid || '');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uidSeguro)) {
+      throw new Error('El identificador de cuenta no es compatible con el aislamiento local.');
+    }
+    window.AUTOPERITIA_UID = uidSeguro;
     window.AUTOPERITIA_ES_ADMIN = isAdmin;
     window.AUTOPERITIA_PERFIL = {
       displayName: profile.displayName || '',
@@ -106,8 +110,8 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     // recibe una base nueva e independiente, sin copiar registros de terceros.
     window.AUTOPERITIA_DB_NAME = isAdmin
       ? 'PericiasVialesCABA_DB'
-      : 'PericiasVialesCABA_DB_' + uid;
-    window.AUTOPERITIA_STORAGE_PREFIX = isAdmin ? '' : 'autoperitia_user_' + uid + '_';
+      : 'PericiasVialesCABA_DB_' + uidSeguro;
+    window.AUTOPERITIA_STORAGE_PREFIX = isAdmin ? '' : 'autoperitia_user_' + uidSeguro + '_';
     window.autoperitiaStorageKey = key => window.AUTOPERITIA_STORAGE_PREFIX + String(key);
 
     for (const script of APP_SCRIPTS) await cargarScript(script);
