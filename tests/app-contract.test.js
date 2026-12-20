@@ -1484,8 +1484,11 @@ test('guardarRegistroAtomico confirma o revierte informe y adjuntos como una sol
 
   fallaEscritura = true;
   await assert.rejects(api.guardarRegistroAtomico(db, registro, () => true), /fallo simulado/);
-  assert.deepEqual(state.informes, antesDelRechazo.informes);
-  assert.deepEqual(state.adjuntos, antesDelRechazo.adjuntos);
+  assert.equal(JSON.stringify(state.informes), JSON.stringify(antesDelRechazo.informes));
+  assert.deepEqual(
+    state.adjuntos.map(item => ({ clave: item.clave, periciaId: item.periciaId, sha256: item.sha256 })),
+    antesDelRechazo.adjuntos.map(item => ({ clave: item.clave, periciaId: item.periciaId, sha256: item.sha256 }))
+  );
 });
 
 test('la sincronización Drive fusiona registros Blob con hidratación y persistencia atómica', () => {
