@@ -25,10 +25,15 @@
   const CLAVE_DETECTAR_BORRADOS = 'autoperitia_drive_detectar_borrados';
   const CLAVE_MODO_SINCRONIZACION = 'autoperitia_drive_sync_mode';
   const MODOS_SINCRONIZACION = ['manual', 'wifi', 'automatic'];
+  function claveLocalDrive(clave) {
+    return typeof window.autoperitiaStorageKey === 'function'
+      ? window.autoperitiaStorageKey(clave)
+      : clave;
+  }
 
   function obtenerModoSincronizacion() {
     try {
-      const modo = localStorage.getItem(CLAVE_MODO_SINCRONIZACION);
+      const modo = localStorage.getItem(claveLocalDrive(CLAVE_MODO_SINCRONIZACION));
       return MODOS_SINCRONIZACION.includes(modo) ? modo : 'manual';
     } catch (_) {
       return 'manual';
@@ -48,7 +53,7 @@
   function configurarModoSincronizacion(modo) {
     if (!MODOS_SINCRONIZACION.includes(modo)) modo = 'manual';
     try {
-      localStorage.setItem(CLAVE_MODO_SINCRONIZACION, modo);
+      localStorage.setItem(claveLocalDrive(CLAVE_MODO_SINCRONIZACION), modo);
     } catch (error) {
       mostrarEstado('No se pudo guardar la preferencia de sincronización. Se mantiene el modo manual.', true);
       modo = 'manual';
@@ -204,7 +209,7 @@
     if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
       throw new Error('Ingresá el ID de cliente OAuth de Google Cloud antes de conectar.');
     }
-    localStorage.setItem(CLAVE_CLIENTE, clientId);
+    localStorage.setItem(claveLocalDrive(CLAVE_CLIENTE), clientId);
     if (token && Date.now() < tokenExpira - 60000) return token;
     await cargarBibliotecaGoogle();
     return new Promise((resolve, reject) => {
@@ -374,7 +379,7 @@
 
     let textoLegado = null;
     try {
-      textoLegado = localStorage.getItem(CLAVE_ELIMINACIONES);
+      textoLegado = localStorage.getItem(claveLocalDrive(CLAVE_ELIMINACIONES));
     } catch (_) {
       throw new Error('No se pudo consultar el registro histórico de eliminaciones. Se canceló el respaldo para evitar una copia incompleta.');
     }
@@ -397,12 +402,12 @@
   }
 
   function obtenerIdDispositivo() {
-    let id = localStorage.getItem(CLAVE_DISPOSITIVO);
+    let id = localStorage.getItem(claveLocalDrive(CLAVE_DISPOSITIVO));
     if (!id) {
       id = window.crypto?.randomUUID
         ? window.crypto.randomUUID()
         : 'dispositivo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem(CLAVE_DISPOSITIVO, id);
+      localStorage.setItem(claveLocalDrive(CLAVE_DISPOSITIVO), id);
     }
     return id;
   }
@@ -458,7 +463,7 @@
     const persistidas = await obtenerEliminacionesPersistidas();
     let texto = null;
     try {
-      texto = localStorage.getItem(CLAVE_ELIMINACIONES);
+      texto = localStorage.getItem(claveLocalDrive(CLAVE_ELIMINACIONES));
     } catch (error) {
       throw new Error('No se pudo consultar el registro histórico de eliminaciones del navegador. Se detuvo la sincronización para evitar resucitar pericias.');
     }
@@ -495,12 +500,12 @@
   }
 
   function hayBorradosLegadosPendientes() {
-    try { return localStorage.getItem(CLAVE_DETECTAR_BORRADOS) === '1'; }
+    try { return localStorage.getItem(claveLocalDrive(CLAVE_DETECTAR_BORRADOS)) === '1'; }
     catch (_) { return false; }
   }
 
   function limpiarIndicadorBorradosLegados() {
-    try { localStorage.removeItem(CLAVE_DETECTAR_BORRADOS); } catch (_) {}
+    try { localStorage.removeItem(claveLocalDrive(CLAVE_DETECTAR_BORRADOS)); } catch (_) {}
   }
 
   async function listarEstadosDispositivos(carpetaId) {
@@ -2166,7 +2171,7 @@
       <small style="display:block;color:var(--muted);margin-top:8px;">La conexión requiere Google Drive API y un ID OAuth de tipo «Aplicación web». El ID de cliente no es una contraseña; el permiso se solicita mediante la ventana oficial de Google. La autorización se mantiene en memoria durante la sesión y debe renovarse cuando caduque.</small>
     `;
     panelAnterior.insertAdjacentElement('afterend', panel);
-    document.getElementById('driveClientIdPeritIA').value = localStorage.getItem(CLAVE_CLIENTE) || '';
+    document.getElementById('driveClientIdPeritIA').value = localStorage.getItem(claveLocalDrive(CLAVE_CLIENTE)) || '';
     const selectorModo = document.getElementById('modoSincronizacionDrivePeritIA');
     selectorModo.value = obtenerModoSincronizacion();
     selectorModo.addEventListener('change', () => configurarModoSincronizacion(selectorModo.value));
@@ -2249,7 +2254,7 @@
     if (evento.detail?.origen === 'eliminacion') {
       // El tombstone ya quedó confirmado en la misma transacción IndexedDB que el borrado.
       // Este indicador solo conserva compatibilidad con eliminaciones históricas.
-      try { localStorage.setItem(CLAVE_DETECTAR_BORRADOS, '1'); }
+      try { localStorage.setItem(claveLocalDrive(CLAVE_DETECTAR_BORRADOS), '1'); }
       catch (_) {
         mostrarEstado('La eliminación quedó protegida en la base local, pero no se pudo guardar el indicador histórico de sincronización.', true);
       }
