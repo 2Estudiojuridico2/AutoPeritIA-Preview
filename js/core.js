@@ -68,7 +68,7 @@ function detectarOrigenDispositivo() {
 }
 
 function getTemplates() {
-  const saved = JSON.parse(localStorage.getItem('pericias_caba_templates_v6') || 'null') || DEFAULT_TEMPLATES;
+  const saved = JSON.parse(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_templates_v6') : 'pericias_caba_templates_v6') || 'null') || DEFAULT_TEMPLATES;
   const perfil = obtenerPerfilProfesionalActivo();
   return perfil ? { ...saved, firma: obtenerFirmaProfesionalActual() } : saved;
 }
@@ -89,7 +89,7 @@ function guardarPlantillasGenericas() {
     remision: document.getElementById('tplRemision').value.trim(),
     firma: document.getElementById('tplFirma').value.trim()
   };
-  localStorage.setItem('pericias_caba_templates_v6', JSON.stringify(data));
+  localStorage.setItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_templates_v6') : 'pericias_caba_templates_v6', JSON.stringify(data));
   actualizarBanners();
   alert('Configuración guardada.');
 }
@@ -259,7 +259,7 @@ function obtenerFechaFormateadaInforme() {
 window.onload = () => {
   document.getElementById('origenDispositivo').textContent = detectarOrigenDispositivo();
   window.AutoPeritIAAI?.initialize();
-  const syncCfg = JSON.parse(localStorage.getItem('pericias_caba_sync_cfg') || '{}');
+  const syncCfg = JSON.parse(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_sync_cfg') : 'pericias_caba_sync_cfg') || '{}');
   if (syncCfg.sala) document.getElementById('syncSalaInput').value = syncCfg.sala;
   if (syncCfg.url) document.getElementById('syncUrlInput').value = syncCfg.url;
   actualizarEstadoSyncUI();
