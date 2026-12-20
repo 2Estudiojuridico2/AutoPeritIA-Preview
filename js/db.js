@@ -926,7 +926,10 @@ function actualizarContadorBD() {
 
 function renderizarBD() {
   if (!db) return;
-  const filtro = document.getElementById('buscadorDB').value.toLowerCase();
+  const escaparTexto = valor => typeof escapeHTML === 'function'
+    ? escapeHTML(valor)
+    : String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const filtro = document.getElementById('buscadorDB')?.value?.toLowerCase() || '';
   const tx = db.transaction(["informes"], "readonly");
   const req = tx.objectStore("informes").getAll();
   req.onsuccess = () => {
@@ -969,9 +972,9 @@ function renderizarBD() {
       div.className = 'db-item';
       div.innerHTML = `
         <div class="db-info">
-          <strong>Informe N° ${escapeHTML(r.numInforme || 'S/N')}/2026 • Sumario: ${escapeHTML(r.sumario || 'N/A')}</strong>
-          <span class="badge-estado ${badgeClass}">${escapeHTML(r.estadoSync || 'Local')}</span>
-          <p>${escapeHTML(r.fechaGuardado)} | ${escapeHTML(r.origen || 'Dispositivo')} | ${escapeHTML(r.lugarHecho || 'Sin ubicación')} | 📷 ${r.fotos?.length || 0} fotos | 🗺️ ${(r.croquisElementos?.length || 0) + (r.croquisFijadoDataUrl ? 1 : 0)} marcas</p>
+          <strong>Informe N° ${escaparTexto(r.numInforme || 'S/N')}/2026 • Sumario: ${escaparTexto(r.sumario || 'N/A')}</strong>
+          <span class="badge-estado ${badgeClass}">${escaparTexto(r.estadoSync || 'Local')}</span>
+          <p>${escaparTexto(r.fechaGuardado)} | ${escaparTexto(r.origen || 'Dispositivo')} | ${escaparTexto(r.lugarHecho || 'Sin ubicación')} | 📷 ${r.fotos?.length || 0} fotos | 🗺️ ${(r.croquisElementos?.length || 0) + (r.croquisFijadoDataUrl ? 1 : 0)} marcas</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-primary" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="abrir">Abrir</button>
@@ -1542,6 +1545,9 @@ async function exportarPericiaIndividual(id) {
       const textoInforme = String(registro.textoFinal || '');
       if (textoInforme.trim() && !textoInforme.startsWith('Completá los datos')) {
         try {
+          if (typeof construirHTMLCuerpoInforme !== 'function') {
+            throw new Error('No está disponible el módulo de exportación del informe formal.');
+          }
           const htmlInforme = construirHTMLCuerpoInforme(textoInforme);
           const docSource = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page SectionInforme { size: 595.3pt 841.9pt; margin: 113.4pt 28.35pt 56.7pt 85.05pt; mso-header-margin: 28.35pt; mso-footer-margin: 28.35pt; mso-paper-source: 0; } div.SectionInforme { page: SectionInforme; } html, body { margin: 0; padding: 0; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: #000; } p { orphans: 3; widows: 3; }</style></head><body><div class="SectionInforme">' + htmlInforme + '</div></body></html>';
           const nombreInforme = 'Informe_Tecnico_COP-' + cop + '_Sumario-' + sumario + '_Anio-' + anio + '_' + marcaTemporal + '.doc';
