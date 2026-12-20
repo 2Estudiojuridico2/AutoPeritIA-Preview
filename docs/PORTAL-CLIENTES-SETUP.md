@@ -22,6 +22,9 @@ Rama: `evolucion-integral-multiusuario`
 - Exportación CSV de cuentas y bitácora, con formato UTF-8/BOM y separador compatible con planillas regionales. La exportación respeta los filtros y comprende los registros cargados en memoria: para exportar más resultados hay que usar primero «Cargar más». Las celdas que podrían interpretarse como fórmulas (prefijos `=`, `+`, `-`, `@` o caracteres de control) se neutralizan antes de generar el archivo.
 - No expone contraseñas ni hashes.
 - El panel no sube fotografías, croquis ni documentos periciales.
+- El portal presenta un descargo de uso y una guía oficial para crear una API Key propia de Gemini. La aceptación se registra en el perfil con versión de condiciones y marca de tiempo del servidor; la versión vigente en esta rama es `2026-12-20-v1`.
+- El perfil profesional incluye jerarquía/cargo, legajo opcional, título, especialización y texto identificatorio de firma. La dependencia institucional es fija y común a todas las cuentas: Policía de la Ciudad / Superintendencia de Policía Científica / División Ingeniería Vial / Sección Investigación Científica Vial. No hay selector de dependencia.
+- La API Key de IA no se incorpora al perfil de Firestore. El adaptador actual de IA conserva la clave en memoria de la sesión de la pestaña; las preferencias de proveedor/modelo se guardan aparte. Una clave introducida en el navegador sigue siendo visible en el entorno cliente.
 - La paginación evita descargar todas las cuentas/eventos de una vez; los filtros operan sobre las páginas ya cargadas. La lista no se considera exhaustiva hasta recorrer todas las páginas.
 
 ## Cómo habilitar a una persona para una prueba controlada
@@ -52,7 +55,10 @@ El panel ya incluye estas acciones, filtros por estado, ficha de usuario, activi
 - No existe todavía una cuenta administradora efectiva en Firebase por el solo hecho de ser titular del proyecto o repositorio. El rol debe aprovisionarse por un procedimiento administrativo fuera del cliente.
 - **La Cloud Function de acceso por usuario está preparada en `functions/index.js`, pero no fue desplegada.** Su despliegue requiere habilitar el plan Blaze/facturación de Firebase y configurar App Check. No se activó facturación ni se desplegó ningún servicio. El ingreso por correo sigue siendo la alternativa disponible cuando Firebase esté configurado.
 - La UI administrativa no sustituye controles de servidor. Las reglas de Firestore siguen siendo la autoridad de permisos.
-- La interfaz aún no está integrada a la aplicación pericial principal. Aprobar una cuenta habilita su espacio Firestore aislado, pero todavía no le concede una sesión ni un espacio separado dentro de la app de pericias. Antes de usar el portal como mecanismo de acceso a la aplicación principal, debe implementarse el aislamiento local por UID para evitar que dos cuentas del mismo navegador compartan la misma base IndexedDB. La aprobación no comparte automáticamente las pericias locales del administrador.
+- La interfaz aún no está integrada a la aplicación pericial principal. Aprobar una cuenta habilita su espacio Firestore aislado, pero todavía no le concede una sesión ni un espacio separado dentro de la app de pericias.
+- La aplicación principal todavía abre una única base IndexedDB denominada `PericiasVialesCABA_DB`. No habilitar usuarios invitados ni conectar el portal a la app hasta implementar el ingreso autenticado y el aislamiento local por UID. La migración debe preservar intacta la base histórica del titular y asignar una base separada a cada invitado; no se deben borrar ni renombrar datos existentes.
+- La aceptación de condiciones se registra en el perfil del portal, pero todavía no existe un guardia de autenticación en `index.html` que impida el acceso directo al entorno pericial. Por lo tanto, el descargo y el portal no deben considerarse todavía una barrera de acceso a la aplicación principal.
+- La aprobación no comparte automáticamente las pericias locales del administrador.
 - La cuenta creada permanece sin acceso a datos de trabajo hasta ser aprobada por el administrador.
 
 ## Pruebas requeridas antes de habilitarlo
