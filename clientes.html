@@ -383,6 +383,7 @@
     hideAllPrivate();
     show('authArea',!user);
     show('checkVerification',false);
+    show('resendVerification',false);
     if (!user) {
       pendingProfileDraft = null;
       cachedUserDocs = [];
@@ -405,6 +406,7 @@
       $('accountSummary').textContent = user.email || '';
       $('accountState').textContent = 'Correo pendiente de verificación. Revisá tu bandeja de entrada. Cuando abras el enlace, volvé a esta pestaña y pulsá «Ya verifiqué mi correo».';
       $('accountState').className = 'status warn';
+      show('resendVerification',true);
       show('checkVerification',true);
       return;
     }
