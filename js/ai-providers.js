@@ -1,0 +1,179 @@
+/* Adaptadores multimodelo de AutoPeritIA. Las claves se mantienen sólo en memoria durante la sesión; el proxy seguro debe configurarse antes de uso institucional. */
+(() => {
+  const PROVIDERS = {
+    google: {
+      label: 'Google Gemini',
+      models: [
+        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · recomendado / estable' },
+        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite · liviano' },
+        { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon · avanzado (puede requerir habilitación)' }
+      ],
+      placeholder: 'API Key de Google AI Studio'
+    },
+    openai: {
+      label: 'OpenAI · ChatGPT',
+      models: [
+        { value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra · avanzado' },
+        { value: 'gpt-6-sol', label: 'GPT-6 Sol · equilibrado' },
+        { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · rápido' }
+      ],
+      placeholder: 'API Key de OpenAI'
+    },
+    anthropic: {
+      label: 'Anthropic · Claude',
+      models: [
+        { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 · equilibrado' },
+        { value: 'claude-opus-4-20250514', label: 'Claude Opus 4 · avanzado' },
+        { value: 'claude-3-5-haiku-20241022', label: 'Claude Haiku 3.5 · rápido' }
+      ],
+      placeholder: 'API Key de Anthropic'
+    }
+  };
+  const SESSION_KEYS = Object.create(null);
+  const STORAGE_PROVIDER = 'autoperitia_ai_provider';
+  const STORAGE_MODELS = 'autoperitia_ai_models';
+
+  function providerId() {
+    const select = document.getElementById('aiProviderSelect');
+    const value = select?.value || localStorage.getItem(STORAGE_PROVIDER) || 'google';
+    return Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'google';
+  }
+  function modelMap() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_MODELS) || '{}'); }
+    catch (_) { return {}; }
+  }
+  function getConfig() {
+    const provider = providerId();
+    const spec = PROVIDERS[provider];
+    const model = document.getElementById('modeloSelect')?.value || modelMap()[provider] || spec.models[0].value;
+    const inputKey = document.getElementById('apiKeyInput')?.value?.trim();
+    return { provider, providerLabel: spec.label, model, apiKey: inputKey || SESSION_KEYS[provider] || '' };
+  }
+  function initialize() {
+    const providerSelect = document.getElementById('aiProviderSelect');
+    const modelSelect = document.getElementById('modeloSelect');
+    const keyInput = document.getElementById('apiKeyInput');
+    if (!providerSelect || !modelSelect || !keyInput) return;
+    const provider = localStorage.getItem(STORAGE_PROVIDER) || 'google';
+    providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
+    updateModels();
+    const config = getConfig();
+    keyInput.value = SESSION_KEYS[config.provider] || '';
+    keyInput.placeholder = PROVIDERS[config.provider].placeholder;
+    const status = document.getElementById('apiStatus');
+    if (status) status.textContent = 'Las claves no se guardan; ingresalas para esta sesión.';
+  }
+  function updateModels() {
+    const provider = providerId();
+    const select = document.getElementById('modeloSelect');
+    if (!select) return;
+    const spec = PROVIDERS[provider];
+    const previous = modelMap()[provider];
+    select.replaceChildren(...spec.models.map(item => {
+      const option = document.createElement('option');
+      option.value = item.value;
+      option.textContent = item.label;
+      return option;
+    }));
+    select.value = spec.models.some(item => item.value === previous) ? previous : spec.models[0].value;
+    const keyInput = document.getElementById('apiKeyInput');
+    if (keyInput) {
+      keyInput.placeholder = spec.placeholder;
+      keyInput.value = SESSION_KEYS[provider] || '';
+    }
+    const status = document.getElementById('apiStatus');
+    if (status) status.textContent = 'Clave requerida para esta sesión; no se almacena.';
+  }
+  function saveConfig() {
+    const config = getConfig();
+    if (!config.apiKey) throw new Error('Ingresá la clave API del proveedor seleccionado.');
+    SESSION_KEYS[config.provider] = config.apiKey;
+    localStorage.setItem(STORAGE_PROVIDER, config.provider);
+    const models = modelMap();
+    models[config.provider] = config.model;
+    localStorage.setItem(STORAGE_MODELS, JSON.stringify(models));
+    return config;
+  }
+  async function readJson(response) {
+    const raw = await response.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; }
+    catch (_) { data = { raw: raw.slice(0, 1000) }; }
+    if (!response.ok) {
+      // Google puede devolver 404 sin cuerpo durante fallas transitorias de
+      // generateContent. No confundir esa respuesta con una clave inválida
+      // ni afirmar que el identificador del modelo sea incorrecto.
+      if (response.status === 404 && (!raw.trim() || /^not found$/i.test(raw.trim()))) {
+        throw new Error('Google respondió HTTP 404 sin contenido de error en GenerateContent. Esta respuesta no permite concluir que la API Key o el modelo sean inválidos; puede tratarse de una incidencia transitoria del servicio. Esperá unos minutos y volvé a probar. Si persiste, verificá el estado de Gemini API y conservá este diagnóstico.');
+      }
+      const detail = data.error?.message || data.message || data.raw || response.statusText || 'Sin detalle del proveedor.';
+      throw new Error(`Error de ${response.status} (${response.statusText || 'API'}): ${detail}`);
+    }
+    return data;
+  }
+  async function listarModelosGoogle(apiKey, signal) {
+    if (!apiKey) throw new Error('Falta la clave API de Google para consultar los modelos disponibles.');
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      signal
+    });
+    const data = await readJson(response);
+    return (Array.isArray(data.models) ? data.models : []).map(item => ({
+      name: String(item.name || '').replace(/^models\//, ''),
+      displayName: item.displayName || item.name || '',
+      supportedGenerationMethods: Array.isArray(item.supportedGenerationMethods)
+        ? item.supportedGenerationMethods
+        : []
+    }));
+  }
+  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal, images = [] }) {
+    if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
+    if (!apiKey) throw new Error('Falta la clave API del proveedor seleccionado.');
+    let response, data, text;
+    if (provider === 'google') {
+      const partsGoogle = [{ text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        partsGoogle.push({ text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        partsGoogle.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
+      });
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: partsGoogle }] })
+      });
+      data = await readJson(response);
+      text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
+    } else if (provider === 'openai') {
+      const contenidoOpenAI = [{ type: 'text', text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        contenidoOpenAI.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        contenidoOpenAI.push({ type: 'image_url', image_url: { url: image.dataUrl, detail: 'high' } });
+      });
+      response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: contenidoOpenAI }] })
+      });
+      data = await readJson(response);
+      text = data.choices?.[0]?.message?.content;
+      if (Array.isArray(text)) text = text.map(part => part.text || '').join('\n');
+      text = String(text || '').trim();
+    } else {
+      const contenidoAnthropic = [{ type: 'text', text: userPrompt }];
+      (Array.isArray(images) ? images : []).forEach((image, index) => {
+        contenidoAnthropic.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
+        contenidoAnthropic.push({ type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } });
+      });
+      response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        signal,
+        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: contenidoAnthropic }] })
+      });
+      data = await readJson(response);
+      text = (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
+    }
+    if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
+    return text;
+  }
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, listarModelosGoogle, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
+})();

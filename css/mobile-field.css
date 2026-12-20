@@ -1,0 +1,189 @@
+/* Experiencia móvil de campo: navegación estable, controles táctiles y captura fotográfica. */
+.panel-captura-campo {
+  margin: 12px 0 16px;
+  padding: 14px;
+  border: 1px solid rgba(56,189,248,.34);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(14,35,58,.98), rgba(10,24,42,.98));
+  box-shadow: 0 8px 22px rgba(0,0,0,.16);
+}
+.captura-campo-titulo {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-bottom:13px; flex-wrap:wrap;
+}
+.captura-campo-titulo > div { display:flex; flex-direction:column; gap:4px; }
+.captura-campo-titulo strong { color:#e6f4ff; font-size:1rem; }
+.captura-campo-titulo small { color:#a9bdd4; font-size:.78rem; }
+.captura-local-chip {
+  padding:6px 9px; border-radius:999px; color:#a7f3d0;
+  background:rgba(16,185,129,.12); border:1px solid rgba(52,211,153,.25);
+  font-size:.72rem; font-weight:750; white-space:nowrap;
+}
+.captura-campo-controles {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px;
+}
+.captura-campo-controles label {
+  align-self:end; margin:0; color:#b9cbe0; font-size:.78rem; font-weight:700;
+}
+.captura-campo-controles select, .captura-campo-controles input {
+  width:100%; min-width:0; min-height:44px; margin:0; padding:9px 11px;
+  border:1px solid rgba(125,160,199,.3); border-radius:9px;
+  background:#0b1728; color:#f8fafc; font:inherit;
+}
+.captura-campo-controles input { grid-column:1/-1; }
+.captura-campo-acciones {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:13px;
+}
+.captura-campo-acciones button {
+  min-width:0; min-height:50px; padding:11px 12px; border-radius:10px;
+  font-weight:750; white-space:normal;
+}
+.btn-captura-nativa {
+  color:#062235; background:linear-gradient(135deg,#7dd3fc,#38bdf8);
+  border:1px solid #7dd3fc; box-shadow:0 5px 14px rgba(14,165,233,.2);
+}
+.btn-elegir-fotos {
+  color:#e6f4ff; background:#243b57; border:1px solid #46627f;
+}
+.captura-campo-acciones p {
+  grid-column:1/-1; margin:0; color:#a9bdd4; font-size:.76rem; line-height:1.45;
+}
+#inputFotos { display:none !important; }
+/* Galería pericial: dimensiones estables y fotografía completa, sin recorte visual. */
+.photo-item {
+  min-width: 0;
+}
+.photo-item .photo-item-cabecera {
+  min-height: 36px;
+  gap: 8px;
+}
+.photo-item .photo-item-cabecera strong {
+  min-width: 0;
+}
+.photo-item .photo-item-cabecera button {
+  flex: 0 0 40px;
+  min-width: 40px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.photo-item .photo-item-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  object-position: center;
+  background: #07111f;
+}
+.photo-item select,
+.photo-item input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+@media (max-width:760px) {
+  .photo-item .photo-item-imagen { max-height: 260px; }
+  .photo-item .photo-item-cabecera button { min-height: 44px; }
+}
+
+@media (max-width:760px) {
+  body { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .tabs {
+    position:sticky; top:0; z-index:80; display:flex; flex-wrap:nowrap;
+    gap:6px; margin:0 -4px 12px; padding:7px 4px;
+    overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin;
+    background:rgba(8,19,33,.97); backdrop-filter:blur(12px);
+    border:1px solid rgba(125,160,199,.18); border-radius:0 0 12px 12px;
+  }
+  .tabs .tab-btn {
+    flex:0 0 auto; min-width:max-content; min-height:43px; padding:9px 12px;
+    white-space:nowrap; font-size:.78rem; scroll-snap-align:start;
+  }
+  .card { min-width:0; overflow:visible; }
+  .card > h2 { display:flex; align-items:flex-start; flex-wrap:wrap; gap:10px; }
+  .card > h2 > span { flex:1 1 100%; min-width:0; }
+  .card > h2 > div { display:flex; flex:1 1 100%; flex-wrap:wrap; gap:8px; }
+  .card > h2 button, .card > h2 label { flex:1 1 145px; min-height:43px; }
+  .row-2, .row-3, .row-4, .ai-provider-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .btn-group { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .btn-group button { width:100%; min-height:44px; }
+  .photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .photo-item { min-width:0; }
+  .photo-item img { max-width:100%; height:auto; }
+  .panel-captura-campo { padding:12px; }
+}
+@media (max-width:420px) {
+  .captura-campo-controles, .captura-campo-acciones { grid-template-columns:minmax(0,1fr); }
+  .captura-campo-controles input, .captura-campo-acciones p { grid-column:auto; }
+  .tabs .tab-btn { padding:9px 10px; font-size:.74rem; }
+  .photo-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tabs { scroll-behavior:auto; }
+}
+
+/* Evita que las acciones del Anexo I se desplacen o se superpongan en pantallas angostas. */
+@media (max-width: 520px) {
+  #tab-anexo > h2 {
+    display: block;
+    min-width: 0;
+  }
+  #tab-anexo > h2 > span {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+  }
+  #tab-anexo > h2 > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  #tab-anexo > h2 > div > button,
+  #tab-anexo > h2 > div > label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    margin: 0;
+    box-sizing: border-box;
+    text-align: center;
+    white-space: normal;
+  }
+  #tab-anexo > h2 > div > label input {
+    display: none !important;
+  }
+}
+
+/* Captura de campo: una acción por fila para evitar desplazamientos y toques erróneos. */
+@media (max-width:520px) {
+  .captura-campo-controles,
+  .captura-campo-acciones {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .captura-campo-controles > *,
+  .captura-campo-acciones > * {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+  }
+  .captura-campo-controles input,
+  .captura-campo-acciones p {
+    grid-column:auto;
+  }
+  .captura-campo-acciones button {
+    min-height:50px;
+    touch-action:manipulation;
+  }
+  .captura-campo-controles select,
+  .captura-campo-controles input {
+    font-size:16px;
+  }
+}
