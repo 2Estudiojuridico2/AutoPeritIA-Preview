@@ -275,13 +275,48 @@ function cambiarTab(tab, btnEl) {
   }
 }
 
+const AUTOPERITIA_SUBETAPAS = [
+  { id: 'generales', titulo: 'Sumario y Fecha', ayuda: 'Datos iniciales de la actuación' },
+  { id: 'ocular', titulo: 'Inspección Ocular', ayuda: 'Relevamiento del lugar y sus circunstancias' },
+  { id: 'vehiculos', titulo: 'Vehículos y Daños', ayuda: 'Identificación y descripción de los vehículos' }
+];
+
+function actualizarNavegacionSubEtapa() {
+  const botones = Array.from(document.querySelectorAll('.sub-btn'));
+  const indice = Math.max(0, botones.findIndex(b => b.classList.contains('active')));
+  const etapa = AUTOPERITIA_SUBETAPAS[indice] || AUTOPERITIA_SUBETAPAS[0];
+  const titulo = document.getElementById('mobileSubStepTitle');
+  const ayuda = document.getElementById('mobileSubStepHint');
+  const anterior = document.getElementById('mobileSubStepPrev');
+  const siguiente = document.getElementById('mobileSubStepNext');
+  if (titulo) titulo.textContent = `Etapa ${indice + 1} de ${AUTOPERITIA_SUBETAPAS.length} · ${etapa.titulo}`;
+  if (ayuda) ayuda.textContent = etapa.ayuda;
+  if (anterior) anterior.disabled = indice === 0;
+  if (siguiente) {
+    siguiente.disabled = indice === AUTOPERITIA_SUBETAPAS.length - 1;
+    siguiente.textContent = siguiente.disabled ? 'Última etapa' : 'Siguiente →';
+  }
+}
+
 function cambiarSubTab(sub, btnEl) {
   ['generales', 'ocular', 'vehiculos'].forEach(s => {
-    document.getElementById(`sub-${s}`).classList.add('hidden');
+    const panel = document.getElementById(`sub-${s}`);
+    if (panel) panel.classList.add('hidden');
   });
   document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(`sub-${sub}`).classList.remove('hidden');
+  const panelActivo = document.getElementById(`sub-${sub}`);
+  if (panelActivo) panelActivo.classList.remove('hidden');
   if (btnEl) btnEl.classList.add('active');
+  actualizarNavegacionSubEtapa();
+}
+
+function navegarSubEtapa(direccion) {
+  const botones = Array.from(document.querySelectorAll('.sub-btn'));
+  const actual = botones.findIndex(b => b.classList.contains('active'));
+  const siguiente = Math.min(AUTOPERITIA_SUBETAPAS.length - 1, Math.max(0, (actual < 0 ? 0 : actual) + Number(direccion || 0)));
+  const boton = botones[siguiente];
+  if (!boton) return;
+  cambiarSubTab(AUTOPERITIA_SUBETAPAS[siguiente].id, boton);
 }
 
 function insertarEnCampo(idCampo, texto) {
