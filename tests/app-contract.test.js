@@ -1553,7 +1553,7 @@ test('la vista previa A4 se adapta al ancho móvil sin cambiar la salida física
   assert.match(mobile, /@media\s*\(max-width:\s*760px\)/);
   assert.match(mobile, /\.paper-sheet-scroll[\s\S]*?overflow-x:\s*hidden/);
   assert.match(mobile, /#hojaOficial\.paper-sheet[\s\S]*?width:\s*100%/);
-  assert.match(mobile, /#hojaOficial\.paper-sheet[\s\S]*?height:\s*auto/);
+  assert.match(mobile, /#hojaOficial\.paper-sheet,[\s\S]*?#hojaElevacion\.paper-sheet[\s\S]*?height:\s*auto/);
   assert.match(exporter, /@page\s+SectionInforme\s*\{\s*size:\s*21\.0cm\s+29\.7cm/);
   assert.match(exporter, /@page\s*\{\s*size:\s*A4\s+portrait/);
 });
