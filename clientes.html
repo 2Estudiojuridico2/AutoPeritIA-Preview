@@ -640,6 +640,12 @@
         addFact('Usuario',data.username ? '@' + data.username : '');
         addFact('Correo',data.email);
         addFact('Identificador',data.identifierType && data.identifierValue ? data.identifierType.toUpperCase() + ': ' + data.identifierValue : '');
+        addFact('Jerarquía / cargo',data.hierarchy);
+        addFact('Legajo',data.legajo);
+        addFact('Título profesional',data.professionalTitle);
+        addFact('Especialización',data.specialization);
+        addFact('Firma profesional',data.professionalSignature);
+        addFact('Aceptación de condiciones',data.termsVersion || 'Pendiente');
         addFact('Estado',data.status || 'pending');
         addFact('Alta de perfil',formatDate(data.createdAt));
         addFact('Última actualización',formatDate(data.updatedAt));
@@ -755,9 +761,9 @@
     }).map(item => {
       const data=item.data();
       const date = value => value?.toDate ? value.toDate().toISOString() : '';
-      return [item.id,data.displayName,data.username,data.email,data.identifierType,data.identifierValue,data.status || 'pending',date(data.createdAt),date(data.updatedAt)];
+      return [item.id,data.displayName,data.username,data.email,data.identifierType,data.identifierValue,data.hierarchy,data.legajo,data.professionalTitle,data.specialization,data.professionalSignature,data.termsVersion,date(data.termsAcceptedAt),data.status || 'pending',date(data.createdAt),date(data.updatedAt)];
     });
-    downloadCsv('autoperitia-cuentas.csv',['UID','Nombre completo','Usuario','Correo','Tipo identificador','Identificador','Estado','Alta perfil','Última actualización'],rows);
+    downloadCsv('autoperitia-cuentas.csv',['UID','Nombre completo','Usuario','Correo','Tipo identificador','Identificador','Jerarquía/cargo','Legajo','Título profesional','Especialización','Firma profesional','Versión de condiciones','Fecha de aceptación','Estado','Alta perfil','Última actualización'],rows);
   }
 
   function exportAuditCsv() {
