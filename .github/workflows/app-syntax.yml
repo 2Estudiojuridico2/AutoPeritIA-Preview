@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Descargar código fuente compatible con repositorios Git SHA-256
         env:
-          SOURCE_REF: ${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}
+          SOURCE_REF: ${{ github.sha }}
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/autoperitia-source.zip"
