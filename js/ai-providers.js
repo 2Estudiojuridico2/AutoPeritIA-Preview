@@ -23,14 +23,17 @@
   const SESSION_KEYS = Object.create(null);
   const STORAGE_PROVIDER = 'autoperitia_ai_provider';
   const STORAGE_MODELS = 'autoperitia_ai_models';
+  const scopedStorageKey = key => typeof window.autoperitiaStorageKey === 'function'
+    ? window.autoperitiaStorageKey(key)
+    : key;
 
   function providerId() {
     const select = document.getElementById('aiProviderSelect');
-    const value = select?.value || localStorage.getItem(STORAGE_PROVIDER) || 'google';
+    const value = select?.value || localStorage.getItem(scopedStorageKey(STORAGE_PROVIDER)) || 'google';
     return Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'google';
   }
   function modelMap() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_MODELS) || '{}'); }
+    try { return JSON.parse(localStorage.getItem(scopedStorageKey(STORAGE_MODELS)) || '{}'); }
     catch (_) { return {}; }
   }
   function getConfig() {
@@ -45,7 +48,7 @@
     const modelSelect = document.getElementById('modeloSelect');
     const keyInput = document.getElementById('apiKeyInput');
     if (!providerSelect || !modelSelect || !keyInput) return;
-    const provider = localStorage.getItem(STORAGE_PROVIDER) || 'google';
+    const provider = localStorage.getItem(scopedStorageKey(STORAGE_PROVIDER)) || 'google';
     providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
     updateModels();
     const config = getConfig();
@@ -79,10 +82,10 @@
     const config = getConfig();
     if (!config.apiKey) throw new Error('Ingresá la clave API del proveedor seleccionado.');
     SESSION_KEYS[config.provider] = config.apiKey;
-    localStorage.setItem(STORAGE_PROVIDER, config.provider);
+    localStorage.setItem(scopedStorageKey(STORAGE_PROVIDER), config.provider);
     const models = modelMap();
     models[config.provider] = config.model;
-    localStorage.setItem(STORAGE_MODELS, JSON.stringify(models));
+    localStorage.setItem(scopedStorageKey(STORAGE_MODELS), JSON.stringify(models));
     return config;
   }
   function esperarReintento(ms, signal) {
