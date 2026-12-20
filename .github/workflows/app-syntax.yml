@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - evolucion-integral-multiusuario
+      - preview-source
     paths:
       - 'js/**'
+      - 'css/**'
       - 'index.html'
       - 'clientes.html'
       - 'functions/**'
