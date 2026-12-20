@@ -689,8 +689,32 @@ async function sincronizarAhora(silencioso = false) {
         const identidadesEliminadas = new Set(
           eliminacionesActuales.map(marca => String(marca?.identidadRegistro || '').trim()).filter(Boolean)
         );
-        // Filtrar también el payload remoto con los tombstones releídos tras el fetch.
-        informesParaEnviar = fusionados.filter(itemFusion => {
+        // Reconstruir el payload con la instantánea local más reciente: puede haber
+        // altas o ediciones mientras se esperaba la respuesta del endpoint.
+        const mapaPayload = new Map(fusionados
+          .filter(itemFusion => {
+            const identidad = identidadDe(itemFusion);
+            return !identidad || !identidadesEliminadas.has(identidad);
+          })
+          .map(itemFusion => [String(itemFusion.id), itemFusion]));
+        actuales.forEach(actual => {
+          const identidadActual = identidadDe(actual);
+          if (identidadActual && identidadesEliminadas.has(identidadActual)) return;
+          const entrada = Array.from(mapaPayload.entries()).find(([id, item]) =>
+            id === String(actual.id) || mismaIdentidadPericia(item, actual)
+          );
+          if (!entrada) {
+            mapaPayload.set(String(actual.id), actual);
+            return;
+          }
+          const fechaLocal = Number(actual.actualizadoEn) || 0;
+          const fechaPayload = Number(entrada[1].actualizadoEn) || 0;
+          if (fechaLocal >= fechaPayload) {
+            mapaPayload.delete(entrada[0]);
+            mapaPayload.set(String(actual.id), actual);
+          }
+        });
+        informesParaEnviar = Array.from(mapaPayload.values()).filter(itemFusion => {
           const identidad = identidadDe(itemFusion);
           return !identidad || !identidadesEliminadas.has(identidad);
         });
