@@ -1,16 +1,3 @@
-:root {
-  --bg: #0f172a;
-  --card: #1e293b;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --border: #334155;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-}
-
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 body { margin: 0; background: var(--bg); color: var(--text); padding: clamp(8px, 1vw, 18px); }
 .container { width: 100%; max-width: 1920px; margin: 0 auto; }
@@ -27,7 +14,17 @@ header span { font-size: 0.85rem; color: var(--muted); }
 .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.86rem; flex: 0 0 auto; }
 .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
 
-.api-bar { background: #172033; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.api-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(125,160,199,.25);
+  border-radius: 12px;
+  background: linear-gradient(110deg,#142943,#102138);
+}
 .api-bar input { flex: 1; min-width: 200px; padding: 8px 10px; font-size: 0.85rem; }
 .api-bar select { width: auto; padding: 8px 10px; font-size: 0.85rem; }
 .api-bar button { flex: 0 0 auto; padding: 8px 14px; font-size: 0.85rem; background: #334155; color: white; }
@@ -164,15 +161,6 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .zoom-croquis-control output{font-weight:700;font-variant-numeric:tabular-nums;min-width:54px;text-align:right}
 .zoom-croquis-control small{flex-basis:100%;color:var(--muted);font-size:.75rem}
 .croquis-formato-panel{background:#131c31;border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
-.croquis-ficha{background:#fff;color:#111827;border:1.5px solid #111827;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5}
-.croquis-ficha b{font-weight:700}
-.croquis-firma{grid-column:1/-1;min-height:62px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
-.croquis-firma span{display:block;width:48%;border-top:1px solid #111827;margin-left:auto}
-.croquis-area{grid-column:1/-1;text-align:center;border-top:1px solid #111827;padding-top:6px;font-weight:700;letter-spacing:.04em}
-@media(max-width:650px){.croquis-ficha{grid-template-columns:1fr}}
-
-.croquis-ficha.horizontal{grid-template-columns:repeat(3,minmax(0,1fr))}.croquis-ficha.horizontal .croquis-firma,.croquis-ficha.horizontal .croquis-area{grid-column:1/-1}
-
 /* Rótulo inferior compacto: el plano conserva la mayor superficie útil. */
 .croquis-ficha{
   width:48%;max-width:360px;align-self:flex-end;margin:3px 0 0 auto;
@@ -662,12 +650,6 @@ button {
 .btn-danger { background: linear-gradient(135deg,#f43f5e,#be123c); }
 .btn-voice { background: #334b69; }
 .btn-group { gap: 9px; }
-.api-bar {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: linear-gradient(110deg,#142943,#102138);
-  border-color: rgba(125,160,199,.25);
-}
 .notice-box {
   background: rgba(14,165,233,.08);
   border-color: rgba(56,189,248,.28);
