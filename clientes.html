@@ -458,6 +458,7 @@
       if (stateVersion !== authStateVersion || auth.currentUser?.uid !== currentUser.uid) return;
       currentProfile.termsVersion = TERMS_VERSION;
       show('termsRenewal',false);
+      show('workspaceAccess', currentProfile.status === 'approved');
       message('Aceptación registrada. Ya podés continuar cuando tu cuenta esté aprobada.', 'good');
     } catch (error) { message(errorText(error),'bad'); }
   });
