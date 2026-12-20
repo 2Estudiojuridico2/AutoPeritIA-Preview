@@ -1,6 +1,50 @@
 // ==========================================
 // 1. PLANTILLAS, NAVEGACIÓN, VEHÍCULOS E IA
 // ==========================================
+function obtenerPerfilProfesionalActivo() {
+  const perfil = window.AUTOPERITIA_PERFIL;
+  return perfil && typeof perfil === 'object' ? perfil : null;
+}
+
+function obtenerFirmaProfesionalActual() {
+  const perfil = obtenerPerfilProfesionalActivo();
+  if (!perfil) {
+    return `OFL Mayor LIONEL ZURITA LP 11500
+Tec. Superior en Criminalística con especialidad en Accidentología Vial
+POLICÍA DE LA CIUDAD`;
+  }
+  if (typeof perfil.professionalSignature === 'string' && perfil.professionalSignature.trim()) {
+    return perfil.professionalSignature.trim();
+  }
+  const nombre = String(perfil.displayName || '').trim();
+  const jerarquia = String(perfil.hierarchy || '').trim();
+  const legajo = String(perfil.legajo || '').trim();
+  const titulo = String(perfil.professionalTitle || '').trim();
+  const especialidad = String(perfil.specialization || '').trim();
+  const primera = [jerarquia, legajo ? 'LP ' + legajo : '', nombre].filter(Boolean).join(' ');
+  const segunda = titulo && especialidad
+    ? titulo + ' con especialización en ' + especialidad
+    : (titulo || (especialidad ? 'Especialización en ' + especialidad : ''));
+  return [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\\n');
+}
+
+function construirPresentacionProfesionalInforme() {
+  const perfil = obtenerPerfilProfesionalActivo();
+  if (!perfil) {
+    return 'Quien suscribe, Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA, Técnico Superior en Criminalística con especialización en Accidentología Vial';
+  }
+  const jerarquia = String(perfil.hierarchy || '').trim();
+  const legajo = String(perfil.legajo || '').trim();
+  const nombre = String(perfil.displayName || '').trim();
+  const titulo = String(perfil.professionalTitle || '').trim();
+  const especialidad = String(perfil.specialization || '').trim();
+  const credencial = titulo && especialidad
+    ? titulo + ' con especialización en ' + especialidad
+    : (titulo || (especialidad ? 'con especialización en ' + especialidad : ''));
+  const datos = [jerarquia, legajo ? 'Legajo Nº ' + legajo : '', nombre, credencial].filter(Boolean);
+  return 'Quien suscribe, ' + datos.join(', ');
+}
+
 const DEFAULT_TEMPLATES = {
   encabezado: `POLICÍA DE LA CIUDAD\nGOBIERNO DE LA CIUDAD AUTÓNOMA DE BUENOS AIRES\nMINISTERIO DE SEGURIDAD\n"2026 - Año del 30º Aniversario de la sanción de la Constitución de la Ciudad Autónoma de Buenos Aires."`,
   objetos: `Efectuar la inspección técnica detallada de los vehículos precedentemente identificados, consignando la descripción de daños estructurales, el relevamiento de vestigios accidentológicos y la inspección ocular del escenario del hecho, complementado con la correspondiente fijación fotográfica.\nSe hace constar que la ubicación analítica de los daños se consigna desde la posición del conductor (de atrás hacia adelante y de izquierda a derecha).-`,
@@ -24,7 +68,9 @@ function detectarOrigenDispositivo() {
 }
 
 function getTemplates() {
-  return JSON.parse(localStorage.getItem('pericias_caba_templates_v6') || 'null') || DEFAULT_TEMPLATES;
+  const saved = JSON.parse(localStorage.getItem('pericias_caba_templates_v6') || 'null') || DEFAULT_TEMPLATES;
+  const perfil = obtenerPerfilProfesionalActivo();
+  return perfil ? { ...saved, firma: obtenerFirmaProfesionalActual() } : saved;
 }
 
 function cargarPlantillasGenericas() {
@@ -446,7 +492,7 @@ function construirEncabezadoAdministrativoInforme(fechaEscrito) {
     '',
     'S…………./…………….D.',
     '',
-    'Quien suscribe, Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA, Técnico Superior en Criminalística con especialización en Accidentología Vial, numerario de la Sección Investigación Científica Vial, dependiente de la División Ingeniería Vial, Superintendencia de Policía Científica POLICÍA DE LA CIUDAD DE BUENOS AIRES, tiene el agrado de dirigirse a Ud., en el marco de las actuaciones sumariales N° ' + sumario + ', instruidas por la ' + comisaria + ', de la Policía de la Ciudad de Buenos Aires, caratuladas: “' + caratula + '”, con intervención de la ' + fiscalia + '. Atento a lo ordenado por el magistrado actuante, se procede a efectuar el Informe Técnico de los siguientes rodados: ' + descripcionRodados + '.'
+    construirPresentacionProfesionalInforme() + ', numerario de la Sección Investigación Científica Vial, dependiente de la División Ingeniería Vial, Superintendencia de Policía Científica POLICÍA DE LA CIUDAD DE BUENOS AIRES, tiene el agrado de dirigirse a Ud., en el marco de las actuaciones sumariales N° ' + sumario + ', instruidas por la ' + comisaria + ', de la Policía de la Ciudad de Buenos Aires, caratuladas: “' + caratula + '”, con intervención de la ' + fiscalia + '. Atento a lo ordenado por el magistrado actuante, se procede a efectuar el Informe Técnico de los siguientes rodados: ' + descripcionRodados + '.'
   ];
 
   return lineas.join('\n');
