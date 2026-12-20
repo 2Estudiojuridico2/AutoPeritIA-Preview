@@ -239,20 +239,23 @@
       }
       text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
     } else if (provider === 'openai') {
-      response = await fetchResiliente('https://api.openai.com/v1/chat/completions', {
+      response = await fetchResiliente('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
-        body: JSON.stringify({ model, max_completion_tokens: 16000, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
+        body: JSON.stringify({ model, instructions: systemPrompt, input: userPrompt, max_output_tokens: 16000 })
       });
       data = await readJson(response);
-      const eleccionOpenAI = data.choices?.[0];
-      if (eleccionOpenAI?.finish_reason === 'length') {
+      if (data.status === 'incomplete' || data.incomplete_details?.reason === 'max_output_tokens') {
         throw new Error('OpenAI alcanzó el límite de extensión de respuesta. El informe anterior se conserva; dividí el relevamiento o elegí un modelo con mayor capacidad de salida.');
       }
-      if (eleccionOpenAI?.finish_reason === 'content_filter') {
-        throw new Error('OpenAI detuvo la respuesta por sus filtros de contenido. No se reemplazó el informe anterior.');
+      if (data.status === 'failed') {
+        throw new Error(data.error?.message || 'OpenAI no pudo completar la solicitud. No se reemplazó el informe anterior.');
       }
-      text = eleccionOpenAI?.message?.content;
-      if (Array.isArray(text)) text = text.map(part => part.text || '').join('\n');
+      text = data.output_text;
+      if (!text && Array.isArray(data.output)) {
+        text = data.output.flatMap(item => item.content || [])
+          .filter(part => part.type === 'output_text' || typeof part.text === 'string')
+          .map(part => part.text || '').join('\n');
+      }
       text = String(text || '').trim();
     } else {
       response = await fetchResiliente('https://api.anthropic.com/v1/messages', {
