@@ -40,9 +40,9 @@ El panel ya incluye estas acciones, filtros por estado, ficha de usuario, activi
 ## Configuración pendiente
 
 1. En Firebase Console, abrir el proyecto **AutoPeritIA-Clientes** y registrar una aplicación web si todavía no existe.
-2. Copiar la configuración WEB pública de esa aplicación (apiKey, authDomain, projectId y appId) en el objeto `firebaseConfig` de `clientes.html`. No incorporar claves privadas, credenciales de servicio ni contraseñas.
+2. Copiar la configuración WEB pública (apiKey, authDomain, projectId y appId) en `js/firebase-config.js`. Ese módulo es compartido por el portal y la aplicación principal. No incorporar claves privadas, credenciales de servicio ni contraseñas.
 3. En Authentication, mantener habilitado el proveedor Correo electrónico/Contraseña y agregar el dominio GitHub Pages a los dominios autorizados.
-4. Para el acceso por nombre de usuario, registrar la aplicación web en Firebase App Check con reCAPTCHA v3 e incorporar la site key pública en `recaptchaSiteKey` de `clientes.html`.
+4. Para el acceso por nombre de usuario, registrar la aplicación web en Firebase App Check con reCAPTCHA v3 e incorporar la site key pública en `recaptchaSiteKey` de `js/firebase-config.js`.
 5. Configurar el parámetro `FIREBASE_WEB_API_KEY` al desplegar la función `loginWithUsername`. Es la API key WEB pública del proyecto, no una clave privada. El backend no la devuelve al navegador ni devuelve el correo asociado al nombre de usuario.
 6. El despliegue de Cloud Functions requiere un proyecto con plan Blaze. No habilitar facturación ni desplegar la función sin autorización expresa del titular.
 7. Verificar que Firestore conserva las reglas revisadas en `firebase/firestore.rules`. No publicar reglas hasta completar la revisión integral y autorizar expresamente el paso a pruebas conectadas.
@@ -51,13 +51,14 @@ El panel ya incluye estas acciones, filtros por estado, ficha de usuario, activi
 ## Limitaciones deliberadas
 
 - El formulario ya acepta correo electrónico o nombre de usuario. El acceso por correo utiliza Firebase Authentication; el acceso por nombre de usuario llama a `functions/loginWithUsername`, protegida por Firebase App Check. El backend resuelve el nombre de forma privada, valida contraseña y correo verificado contra Firebase Authentication, comprueba estado `approved` y devuelve únicamente un custom token, nunca el correo asociado. Este flujo requiere desplegar la Cloud Function y configurar App Check.
-- El archivo `clientes.html` aún contiene valores `COMPLETAR_` en `firebaseConfig`. Hasta incorporar la configuración WEB correcta y autorizar el entorno Firebase, no se pueden registrar ni aprobar cuentas reales.
+- `js/firebase-config.js` aún contiene valores `COMPLETAR_`. Hasta incorporar la configuración WEB correcta y autorizar el entorno Firebase, no se pueden registrar ni aprobar cuentas reales.
 - No existe todavía una cuenta administradora efectiva en Firebase por el solo hecho de ser titular del proyecto o repositorio. El rol debe aprovisionarse por un procedimiento administrativo fuera del cliente.
 - **La Cloud Function de acceso por usuario está preparada en `functions/index.js`, pero no fue desplegada.** Su despliegue requiere habilitar el plan Blaze/facturación de Firebase y configurar App Check. No se activó facturación ni se desplegó ningún servicio. El ingreso por correo sigue siendo la alternativa disponible cuando Firebase esté configurado.
 - La UI administrativa no sustituye controles de servidor. Las reglas de Firestore siguen siendo la autoridad de permisos.
-- La interfaz aún no está integrada a la aplicación pericial principal. Aprobar una cuenta habilita su espacio Firestore aislado, pero todavía no le concede una sesión ni un espacio separado dentro de la app de pericias.
-- La aplicación principal todavía abre una única base IndexedDB denominada `PericiasVialesCABA_DB`. No habilitar usuarios invitados ni conectar el portal a la app hasta implementar el ingreso autenticado y el aislamiento local por UID. La migración debe preservar intacta la base histórica del titular y asignar una base separada a cada invitado; no se deben borrar ni renombrar datos existentes.
-- La aceptación de condiciones se registra en el perfil del portal, pero todavía no existe un guardia de autenticación en `index.html` que impida el acceso directo al entorno pericial. Por lo tanto, el descargo y el portal no deben considerarse todavía una barrera de acceso a la aplicación principal.
+- La aplicación principal ya incorpora una puerta de acceso en `js/auth-gate.js`. La carga de los módulos periciales se posterga hasta validar Firebase Auth, correo verificado, perfil aprobado y aceptación vigente de condiciones.
+- La cuenta con rol administrativo activo conserva la base histórica `PericiasVialesCABA_DB`; cada cuenta no administradora recibe `PericiasVialesCABA_DB_{UID}`. No se copian registros entre cuentas, ni se borra o renombra la base histórica.
+- Las preferencias locales de plantillas, IA, COP y Google Drive se separan por UID mediante `window.autoperitiaStorageKey`; para la cuenta administradora se mantienen las claves históricas sin prefijo.
+- La integración todavía no fue probada contra un proyecto Firebase real porque la configuración sigue incompleta. No habilitar invitados hasta completar la configuración, revisar reglas/App Check y probar cuentas autorizadas y no autorizadas.
 - La aprobación no comparte automáticamente las pericias locales del administrador.
 - La cuenta creada permanece sin acceso a datos de trabajo hasta ser aprobada por el administrador.
 
