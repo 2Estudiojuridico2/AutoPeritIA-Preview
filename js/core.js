@@ -284,18 +284,9 @@ const AUTOPERITIA_SUBETAPAS = [
 function actualizarNavegacionSubEtapa() {
   const botones = Array.from(document.querySelectorAll('.sub-btn'));
   const indice = Math.max(0, botones.findIndex(b => b.classList.contains('active')));
-  const etapa = AUTOPERITIA_SUBETAPAS[indice] || AUTOPERITIA_SUBETAPAS[0];
-  const titulo = document.getElementById('mobileSubStepTitle');
-  const ayuda = document.getElementById('mobileSubStepHint');
-  const anterior = document.getElementById('mobileSubStepPrev');
-  const siguiente = document.getElementById('mobileSubStepNext');
-  if (titulo) titulo.textContent = `Etapa ${indice + 1} de ${AUTOPERITIA_SUBETAPAS.length} · ${etapa.titulo}`;
-  if (ayuda) ayuda.textContent = etapa.ayuda;
-  if (anterior) anterior.disabled = indice === 0;
-  if (siguiente) {
-    siguiente.disabled = indice === AUTOPERITIA_SUBETAPAS.length - 1;
-    siguiente.textContent = siguiente.disabled ? 'Última etapa' : 'Siguiente →';
-  }
+  document.querySelectorAll('.mobile-step-nav').forEach(nav => {
+    nav.setAttribute('aria-current', Number(nav.dataset.mobileStep) === indice + 1 ? 'step' : 'false');
+  });
 }
 
 function cambiarSubTab(sub, btnEl) {
@@ -313,10 +304,15 @@ function cambiarSubTab(sub, btnEl) {
 function navegarSubEtapa(direccion) {
   const botones = Array.from(document.querySelectorAll('.sub-btn'));
   const actual = botones.findIndex(b => b.classList.contains('active'));
-  const siguiente = Math.min(AUTOPERITIA_SUBETAPAS.length - 1, Math.max(0, (actual < 0 ? 0 : actual) + Number(direccion || 0)));
+  const etapas = ['generales', 'ocular', 'vehiculos'];
+  const siguiente = Math.min(etapas.length - 1, Math.max(0, (actual < 0 ? 0 : actual) + Number(direccion || 0)));
   const boton = botones[siguiente];
   if (!boton) return;
-  cambiarSubTab(AUTOPERITIA_SUBETAPAS[siguiente].id, boton);
+  cambiarSubTab(etapas[siguiente], boton);
+  const panel = document.getElementById(`sub-${etapas[siguiente]}`);
+  if (panel && window.matchMedia('(max-width: 760px)').matches) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function insertarEnCampo(idCampo, texto) {
