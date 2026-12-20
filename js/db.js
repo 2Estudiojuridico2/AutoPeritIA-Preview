@@ -1887,6 +1887,24 @@ function importarBackupJSON(event) {
           if (!(paquetesImportacion instanceof Map)) {
             throw new Error('No se prepararon los anexos binarios. No se importó ningún registro.');
           }
+          const prepararPaqueteConflictoImportado = (paqueteOriginal, copia) => {
+            if (!paqueteOriginal || !copia) {
+              throw new Error('No se pudo preparar la copia documental del conflicto.');
+            }
+            const paquete = String(paqueteOriginal.registro.id) === String(copia.id)
+              ? paqueteOriginal
+              : window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paqueteOriginal, copia.id);
+            // Transferir solo metadatos de conflicto. No reemplazar el registro
+            // preparado completo: eso reintroduciría Data URL y perdería las
+            // referencias Blob que se acaban de preparar para IndexedDB.
+            paquete.registro.id = copia.id;
+            paquete.registro.identidadRegistro = copia.identidadRegistro;
+            paquete.registro.idConflictoOrigen = copia.idConflictoOrigen;
+            paquete.registro.firmaConflictoOrigen = copia.firmaConflictoOrigen;
+            paquete.registro.estadoSync = copia.estadoSync;
+            return paquete;
+          };
+
           const programarGuardadoImportado = (paqueteBase, idDestino, identidadDestino) => {
             if (!paqueteBase) throw new Error('Falta el paquete binario de una pericia importada.');
             const paquete = String(paqueteBase.registro.id) === String(idDestino)
@@ -1942,9 +1960,7 @@ function importarBackupJSON(event) {
                 );
                 if (editorAbierto) {
                   const copia = crearCopiaConflictoPericia(item, item.id);
-                  const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
-                    paqueteOriginal, copia.id
-                  );
+                  const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
                   programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
                   existentes.push(copia);
                   conflictos++;
@@ -1959,9 +1975,7 @@ function importarBackupJSON(event) {
             const mismoId = existentes.find(registro => String(registro.id) === String(item.id));
             if (mismoId) {
               const copia = crearCopiaConflictoPericia(item, item.id);
-              const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
-                paqueteOriginal, copia.id
-              );
+              const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
               programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               existentes.push(copia);
               conflictos++;
@@ -1977,9 +1991,7 @@ function importarBackupJSON(event) {
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
               if (String(copia.id) !== String(item.id)) {
-                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
-                  paqueteOriginal, copia.id
-                );
+                const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
                 programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               } else {
                 programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
@@ -1995,9 +2007,7 @@ function importarBackupJSON(event) {
                 ? item
                 : crearCopiaConflictoPericia(item, item.id);
               if (String(copia.id) !== String(item.id)) {
-                const paqueteCopia = window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(
-                  paqueteOriginal, copia.id
-                );
+                const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
                 programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               } else {
                 programarGuardadoImportado(paqueteOriginal, copia.id, copia.identidadRegistro);
