@@ -235,18 +235,25 @@
     });
     const registro = clonarRegistro(preparado.registro);
     registro.id = nuevoId;
+    const reubicarReferencia = clave => {
+      if (!clave) return clave;
+      const claveNueva = claves.get(clave);
+      if (!claveNueva) {
+        throw new Error('No se puede reubicar la pericia: falta el archivo binario asociado a una de sus referencias.');
+      }
+      return claveNueva;
+    };
     if (Array.isArray(registro.fotos)) {
       registro.fotos.forEach(foto => {
         const referencias = foto?.referenciasAdjuntos || {};
         Object.keys(referencias).forEach(rol => {
-          referencias[rol] = claves.get(referencias[rol]) || referencias[rol];
+          referencias[rol] = reubicarReferencia(referencias[rol]);
         });
       });
     }
     const referenciasRegistro = registro.referenciasAdjuntos || {};
     ['croquisFijado', 'fondoPlano'].forEach(propiedad => {
-      const clave = referenciasRegistro[propiedad];
-      if (clave) referenciasRegistro[propiedad] = claves.get(clave) || clave;
+      referenciasRegistro[propiedad] = reubicarReferencia(referenciasRegistro[propiedad]);
     });
     return { registro, adjuntos };
   }
