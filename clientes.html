@@ -29,6 +29,14 @@
     .status{border-radius:10px;line-height:1.5}
     .user-item{background:#0f1d30;border-color:#344d6a;border-radius:11px}
     .pill{padding:4px 9px}
+    .legal-panel{margin:16px 0;padding:18px 20px;border:1px solid #48617c;border-radius:14px;background:linear-gradient(145deg,#142a43,#101e31)}
+    .legal-panel h2{margin:0 0 10px;color:#a8dcff}.legal-panel h3{margin:16px 0 6px;font-size:.96rem;color:#d5eaff}
+    .legal-panel p,.legal-panel li{color:#c2d1e1;font-size:.86rem;line-height:1.65}.legal-panel ul{padding-left:20px;margin:7px 0}
+    .legal-scroll{max-height:260px;overflow:auto;padding-right:8px}.consent{display:flex;align-items:flex-start;gap:10px;margin:15px 0 4px;padding:12px;border:1px solid #536d88;border-radius:10px;background:#0d1b2d;color:#eef6ff}.consent input{width:19px;min-width:19px;height:19px;min-height:19px;margin:2px 0 0;accent-color:#65a9ff}.consent label{margin:0;color:#eef6ff;font-size:.88rem}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.form-grid .wide{grid-column:1/-1}
+    .institution-note{padding:10px 12px;border-left:3px solid #65a9ff;background:#0d1b2d;color:#c7d8e8;font-size:.82rem}
+    .guide-link{display:inline-flex;margin-top:5px;padding:8px 11px;border:1px solid #47698a;border-radius:8px;text-decoration:none;font-weight:650}
+    @media(max-width:650px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.legal-panel{padding:14px}}
     @media(max-width:650px){main{width:calc(100% - 20px);margin:12px auto}.brand{align-items:flex-start;flex-direction:column;padding:15px}.brand-home{width:100%}.panel{padding:15px}.user-item{grid-template-columns:1fr}.user-actions{grid-column:1}.user-details dl{grid-template-columns:1fr;gap:2px}.user-details dd{margin-bottom:7px}}
     @media(prefers-reduced-motion:reduce){button{transition:none}button:hover:not(:disabled){transform:none}}
   </style>
@@ -41,6 +49,30 @@
     <a class="brand-home" href="./index.html">← Volver al entorno pericial</a>
   </header>
   <div id="globalStatus" class="status warn">Inicializando el módulo de acceso…</div>
+  <section class="legal-panel" aria-labelledby="legalTitle">
+    <h2 id="legalTitle">Antes de ingresar: condiciones de uso y responsabilidad profesional</h2>
+    <div class="legal-scroll" tabindex="0">
+      <p><strong>AutoPeritIA es una herramienta informática de asistencia.</strong> No sustituye la formación, el criterio, la inspección, el análisis ni la responsabilidad del profesional actuante. La inteligencia artificial puede producir errores, omisiones, inferencias improcedentes o modificaciones no deseadas del texto. Todo contenido generado o corregido debe ser revisado y validado antes de incorporarse a un informe.</p>
+      <p>El usuario es responsable de la exactitud de los datos que ingresa, de la selección y revisión de los resultados, de las conclusiones que adopta y de los documentos que emite o firma. La firma profesional identifica a quien asume la autoría y responsabilidad del informe; no implica certificación ni validación automática por parte de AutoPeritIA.</p>
+      <p>No deben incorporarse a servicios externos datos personales, sensibles, reservados, confidenciales, actuaciones judiciales, imágenes ni información protegida, salvo que el usuario cuente con autorización y que el tratamiento resulte jurídicamente admisible conforme a las normas y protocolos aplicables. La API de Gemini es un servicio de un tercero: el usuario debe revisar sus condiciones, políticas de datos, límites y configuración antes de utilizarla.</p>
+      <p>AutoPeritIA no garantiza que los servicios de terceros, la conectividad, la disponibilidad, los modelos de IA ni sus resultados sean ininterrumpidos o libres de errores. El usuario debe conservar respaldos propios y no depender exclusivamente de una respuesta de IA o de una sincronización remota.</p>
+      <p>El acceso se concede de manera individual y revocable. El titular/administrador puede aprobar, rechazar o suspender cuentas. Cada usuario debe mantener la confidencialidad de sus credenciales y utilizar únicamente su propia API Key de IA. No está permitido compartir claves, credenciales ni sesiones.</p>
+      <p>La dependencia institucional se encuentra predefinida y es común a todos los usuarios: Policía de la Ciudad, Superintendencia de Policía Científica, División Ingeniería Vial y Sección Investigación Científica Vial. Solo se personalizan los datos profesionales individuales de quien interviene. El acceso a la plataforma no constituye por sí mismo autorización institucional para tratar información reservada ni reemplaza las autorizaciones que correspondan.</p>
+      <p>Estas condiciones describen el uso técnico de la plataforma y no reemplazan las normas legales, reglamentarias, administrativas ni los protocolos institucionales aplicables. Ante una duda sobre la admisibilidad de un dato o documento, no lo cargues hasta contar con autorización.</p>
+    </div>
+    <h3>Guía para obtener tu propia API Key de Gemini</h3>
+    <ol>
+      <li>Ingresá al sitio oficial de <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a> con tu cuenta Google personal o autorizada.</li>
+      <li>Revisá las condiciones del servicio y la política de datos aplicable a tu cuenta antes de usar información profesional.</li>
+      <li>En la opción de claves API, creá una clave nueva y asociada al proyecto que corresponda. Copiala y guardala en un lugar seguro.</li>
+      <li>Usá exclusivamente tu propia clave en la configuración de AutoPeritIA. No la envíes al administrador ni la compartas con otros usuarios.</li>
+      <li>Consultá los límites y disponibilidad vigentes en <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">límites de uso de Gemini API</a> y los <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener noreferrer">precios oficiales</a>. El nivel gratuito y sus límites pueden cambiar y no garantizan disponibilidad permanente.</li>
+    </ol>
+    <p class="hint">Importante: una API Key utilizada desde el navegador puede ser visible para quien tenga acceso al dispositivo o a las herramientas de desarrollo. No la incluyas en archivos públicos ni la uses con información sensible o reservada. La clave individual no debe almacenarse en el perfil de Firestore.</p>
+    <a class="guide-link" href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google AI Studio ↗</a>
+    <div class="consent"><input id="termsAccepted" type="checkbox"><label for="termsAccepted">Leí y comprendí las condiciones de uso, la responsabilidad profesional y la guía de Gemini. Entiendo que debo revisar y validar todo resultado de IA y que no debo ingresar información protegida sin autorización.</label></div>
+    <p class="hint">La aceptación se registrará en el perfil de la cuenta con versión y fecha del servidor. Será necesaria para ingresar al entorno pericial.</p>
+  </section>
   <section id="authArea" class="grid">
     <article class="panel">
       <h2>Crear una cuenta</h2>
@@ -76,6 +108,14 @@
       <label for="profileUsername">Nombre de usuario único</label><input id="profileUsername" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}">
       <label for="profileIdentifierType">Identificador adicional (opcional)</label><select id="profileIdentifierType"><option value="">No informar</option><option value="dni">DNI</option><option value="lp">LP</option><option value="nick">Nick</option></select>
       <label for="profileIdentifierValue">Número o valor (opcional)</label><input id="profileIdentifierValue" maxlength="80">
+      <div class="institution-note"><strong>Dependencia institucional fija para todos los usuarios:</strong><br>Policía de la Ciudad · Superintendencia de Policía Científica · División Ingeniería Vial · Sección Investigación Científica Vial.</div>
+      <div class="form-grid">
+        <div><label for="profileHierarchy">Jerarquía / cargo</label><input id="profileHierarchy" maxlength="100" placeholder="Ej.: Oficial Mayor" required></div>
+        <div><label for="profileLegajo">Legajo (si corresponde)</label><input id="profileLegajo" maxlength="40" placeholder="Número de legajo"></div>
+        <div><label for="profileProfessionalTitle">Título profesional</label><input id="profileProfessionalTitle" maxlength="140" placeholder="Ej.: Técnico Superior en Criminalística"></div>
+        <div><label for="profileSpecialization">Especialización</label><input id="profileSpecialization" maxlength="160" placeholder="Ej.: Accidentología Vial"></div>
+        <div class="wide"><label for="profileSignature">Firma profesional / texto identificatorio</label><input id="profileSignature" maxlength="240" placeholder="Texto que identificará al profesional en el informe"></div>
+      </div>
       <button type="submit">Enviar perfil para aprobación</button>
     </form>
   </section>
@@ -83,6 +123,19 @@
   <section id="accountArea" class="panel hidden">
     <div class="account"><div><h2>Mi cuenta</h2><div id="accountSummary" class="user"></div></div><button id="logoutAccount" class="secondary">Cerrar sesión</button></div>
     <div id="accountState" class="status"></div><p id="accountPlanSummary" class="hint" aria-live="polite">Consultando plan de cuenta…</p><div class="row"><button id="resendVerification" class="secondary hidden" type="button">Reenviar verificación</button><button id="checkVerification" class="secondary hidden" type="button">Ya verifiqué mi correo</button></div>
+    <div id="termsRenewal" class="status warn hidden">Para continuar debés aceptar la versión vigente de las condiciones. Marcá la casilla de aceptación que aparece al inicio de esta página y luego pulsá el botón siguiente.<div><button id="acceptTermsButton" type="button">Registrar aceptación</button></div></div>
+    <form id="professionalForm" class="hidden">
+      <h2>Datos profesionales individuales</h2>
+      <p class="hint">Estos datos personalizan tu identificación y firma. La dependencia institucional no se modifica.</p>
+      <div class="form-grid">
+        <div><label for="accountHierarchy">Jerarquía / cargo</label><input id="accountHierarchy" maxlength="100" required></div>
+        <div><label for="accountLegajo">Legajo (si corresponde)</label><input id="accountLegajo" maxlength="40"></div>
+        <div><label for="accountProfessionalTitle">Título profesional</label><input id="accountProfessionalTitle" maxlength="140"></div>
+        <div><label for="accountSpecialization">Especialización</label><input id="accountSpecialization" maxlength="160"></div>
+        <div class="wide"><label for="accountSignature">Firma profesional / texto identificatorio</label><input id="accountSignature" maxlength="240"></div>
+      </div>
+      <button type="submit">Guardar datos profesionales</button>
+    </form>
   </section>
 
   <section id="adminArea" class="panel hidden">
@@ -128,7 +181,30 @@
 
   const $ = id => document.getElementById(id);
   const globalStatus = $('globalStatus');
+  const TERMS_VERSION = '2026-12-20-v1';
+  const INSTITUTION = Object.freeze({
+    institution: 'Policía de la Ciudad',
+    superintendence: 'Superintendencia de Policía Científica',
+    division: 'División Ingeniería Vial',
+    section: 'Sección Investigación Científica Vial'
+  });
   let auth = null, db = null, usernameLoginCall = null, currentUser = null, currentProfile = null, adminActive = false, authStateVersion = 0, pendingProfileDraft = null, cachedUserDocs = [], cachedAuditDocs = [], userCursor = null, auditCursor = null, usersHasMore = false, auditHasMore = false;
+  function hasAcceptedTerms() { return $('termsAccepted').checked; }
+  function requireTerms() {
+    if (hasAcceptedTerms()) return true;
+    message('Antes de continuar, leé y aceptá las condiciones de uso y la guía de Gemini.', 'warn');
+    $('termsAccepted').focus();
+    return false;
+  }
+  function professionalFields(prefix) {
+    return {
+      hierarchy: $(prefix + 'Hierarchy').value.trim(),
+      legajo: $(prefix + 'Legajo').value.trim(),
+      professionalTitle: $(prefix + 'ProfessionalTitle').value.trim(),
+      specialization: $(prefix + 'Specialization').value.trim(),
+      professionalSignature: $(prefix + 'Signature').value.trim()
+    };
+  }
 
   function message(text, type='warn') {
     globalStatus.textContent = text;
@@ -183,6 +259,7 @@
   $('registerForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!auth) return message('Primero debe configurarse Firebase.', 'warn');
+    if (!requireTerms()) return;
     const name = $('regName').value.trim();
     const username = cleanUsername($('regUsername').value);
     const email = $('regEmail').value.trim().toLowerCase();
@@ -209,6 +286,7 @@
   $('loginForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!auth) return message('Primero debe configurarse Firebase.', 'warn');
+    if (!requireTerms()) return;
     try {
       const identificador = $('loginEmail').value.trim();
       const password = $('loginPassword').value;
@@ -251,12 +329,17 @@
     const displayName = $('profileName').value.trim();
     const type = $('profileIdentifierType').value;
     const value = $('profileIdentifierValue').value.trim();
+    const professional = professionalFields('profile');
+    if (!professional.hierarchy) return message('Completá tu jerarquía o cargo.', 'bad');
+    if (!requireTerms()) return;
     if (!validUsername(username)) return message('El nombre de usuario debe tener entre 3 y 24 caracteres válidos.', 'bad');
     if (Boolean(type) !== Boolean(value)) return message('Completá ambos campos del identificador adicional o dejalos vacíos.', 'bad');
     try {
       const batch = writeBatch(db);
       const profile = {
         uid: profileUser.uid, username, displayName, email: profileUser.email,
+        ...professional, institution: INSTITUTION,
+        termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
         status: 'pending', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       };
       if (type && value) { profile.identifierType = type; profile.identifierValue = value; }
@@ -356,6 +439,15 @@
     }
     currentProfile = profileSnap.data();
     show('accountArea',true);
+    const acceptedCurrentTerms = currentProfile.termsVersion === TERMS_VERSION && !!currentProfile.termsAcceptedAt;
+    show('termsRenewal',!acceptedCurrentTerms);
+    $('professionalForm').classList.remove('hidden');
+    $('accountHierarchy').value = currentProfile.hierarchy || '';
+    $('accountLegajo').value = currentProfile.legajo || '';
+    $('accountProfessionalTitle').value = currentProfile.professionalTitle || '';
+    $('accountSpecialization').value = currentProfile.specialization || '';
+    $('accountSignature').value = currentProfile.professionalSignature || '';
+    if (!acceptedCurrentTerms) $('accountState').textContent += ' Para habilitar el entorno, aceptá las condiciones vigentes.';
     $('accountSummary').textContent = (currentProfile.displayName || user.email) + ' · ' + user.email;
     const labels = {pending:'Pendiente de aprobación',approved:'Cuenta aprobada',suspended:'Cuenta suspendida',rejected:'Solicitud rechazada'};
     const status = currentProfile.status || 'pending';
@@ -369,6 +461,31 @@
     show('adminArea',adminActive);
     if (adminActive) { await loadUsers(); await loadAudit(); }
   }
+
+
+  $('acceptTermsButton').addEventListener('click', async () => {
+    if (!currentUser || !currentProfile || !hasAcceptedTerms()) return requireTerms();
+    const stateVersion = authStateVersion;
+    try {
+      await updateDoc(doc(db,'users',currentUser.uid),{termsVersion:TERMS_VERSION,termsAcceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      if (stateVersion !== authStateVersion || auth.currentUser?.uid !== currentUser.uid) return;
+      currentProfile.termsVersion = TERMS_VERSION;
+      show('termsRenewal',false);
+      message('Aceptación registrada. Ya podés continuar cuando tu cuenta esté aprobada.', 'good');
+    } catch (error) { message(errorText(error),'bad'); }
+  });
+
+  $('professionalForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser || !currentProfile) return;
+    const professional = professionalFields('account');
+    if (!professional.hierarchy) return message('Completá tu jerarquía o cargo.', 'bad');
+    try {
+      await updateDoc(doc(db,'users',currentUser.uid),{...professional,updatedAt:serverTimestamp()});
+      currentProfile = {...currentProfile,...professional};
+      message('Datos profesionales actualizados.', 'good');
+    } catch (error) { message(errorText(error),'bad'); }
+  });
 
   $('resendVerification').addEventListener('click', async () => {
     if (!currentUser || currentUser.emailVerified) return;
