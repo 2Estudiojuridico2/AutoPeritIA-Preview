@@ -730,8 +730,9 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
   const estadoIA = document.getElementById('apiStatus');
   if (estadoIA) estadoIA.textContent = `Redactando texto con ${aiConfig.providerLabel} · ${modelo}...`;
 
+  let controlador = null;
   try {
-    const controlador = new AbortController();
+    controlador = new AbortController();
     controladorGeneracionInforme = controlador;
     const temporizador = window.setTimeout(() => controlador.abort(), 150000);
     let texto;
