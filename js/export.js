@@ -87,6 +87,17 @@ function actualizarNotaElevacion() {
     documentacion.push('[✓] ' + (detalleOtros || 'Otra documentación complementaria (se adjunta por separado)'));
   }
 
+  const perfilProfesional = window.AUTOPERITIA_PERFIL && typeof window.AUTOPERITIA_PERFIL === 'object'
+    ? window.AUTOPERITIA_PERFIL
+    : null;
+  const identificacionProfesional = perfilProfesional
+    ? [
+        perfilProfesional.hierarchy,
+        perfilProfesional.legajo ? 'Legajo Nº ' + perfilProfesional.legajo : '',
+        perfilProfesional.displayName
+      ].map(valor => String(valor || '').trim()).filter(Boolean).join(', ')
+    : 'Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA';
+
   const nota = `Sección Investigación Científica Vial
 Informe Técnico Nº ${num}/2026
 
@@ -95,7 +106,7 @@ Ciudad Autónoma de Buenos Aires, ${dia} de ${mes} de ${anio}.
 A la Fiscalía Flagrancia ${fisc}
 S................/................D.
 
-Tengo el agrado de dirigirme a Ud., en relación al Sumario N° ${sum}/2026, instruidas por la CV ${cv}, caratulado ${carat}, con el fin de remitir el trabajo realizado por el Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA, numerario de esta Sección Investigación Científica Vial,
+Tengo el agrado de dirigirme a Ud., en relación al Sumario N° ${sum}/2026, instruidas por la CV ${cv}, caratulado ${carat}, con el fin de remitir el trabajo realizado por ${identificacionProfesional}, numerario de esta Sección Investigación Científica Vial,
 
 ${resumenLineas}
 
