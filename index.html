@@ -175,21 +175,21 @@
       <div id="sub-generales">
         <div class="row-3">
           <div>
-            <label>N° Informe Técnico</label>
+            <label for="numInforme">N° Informe Técnico</label>
             <input type="text" id="numInforme" placeholder="Ej: 2971-25" oninput="actualizarNotaElevacion()">
           </div>
           <div>
-            <label>Sumario / Actuaciones (Ref. Srio.)</label>
+            <label for="sumario">Sumario / Actuaciones (Ref. Srio.)</label>
             <input type="text" id="sumario" placeholder="Ej: 720491" oninput="actualizarNotaElevacion()">
           </div>
           <div>
-            <label>Comisaría Vecinal</label>
+            <label for="comisaria">Comisaría Vecinal</label>
             <input type="text" id="comisaria" placeholder="Ej: 10B" oninput="actualizarNotaElevacion()">
           </div>
         </div>
         <div class="row-3" style="margin-top:8px;">
           <div>
-            <label>Fiscalía (UFLA)</label>
+            <label for="fiscalia">Fiscalía (UFLA)</label>
             <select id="fiscalia" onchange="actualizarNotaElevacion()">
               <option value="OESTE">UFLA OESTE</option>
               <option value="NORTE">UFLA NORTE</option>
@@ -198,17 +198,17 @@
             </select>
           </div>
           <div>
-            <label>Carátula</label>
+            <label for="caratula">Carátula</label>
             <input type="text" id="caratula" value="LESIONES CULPOSAS" oninput="actualizarNotaElevacion()">
           </div>
           <div>
-            <label>Hora de Arribo</label>
+            <label for="horaArribo">Hora de Arribo</label>
             <input type="time" id="horaArribo">
           </div>
         </div>
 
         <div style="margin-top:8px; background:#131c31; padding:10px; border-radius:8px; border:1px solid var(--border);">
-          <label>Fecha del Escrito del Informe Técnico:</label>
+          <label for="fechaInformeInput">Fecha del Escrito del Informe Técnico:</label>
           <div class="row-2">
             <input type="date" id="fechaInformeInput">
             <label class="checkbox-inline">
@@ -219,7 +219,7 @@
         </div>
 
         <div style="margin-top:8px;">
-          <label>Efectivo de Consigna (Jerarquía, Nombre, LP y Dependencia):</label>
+          <label for="consigna">Efectivo de Consigna (Jerarquía, Nombre, LP y Dependencia):</label>
           <input type="text" id="consigna" placeholder="Ej: jerarquía, nombre, LP y dependencia del personal interviniente">
         </div>
       </div>
@@ -227,7 +227,7 @@
       <!-- SUB-SOLAPA 2 -->
       <div id="sub-ocular" class="hidden">
         <div>
-          <label>Lugar del Relevamiento (Calle/Intersección y Sentido en CABA):</label>
+          <label for="lugarHecho">Lugar del Relevamiento (Calle/Intersección y Sentido en CABA):</label>
           <div style="display:flex; gap:6px;">
             <input type="text" id="lugarHecho" placeholder="Ej: Av. General Paz (sentido Sur) y bajada Nasarre" oninput="sincronizarResumenVehiculos()">
             <button type="button" style="flex:0 0 auto; width:auto; padding:0 12px; background:#334155; color:white;" onclick="obtenerGPS()">📍 GPS</button>
@@ -236,7 +236,7 @@
 
         <div class="row-3" style="margin-top:8px;">
           <div>
-            <label>Estado de Calzada</label>
+            <label for="ocularCalzada">Estado de Calzada</label>
             <select id="ocularCalzada">
               <option value="" selected disabled>Seleccionar / No informado</option>
               <option value="calzada asfáltica en condiciones operativas y seca">Asfáltica operativa y seca</option>
@@ -246,7 +246,7 @@
             </select>
           </div>
           <div>
-            <label>Iluminación</label>
+            <label for="ocularLuz">Iluminación</label>
             <select id="ocularLuz">
               <option value="" selected disabled>Seleccionar / No informado</option>
               <option value="iluminación natural diurna">Natural diurna</option>
@@ -256,7 +256,7 @@
             </select>
           </div>
           <div>
-            <label>Preservación de Escena</label>
+            <label for="ocularEscena">Preservación de Escena</label>
             <select id="ocularEscena">
               <option value="" selected disabled>Seleccionar / No informado</option>
               <option value="removida">Removida al arribo</option>
@@ -267,7 +267,7 @@
         </div>
 
         <div style="margin-top:8px;">
-          <label>Observaciones de Inspección Ocular, Huellas y Vestigios en Calzada:</label>
+          <label for="ocularDetalle">Observaciones de Inspección Ocular, Huellas y Vestigios en Calzada:</label>
           <textarea id="ocularDetalle" placeholder="Describí traza, carriles, señalización, huellas de frenado/derrape, restos plásticos, vidrios, fluidos o ausencia de vestigios..."></textarea>
         </div>
 
@@ -446,11 +446,11 @@
 
         <div class="row-3">
           <div>
-            <label>Número / Etiqueta:</label>
+            <label for="croquisEtiqueta">Número / Etiqueta:</label>
             <input type="text" id="croquisEtiqueta" value="V1" placeholder="Ej: V1 / 3,20 m / Pare" oninput="actualizarValorCotaSeleccionada(this.value)">
           </div>
           <div>
-            <label>Tipo de Cartelería Vial:</label>
+            <label for="croquisCartelTipo">Tipo de Cartelería Vial:</label>
             <select id="croquisCartelTipo" onchange="actualizarTipoCartelSeleccionado(this.value);">
               <option value="PARE">Reglamentaria: PARE</option>
               <option value="CEDA EL PASO">Reglamentaria: CEDA EL PASO</option>
@@ -475,7 +475,7 @@
             </select>
           </div>
           <div>
-            <label>Rotación elemento (grados):</label>
+            <label for="croquisRotacion">Rotación elemento (grados):</label>
             <input type="number" id="croquisRotacion" value="0" min="-180" max="180" step="15" oninput="rotarElementoSeleccionado()">
           </div>
         </div>
@@ -518,11 +518,11 @@
         </div>
         <div class="row-2">
           <div>
-            <label>Condición / Observación del Croquis:</label>
+            <label for="croquisCondicion">Condición / Observación del Croquis:</label>
             <input type="text" id="croquisCondicion" placeholder="Describí únicamente las condiciones y observaciones verificadas" oninput="dibujarCroquis()">
           </div>
           <div>
-            <label>Datos recogidos en escena (Sumario / Cooperación):</label>
+            <label for="croquisCooperacion">Datos recogidos en escena (Sumario / Cooperación):</label>
             <input type="text" id="croquisCooperacion" placeholder="Ej: Personal Comisaría Vecinal / Cooperación en corte de tránsito">
           </div>
         </div>
