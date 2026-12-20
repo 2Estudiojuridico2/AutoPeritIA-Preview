@@ -484,3 +484,25 @@
     white-space: normal;
   }
 }
+
+/* En móvil, la vista previa del informe se adapta al ancho disponible.
+   La salida A4 de Word/impresión se construye en js/export.js y conserva sus medidas físicas. */
+@media (max-width: 760px) {
+  .paper-sheet-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    padding: 7px;
+  }
+  #hojaOficial.paper-sheet {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: clamp(18px, 5vw, 28px);
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+}
