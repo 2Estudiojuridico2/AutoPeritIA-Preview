@@ -592,7 +592,16 @@ async function probarConexionIA() {
 }
 async function probarConexionGemini() { return probarConexionIA(); }
 
+let controladorGeneracionInforme = null;
+
+function cancelarGeneracionInformeIA() {
+  if (controladorGeneracionInforme && !controladorGeneracionInforme.signal.aborted) {
+    controladorGeneracionInforme.abort();
+  }
+}
+
 async function generarInforme() {
+  if (controladorGeneracionInforme) return;
   if (textoEditadoManualmente) {
     const seguir = confirm('Ya realizaste ediciones manuales en el texto del informe. ¿Deseás regenerar con IA de todos modos?');
     if (!seguir) return;
@@ -615,7 +624,7 @@ VEHÍCULO ${i + 1}:
 - Sistemas de seguridad / mecánica: ${v.sistemas || 'No evaluados'}
 `).join('\n');
 
-  const SYSTEM_PROMPT = `Actúa como un Perito Oficial en Accidentología Vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu función es redactar el Informe Técnico Pericial mejorando la sintaxis, cohesión técnica y ortografía, SIN REDUCIR NI OMITIR NINGÚN DATO técnico proporcionado. Si se adjuntan fotografías, utilizalas exclusivamente como apoyo visual para respaldar, precisar o contextualizar los daños que ya fueron consignados en los datos de inspección de cada vehículo. Integrá cualquier observación pertinente dentro del apartado «Daños estructurales y vestigios constatados» del vehículo al que esté expresamente asociada; nunca generes un apartado, título, listado ni análisis fotográfico independiente, ni describas las imágenes una por una como un producto separado. Las fotografías no autorizan a incorporar daños nuevos que no hayan sido mencionados en el relevamiento, ni a asignar una imagen a un vehículo cuando esa correspondencia no esté expresamente identificada. No repitas epígrafes. No infieras causalidad, mecánica, identidad ni correspondencias no demostradas.
+  const SYSTEM_PROMPT = `Actuá como redactor técnico especializado en informes periciales de accidentología vial de la Policía de la Ciudad Autónoma de Buenos Aires (CABA). Tu tarea es transformar exclusivamente los datos escritos que aporta el operador en un cuerpo de informe técnico claro, preciso, cohesionado y profesional. Mejorá ortografía, puntuación, concordancia, sintaxis y fluidez, pero conservá íntegramente los hechos, el alcance de las constataciones y la terminología utilizada por el operador. No recibís ni examinás fotografías, croquis ni otros archivos visuales: no afirmes haberlos visto ni extraigas de ellos observaciones. El sistema incorpora localmente los anexos y la maquetación. Tu función se limita a redactar el texto a partir de los datos escritos.
 
 REGLAS ESTRICTAS DE FIDELIDAD Y CANTIDAD DE VEHÍCULOS:
 1. NO resumas ni recortes información: desarrolla íntegramente todos los detalles de inspección ocular, posición final, daños y sistemas aportados.
@@ -670,7 +679,7 @@ CRITERIOS DE DESARROLLO TÉCNICO Y RIGOR DESCRIPTIVO:
 7. Incorporá las notas adicionales o el dictado de campo en la sección que corresponda por su contenido, sin duplicarlas ni alterar su sentido. Si una nota no permite determinar con certeza dónde ubicarla, conservá su contenido sin asignarle una interpretación técnica.
 8. Diferenciá lo observado directamente de la información aportada por terceros. No transformes una referencia de la consigna policial o de otra persona en una constatación propia del perito.
 9. No infieras mecánica del hecho, causalidad, compatibilidad física o mecánica, transferencia de energía, punto de impacto, velocidad, trayectoria ni atribución de roles. La tarea es describir técnicamente lo relevado, no reconstruir el suceso.
-10. La precisión prevalece sobre la extensión: ampliá la redacción para hacerla comprensible y completa, pero nunca agregues datos para darle apariencia de mayor desarrollo. Todo dato debe poder rastrearse a un campo o nota proporcionada.
+10. La precisión prevalece sobre la extensión: ampliá la redacción para hacerla comprensible y completa, pero nunca agregues datos para darle apariencia de mayor desarrollo. Todo dato debe poder rastrearse a un campo o nota proporcionada.\n11. FIDELIDAD LÉXICA OBLIGATORIA: conservá las palabras técnicas concretas que utiliza el operador para nombrar piezas, componentes, sectores, laterales, orientaciones, tipos de deformación, vestigios y sistemas. No las reemplaces por sinónimos, términos aproximados ni vocabulario más general. Por ejemplo, no sustituyas «guardabarros» por «paragolpes», «lateral izquierdo» por «lateral derecho», «hundimiento» por «deformación» ni «abrasión» por «roce». Solo corregí errores ortográficos inequívocos; si una palabra parece ambigua, inusual o posiblemente mal dictada, mantenela y no adivines.\n12. NO ALTERACIÓN DE DATOS: copiá exactamente patentes, números, fechas, horas, siglas, nombres propios, marcas, modelos, cantidades, medidas y referencias administrativas. No cambies dígitos, guiones, barras, letras ni el orden de identificadores. No normalices ni completes datos.\n13. DISTINCIÓN ENTRE CORRECCIÓN Y REESCRITURA: podés mejorar la construcción de las oraciones y unir ideas relacionadas, pero no cambies el sujeto de una observación, su ubicación, lateralidad, cantidad, intensidad, temporalidad ni grado de certeza. No conviertas «se observa», «se informa», «no se pudo verificar» o «no evaluado» en afirmaciones categóricas distintas.\n14. TRAZABILIDAD: cada oración técnica debe poder vincularse con uno o más datos escritos de entrada. Si no podés redactarla sin inferir, conservá la expresión original o indicá que el dato no fue precisado. No completes vacíos con conocimiento general.
 
 CIERRE DEL CUERPO TÉCNICO
 No redactes una sección CONCLUSIÓN, no incluyas una recomendación de derivación institucional y no agregues la fórmula “Es todo cuanto tengo para informar.-”. AutoPeritIA incorpora esos tres elementos una sola vez, después del cuerpo técnico. No repitas la recomendación institucional en ninguna otra sección.`;
@@ -712,67 +721,18 @@ NOTAS ADICIONALES / DICTADO EN CAMPO:
 ${document.getElementById('notasExtra').value || 'Ninguna.'}
   `.trim();
 
-  const contextoFotografico = (Array.isArray(fotosAnexo) ? fotosAnexo : []).map((foto, indice) => ({
-    numero: indice + 1,
-    epigrafe: foto.epigrafe || '',
-    sectorToma: foto.sectorToma || '',
-    vehiculoAsociado: foto.vehiculoId || 'No asociado'
-  }));
-  const elementosCroquisIA = Array.isArray(window.elementosCroquisAnexoII)
-    ? window.elementosCroquisAnexoII
-    : (typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis) ? elementosCroquis : []);
-  const contextoCroquis = elementosCroquisIA.map((elemento, indice) => ({
-    numero: indice + 1,
-    tipo: elemento.tipo || '',
-    etiqueta: elemento.texto || elemento.etiqueta || '',
-    x: elemento.x ?? null,
-    y: elemento.y ?? null,
-    rotacion: elemento.rotacion ?? null
-  }));
-  const contextoGPS = window.AutoPeritIAGPS || null;
-  const controlConsentimientoImagenes = document.getElementById('aiIncluirImagenes');
-  const incluirImagenes = controlConsentimientoImagenes?.checked === true;
-  // La autorización vale para una sola generación; nunca queda activada para la pericia siguiente.
-  if (controlConsentimientoImagenes && incluirImagenes) controlConsentimientoImagenes.checked = false;
-  const imagenesParaIA = incluirImagenes
-    ? (Array.isArray(fotosAnexo) ? fotosAnexo : []).slice(0, 6).map(foto => {
-        const dataUrl = String(foto.dataUrl || '');
-        const coincidencia = dataUrl.match(/^data:(image[/](?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
-        if (!coincidencia) return null;
-        return {
-          mimeType: coincidencia[1].toLowerCase(),
-          data: coincidencia[2],
-          dataUrl,
-          label: [foto.epigrafe || '', foto.sectorToma || ''].filter(Boolean).join(' · ')
-        };
-      }).filter(Boolean)
-    : [];
-  const controlCroquisIA = document.getElementById('aiIncluirCroquis');
-  const incluirCroquisIA = controlCroquisIA?.checked === true;
-  if (controlCroquisIA && incluirCroquisIA) controlCroquisIA.checked = false;
-  if (incluirCroquisIA) {
-    const dataUrlCroquis = String(window.croquisFijadoDataUrl || croquisFijadoDataUrl || '');
-    const coincidenciaCroquis = dataUrlCroquis.match(/^data:(image[/](?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
-    if (coincidenciaCroquis && dataUrlCroquis.length <= 8 * 1024 * 1024) {
-      imagenesParaIA.push({
-        mimeType: coincidenciaCroquis[1].toLowerCase(),
-        data: coincidenciaCroquis[2],
-        dataUrl: dataUrlCroquis,
-        label: 'Croquis vial fijado · Anexo II'
-      });
-    }
-  }
-  datosUsuario += `\n\nREFERENCIAS FOTOGRÁFICAS ESTRUCTURADAS:\n${JSON.stringify(contextoFotografico)}\n\nELEMENTOS ESTRUCTURADOS DEL CROQUIS (coordenadas del lienzo; no equivalen a medidas reales):\n${JSON.stringify(contextoCroquis)}\n\nGPS DEL RELEVAMIENTO (referencia cartográfica aproximada, no constatación pericial):\n${JSON.stringify(contextoGPS)}\n\nAPOYO FOTOGRÁFICO PARA LA DESCRIPCIÓN DE DAÑOS: ${imagenesParaIA.length ? 'Se adjuntan ' + imagenesParaIA.length + ' imagen(es) seleccionada(s) expresamente por el usuario. Utilizalas solo para respaldar o precisar los daños que ya constan en la inspección de cada vehículo, incorporando la observación pertinente dentro de la descripción del daño correspondiente. No crees un apartado de revisión/análisis fotográfico, no enumeres ni describas las fotografías por separado y no agregues daños que no hayan sido consignados en los datos de inspección. Si la imagen no está expresamente asociada a un vehículo, no le atribuyas esa correspondencia. El croquis, si fue adjuntado, sirve únicamente como referencia espacial y no como evidencia fotográfica de daños.' : 'No se transmitieron imágenes. No afirmes haber examinado fotografías ni croquis ni agregues observaciones visuales.'}\n`;
 
   const modelo = aiConfig.model;
   const btn = document.getElementById('btnGenerar');
   const output = document.getElementById('resultadoInforme');
   btn.disabled = true;
   btn.textContent = '⏳ Redactando...';
-  output.textContent = `Procesando con ${aiConfig.providerLabel} · ${modelo}...`;
+  const estadoIA = document.getElementById('apiStatus');
+  if (estadoIA) estadoIA.textContent = `Redactando texto con ${aiConfig.providerLabel} · ${modelo}...`;
 
   try {
     const controlador = new AbortController();
+    controladorGeneracionInforme = controlador;
     const temporizador = window.setTimeout(() => controlador.abort(), 150000);
     let texto;
     try {
@@ -780,15 +740,14 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         ...aiConfig,
         systemPrompt: SYSTEM_PROMPT,
         userPrompt: datosUsuario,
-        images: imagenesParaIA,
         signal: controlador.signal
       });
     } catch (error) {
       if (error.name === 'AbortError') {
-        throw new Error('La solicitud superó los 150 segundos. Revisá tu conexión y volvé a intentar; no se modificaron los datos cargados.');
+        throw new Error('La redacción fue cancelada o superó el límite de 150 segundos. Los datos cargados y el informe anterior se conservaron.');
       }
       if (error.name === 'TypeError') {
-        throw new Error(`No se pudo conectar con ${aiConfig.providerLabel}. Revisá Internet, VPN, firewall y permisos de acceso del navegador.`);
+        throw new Error(`No se pudo establecer conexión con ${aiConfig.providerLabel}. Comprobá Internet y volvé a intentar. Los datos locales no fueron modificados.`);
       }
       throw error;
     } finally {
@@ -796,6 +755,8 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     }
 
     const cuerpoExtraido = extraerCuerpoInformeGenerado(texto);
+    const dominiosOriginales = vehiculosList.map(v => String(v.dominio || '').trim()).filter(Boolean);
+    const dominiosAlterados = dominiosOriginales.filter(dominio => !cuerpoExtraido.includes(dominio));
     const cuerpoInforme = aplicarConclusionDeAlcanceLimitado(cuerpoExtraido);
     const encabezadoAdministrativo = construirEncabezadoAdministrativoInforme(fechaEscrito);
     const limpio = `${encabezadoAdministrativo}\n\n${cuerpoInforme}`;
@@ -803,6 +764,9 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     // Así los párrafos no dependen exclusivamente de la interpretación CSS de \n.
     output.innerText = limpio;
     textoEditadoManualmente = false;
+    if (estadoIA) estadoIA.textContent = dominiosAlterados.length
+      ? `ATENCIÓN: la IA no conservó literalmente estos dominios: ${dominiosAlterados.join(', ')}. Corregilos comparando con la carga original antes de emitir.`
+      : `Redacción recibida · ${aiConfig.providerLabel} · ${modelo}. Revisá los datos técnicos antes de firmar o emitir.`;
 
     const matchElem = limpio.match(/ELEMENTOS OFRECIDOS PARA ESTUDIO([\s\S]*?)DILIGENCIAS PRACTICADAS/);
     if (matchElem && matchElem[1]) {
@@ -818,8 +782,10 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
       alert('El informe fue redactado, pero no pudo guardarse en la base local. Conservá o exportá el texto antes de cerrar la aplicación.');
     }
   } catch (error) {
-    output.textContent = `No se pudo completar la redacción:\n${error.message}`;
+    if (estadoIA) estadoIA.textContent = `No se pudo completar la redacción: ${error.message}`;
+    else alert(`No se pudo completar la redacción: ${error.message}`);
   } finally {
+    if (controladorGeneracionInforme === controlador) controladorGeneracionInforme = null;
     btn.disabled = false;
     btn.textContent = '✨ Redactar Informe Completo';
   }
