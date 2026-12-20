@@ -326,7 +326,12 @@ function aplicarPreferenciasCaso(preferencias) {
   return true;
 }
 
-const requestDB = indexedDB.open("PericiasVialesCABA_DB", 4);
+// El control de acceso establece el nombre de DB antes de cargar este módulo.
+const nombreDBAutoPeritIA = typeof window.AUTOPERITIA_DB_NAME === 'string' &&
+  /^PericiasVialesCABA_DB(?:_[A-Za-z0-9_-]+)?$/.test(window.AUTOPERITIA_DB_NAME)
+  ? window.AUTOPERITIA_DB_NAME
+  : 'PericiasVialesCABA_DB';
+const requestDB = indexedDB.open(nombreDBAutoPeritIA, 4);
 requestDB.onupgradeneeded = (e) => {
   db = e.target.result;
   let storeInformes;
