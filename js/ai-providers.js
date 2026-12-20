@@ -5,8 +5,8 @@
       label: 'Google Gemini',
       models: [
         { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · recomendado / estable' },
-        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite · liviano' },
-        { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon · avanzado (puede requerir habilitación)' }
+        { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview · razonamiento (vista previa)' },
+        { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview · alternativo (vista previa)' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
@@ -14,7 +14,7 @@
       label: 'OpenAI · ChatGPT',
       models: [
         { value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra · avanzado' },
-        { value: 'gpt-6-sol', label: 'GPT-6 Sol · equilibrado' },
+        { value: 'gpt-6.2-sol', label: 'GPT-6.2 Sol · equilibrado' },
         { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · rápido' }
       ],
       placeholder: 'API Key de OpenAI'
@@ -22,9 +22,9 @@
     anthropic: {
       label: 'Anthropic · Claude',
       models: [
-        { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 · equilibrado' },
-        { value: 'claude-opus-4-20250514', label: 'Claude Opus 4 · avanzado' },
-        { value: 'claude-3-5-haiku-20241022', label: 'Claude Haiku 3.5 · rápido' }
+        { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 · equilibrado' },
+        { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 · avanzado' },
+        { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 · rápido' }
       ],
       placeholder: 'API Key de Anthropic'
     }
@@ -133,6 +133,8 @@
   async function fetchResiliente(url, opciones = {}) {
     const maxIntentos = 3;
     const signal = opciones.signal;
+    const metodo = String(opciones.method || 'GET').toUpperCase();
+    const esLectura = metodo === 'GET' || metodo === 'HEAD';
     for (let intento = 0; intento < maxIntentos; intento++) {
       if (signal?.aborted) {
         const error = new Error('La solicitud fue cancelada.');
@@ -144,12 +146,13 @@
         response = await fetch(url, opciones);
       } catch (error) {
         if (error?.name === 'AbortError' || signal?.aborted) throw error;
-        if (!(error instanceof TypeError) || intento === maxIntentos - 1) throw error;
+        if (!esLectura || !(error instanceof TypeError) || intento === maxIntentos - 1) throw error;
         await esperarReintento(700 * (2 ** intento) + Math.floor(Math.random() * 500), signal);
         continue;
       }
 
-      if (![429, 502, 503, 504].includes(response.status) || intento === maxIntentos - 1) {
+      const reintentable = response.status === 429 || (esLectura && [502, 503, 504].includes(response.status));
+      if (!reintentable || intento === maxIntentos - 1) {
         return response;
       }
       const retryAfter = obtenerRetryAfter(response);
@@ -174,7 +177,18 @@
         throw new Error('Google respondió HTTP 404 sin contenido de error en GenerateContent. Esta respuesta no permite concluir que la API Key o el modelo sean inválidos; puede tratarse de una incidencia transitoria del servicio. Esperá unos minutos y volvé a probar. Si persiste, verificá el estado de Gemini API y conservá este diagnóstico.');
       }
       const detail = data.error?.message || data.message || data.raw || response.statusText || 'Sin detalle del proveedor.';
-      throw new Error(`Error de ${response.status} (${response.statusText || 'API'}): ${detail}`);
+      const diagnostico = response.status === 401 || response.status === 403
+        ? ' Verificá la clave API, sus permisos y el acceso del proyecto al modelo.'
+        : response.status === 404
+          ? ' Verificá que el identificador del modelo exista y esté disponible para esta cuenta.'
+          : response.status === 413
+            ? ' El contenido de la solicitud supera el tamaño admitido.'
+            : response.status === 429
+              ? ' Se alcanzó un límite de uso o cuota. Revisá los límites del proyecto y esperá el intervalo indicado por el proveedor.'
+              : response.status >= 500
+                ? ' El proveedor presenta un error temporal. Conservá los datos locales y reintentá más tarde.'
+                : '';
+      throw new Error(`Error de ${response.status} (${response.statusText || 'API'}): ${detail}${diagnostico}`);
     }
     return data;
   }
@@ -194,47 +208,43 @@
         : []
     }));
   }
-  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal, images = [] }) {
+  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal }) {
     if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
     if (!apiKey) throw new Error('Falta la clave API del proveedor seleccionado.');
+    if (typeof systemPrompt !== 'string' || typeof userPrompt !== 'string') {
+      throw new Error('La solicitud de redacción debe contener únicamente instrucciones y datos textuales.');
+    }
+    if (signal?.aborted) {
+      const error = new Error('La solicitud fue cancelada.');
+      error.name = 'AbortError';
+      throw error;
+    }
     let response, data, text;
     if (provider === 'google') {
-      const partsGoogle = [{ text: userPrompt }];
-      (Array.isArray(images) ? images : []).forEach((image, index) => {
-        partsGoogle.push({ text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
-        partsGoogle.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
-      });
       response = await fetchResiliente(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: partsGoogle }] })
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }]
+        })
       });
       data = await readJson(response);
       text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
     } else if (provider === 'openai') {
-      const contenidoOpenAI = [{ type: 'text', text: userPrompt }];
-      (Array.isArray(images) ? images : []).forEach((image, index) => {
-        contenidoOpenAI.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
-        contenidoOpenAI.push({ type: 'image_url', image_url: { url: image.dataUrl, detail: 'high' } });
-      });
       response = await fetchResiliente('https://api.openai.com/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: contenidoOpenAI }] })
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
       text = data.choices?.[0]?.message?.content;
       if (Array.isArray(text)) text = text.map(part => part.text || '').join('\n');
       text = String(text || '').trim();
     } else {
-      const contenidoAnthropic = [{ type: 'text', text: userPrompt }];
-      (Array.isArray(images) ? images : []).forEach((image, index) => {
-        contenidoAnthropic.push({ type: 'text', text: `Fotografía pericial ${index + 1}: ${image.label || 'sin epígrafe'}.` });
-        contenidoAnthropic.push({ type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } });
-      });
       response = await fetchResiliente('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         signal,
-        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: contenidoAnthropic }] })
+        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
       text = (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
