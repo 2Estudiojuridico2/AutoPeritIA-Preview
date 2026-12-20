@@ -761,6 +761,24 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     const cuerpoExtraido = extraerCuerpoInformeGenerado(texto);
     const dominiosOriginales = vehiculosList.map(v => String(v.dominio || '').trim()).filter(Boolean);
     const dominiosAlterados = dominiosOriginales.filter(dominio => !cuerpoExtraido.includes(dominio));
+    const fuenteTecnicaFiel = [
+      ...vehiculosList.flatMap(v => [v.tipo, v.marcaModelo, v.posicionFinal, v.danos, v.sistemas]),
+      document.getElementById('ocularCalzada')?.value,
+      document.getElementById('ocularLuz')?.value,
+      document.getElementById('ocularEscena')?.value,
+      document.getElementById('ocularDetalle')?.value,
+      document.getElementById('notasExtra')?.value
+    ].filter(Boolean).join(' ');
+    const numerosFuente = [...new Set(fuenteTecnicaFiel.match(/\\d+(?:[.,]\\d+)?/g) || [])];
+    const numerosRespuesta = new Set(cuerpoExtraido.match(/\\d+(?:[.,]\\d+)?/g) || []);
+    const numerosOmitidos = numerosFuente.filter(numero => !numerosRespuesta.has(numero));
+    const raicesOrientacion = ['izquierd', 'derech', 'delanter', 'posterior', 'anterior', 'frontal', 'traser'];
+    const orientacionesFuente = raicesOrientacion.filter(raiz => new RegExp('\\\\b' + raiz + '\\\\w*', 'i').test(fuenteTecnicaFiel));
+    const orientacionesOmitidas = orientacionesFuente.filter(raiz => !new RegExp('\\\\b' + raiz + '\\\\w*', 'i').test(cuerpoExtraido));
+    const advertenciasFidelidad = [];
+    if (dominiosAlterados.length) advertenciasFidelidad.push('dominios: ' + dominiosAlterados.join(', '));
+    if (numerosOmitidos.length) advertenciasFidelidad.push('referencias numéricas: ' + numerosOmitidos.join(', '));
+    if (orientacionesOmitidas.length) advertenciasFidelidad.push('lateralidad/orientación: ' + orientacionesOmitidas.join(', '));
     const cuerpoInforme = aplicarConclusionDeAlcanceLimitado(cuerpoExtraido);
     const encabezadoAdministrativo = construirEncabezadoAdministrativoInforme(fechaEscrito);
     const limpio = `${encabezadoAdministrativo}\n\n${cuerpoInforme}`;
@@ -768,9 +786,9 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     // Así los párrafos no dependen exclusivamente de la interpretación CSS de \n.
     output.innerText = limpio;
     textoEditadoManualmente = false;
-    if (estadoIA) estadoIA.textContent = dominiosAlterados.length
-      ? `ATENCIÓN: la IA no conservó literalmente estos dominios: ${dominiosAlterados.join(', ')}. Corregilos comparando con la carga original antes de emitir.`
-      : `Redacción recibida · ${aiConfig.providerLabel} · ${modelo}. Revisá los datos técnicos antes de firmar o emitir.`;
+    if (estadoIA) estadoIA.textContent = advertenciasFidelidad.length
+      ? `ATENCIÓN: el control automático detectó posibles omisiones o cambios en ${advertenciasFidelidad.join(' | ')}. Compará el texto con los campos originales antes de emitir.`
+      : `Redacción recibida · ${aiConfig.providerLabel} · ${modelo}. Control automático básico superado; revisá igualmente los datos técnicos antes de firmar o emitir.`;
 
     const matchElem = limpio.match(/ELEMENTOS OFRECIDOS PARA ESTUDIO([\s\S]*?)DILIGENCIAS PRACTICADAS/);
     if (matchElem && matchElem[1]) {
