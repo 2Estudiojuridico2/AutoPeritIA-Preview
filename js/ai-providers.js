@@ -225,7 +225,8 @@
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }]
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { maxOutputTokens: 16000, temperature: 0.25 }
         })
       });
       data = await readJson(response);
@@ -240,7 +241,7 @@
     } else if (provider === 'openai') {
       response = await fetchResiliente('https://api.openai.com/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
+        body: JSON.stringify({ model, max_completion_tokens: 16000, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
       const eleccionOpenAI = data.choices?.[0];
@@ -258,7 +259,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         signal,
-        body: JSON.stringify({ model, max_tokens: 12000, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
+        body: JSON.stringify({ model, max_tokens: 16000, temperature: 0.2, system: systemPrompt, messages: [{ role: 'user', content: userPrompt }] })
       });
       data = await readJson(response);
       if (data.stop_reason === 'max_tokens') {
