@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - evolucion-integral-multiusuario
+      - preview-source
     paths:
       - 'firebase/**'
       - 'clientes.html'
@@ -23,44 +24,15 @@ on:
       - '.github/workflows/firestore-rules.yml'
   workflow_dispatch:
 
-jobs:
-  lockfile:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Obtener código
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Generar lockfile reproducible
-        run: npm install --package-lock-only
-      - name: Guardar lockfile en la rama de desarrollo
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "build: fijar dependencias de seguridad"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+permissions:
+  contents: read
 
+jobs:
   rules-tests:
-    needs: lockfile
-    if: always() && (github.event_name == 'pull_request' || needs.lockfile.result == 'success')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref_name || github.sha }}
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
