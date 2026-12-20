@@ -3,7 +3,7 @@
 // el perfil aprobado y la aceptación vigente de condiciones.
 import { firebaseConfig, recaptchaSiteKey, firebaseConfigEstaCompleta } from './firebase-config.js?v=20261220-shared-config-v1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 
@@ -150,6 +150,13 @@ async function validarCuenta(user, sequence) {
     mostrarPantallaAcceso('Acceso individual', 'Ingresá con tu cuenta AutoPeritIA. Las cuentas invitadas requieren verificación y aprobación del titular.');
     return;
   }
+  try {
+    await reload(user);
+  } catch (_) {
+    mostrarPantallaAcceso('No se pudo verificar la cuenta', 'Necesitás conexión para confirmar el estado de tu correo y autorización. Intentá nuevamente.');
+    return;
+  }
+  if (sequence !== authStateSequence || auth.currentUser?.uid !== user.uid) return;
   if (!user.emailVerified) {
     mostrarPantallaAcceso('Verificá tu correo', 'La cuenta todavía no tiene el correo verificado. Completá la verificación desde el portal de acceso.');
     return;
