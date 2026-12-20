@@ -40,8 +40,13 @@
     <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+F" title="Atajo: Ctrl + Alt + F" onclick="cambiarTab('anexo', this)">📷 2. Anexo I <u>F</u>otos (<span id="fotoCount">0</span>)</button>
     <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+C" title="Atajo: Ctrl + Alt + C" onclick="cambiarTab('croquis', this)">🗺️ 3. Anexo II <u>C</u>roquis</button>
     <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+E" title="Atajo: Ctrl + Alt + E" onclick="cambiarTab('elevacion', this)">📨 4. Nota de <u>E</u>levación</button>
-    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+T" title="Atajo: Ctrl + Alt + T" onclick="cambiarTab('plantillas', this)">⚙️ 5. <u>T</u>extos Genéricos</button>
-    <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+B" title="Atajo: Ctrl + Alt + B" onclick="cambiarTab('basedatos', this)">🗄️ 6. <u>B</u>ase / Sync</button>
+    <details class="mobile-tools-menu">
+      <summary>🧰 Más herramientas</summary>
+      <div class="mobile-tools-menu-items">
+        <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+T" title="Atajo: Ctrl + Alt + T" onclick="cambiarTab('plantillas', this)">⚙️ 5. <u>T</u>extos Genéricos</button>
+        <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+B" title="Atajo: Ctrl + Alt + B" onclick="cambiarTab('basedatos', this)">🗄️ 6. <u>B</u>ase / Sync</button>
+      </div>
+    </details>
   </div>
 
 <section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 6 · Informe Técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:16.6667%"></span></div></section>
