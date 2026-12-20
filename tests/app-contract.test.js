@@ -827,6 +827,7 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
     textoFinal: 'Versión local'
   }];
   const eliminaciones = [];
+  const adjuntos = [];
   const alertas = [];
   let fallarSiguienteBorrado = false;
   let transaccionesIniciadas = 0;
@@ -868,21 +869,44 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
     getAll: () => solicitud(eliminaciones.map(item => ({ ...item }))),
     put(item) { eliminaciones.push(item); }
   };
+  const storeAdjuntos = {
+    index(nombre) {
+      return {
+        getAllKeys(rango) {
+          return solicitud(adjuntos.filter(item => String(item.periciaId) === String(rango.value))
+            .map(item => item.clave));
+        }
+      };
+    },
+    delete(clave) {
+      const indice = adjuntos.findIndex(item => item.clave === clave);
+      if (indice >= 0) adjuntos.splice(indice, 1);
+    },
+    put(item) {
+      const indice = adjuntos.findIndex(actual => actual.clave === item.clave);
+      if (indice >= 0) adjuntos[indice] = item;
+      else adjuntos.push(item);
+    }
+  };
   const baseDatos = {
     transaction() {
       transaccionesIniciadas++;
       solicitudesPendientes = 0;
       const snapshotRegistros = registros.map(item => ({ ...item }));
       const snapshotEliminaciones = eliminaciones.map(item => ({ ...item }));
+      const snapshotAdjuntos = adjuntos.map(item => ({ ...item }));
       const tx = {
         abortada: false,
         objectStore(nombre) {
-          return nombre === 'informes' ? storeInformes : storeEliminaciones;
+          if (nombre === 'informes') return storeInformes;
+          if (nombre === 'eliminaciones') return storeEliminaciones;
+          return storeAdjuntos;
         },
         abort() {
           tx.abortada = true;
           registros = snapshotRegistros;
           eliminaciones.splice(0, eliminaciones.length, ...snapshotEliminaciones);
+          adjuntos.splice(0, adjuntos.length, ...snapshotAdjuntos);
           queueMicrotask(() => tx.onabort && tx.onabort());
         }
       };
@@ -899,7 +923,19 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
   const sandbox = {
     window: {
       crypto: { randomUUID: () => 'fixture-conflicto-' + (++secuencia) },
-      AutoPeritIAAdjuntosLocales: { eliminarAdjuntosEnTransaccion() { return null; } }
+      AutoPeritIAAdjuntosLocales: {
+        async prepararRegistroParaPersistencia(registro) {
+          return { registro: { ...registro }, adjuntos: [] };
+        },
+        reubicarRegistroPreparado(paquete, nuevoId) {
+          return { registro: { ...paquete.registro, id: nuevoId }, adjuntos: paquete.adjuntos || [] };
+        },
+        eliminarAdjuntosEnTransaccion(tx, id) {
+          const req = tx.objectStore('adjuntos').index('periciaId').getAllKeys({ value: String(id) });
+          req.onsuccess = () => (req.result || []).forEach(clave => tx.objectStore('adjuntos').delete(clave));
+          return req;
+        }
+      }
     },
     localStorage: { getItem: () => '1' },
     db: baseDatos,
@@ -913,7 +949,7 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
     alert: mensaje => alertas.push(String(mensaje)),
     console: { error() {}, warn() {}, log() {} },
     Date, Math, JSON, String, Number, Array, Set, Object, encodeURIComponent,
-    queueMicrotask
+    IDBKeyRange: { only: value => ({ value }) }, queueMicrotask
   };
   const codigo = dbSource.slice(helperStart, helperEnd) +
     dbSource.slice(importStart) +
