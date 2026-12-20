@@ -751,7 +751,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         throw new Error('La redacción fue cancelada o superó el límite de 150 segundos. Los datos cargados y el informe anterior se conservaron.');
       }
       if (error.name === 'TypeError') {
-        throw new Error(`No se pudo establecer conexión con ${aiConfig.providerLabel}. Comprobá Internet y volvé a intentar. Los datos locales no fueron modificados.`);
+        throw new Error(`No se pudo establecer conexión con ${aiConfig.providerLabel}. Comprobá Internet, permisos CORS del navegador, VPN y firewall. Los datos locales y el informe anterior no fueron modificados.`);
       }
       throw error;
     } finally {
