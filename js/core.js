@@ -616,7 +616,7 @@ async function generarInforme() {
   const tpls = getTemplates();
   const fechaEscrito = obtenerFechaFormateadaInforme();
   const lugarRelevamientoIA = String(document.getElementById('lugarHecho')?.value || '[Completar]')
-    .replace(/\\s*(?:·|\\|)?\\s*GPS:\\s*-?\\d+(?:[.,]\\d+)?\\s*,\\s*-?\\d+(?:[.,]\\d+)?(?:\\s*\\(precisión estimada[^)]*\\))?/gi, '')
+    .replace(/\s*(?:·|\|)?\s*GPS:\s*-?\d+(?:[.,]\d+)?\s*,\s*-?\d+(?:[.,]\d+)?(?:\s*\(precisión estimada[^)]*\))?/gi, '')
     .trim() || '[Completar]';
 
   const bloquesVehiculos = vehiculosList.map((v, i) => `
