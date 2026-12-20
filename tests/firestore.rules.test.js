@@ -36,7 +36,10 @@ async function seedApprovedUser(uid, email) {
       email,
       status: 'approved',
       createdAt: 1,
-      updatedAt: 1
+      updatedAt: 1,
+      hierarchy: 'Perito de prueba',
+      termsVersion: '2026-12-20-v1',
+      termsAcceptedAt: new Date()
     });
   });
 }
@@ -57,7 +60,10 @@ async function createPendingProfile(db, uid, {
     email,
     status: 'pending',
     createdAt: 1,
-    updatedAt: 1
+    updatedAt: 1,
+    hierarchy: 'Perito de prueba',
+    termsVersion: '2026-12-20-v1',
+    termsAcceptedAt: new Date()
   };
   if (identifierType !== undefined) profile.identifierType = identifierType;
   if (identifierValue !== undefined) profile.identifierValue = identifierValue;
@@ -161,7 +167,10 @@ test('el nombre de usuario es obligatorio y los identificadores adicionales son 
     email: 'opcional@example.test',
     status: 'pending',
     createdAt: 1,
-    updatedAt: 1
+    updatedAt: 1,
+    hierarchy: 'Perito de prueba',
+    termsVersion: '2026-12-20-v1',
+    termsAcceptedAt: new Date()
   });
   batch.set(doc(db, 'usernames', 'cliente.opcional'), {
     uid: 'cliente-opcional',
@@ -239,7 +248,7 @@ test('un usuario no puede asignarse rol administrador', async () => {
   }));
 });
 
-test('el administrador puede consultar y administrar espacios de clientes', async () => {
+test('el administrador puede consultar perfiles, pero no acceder al espacio pericial de clientes', async () => {
   await seedApprovedUser('cliente-a', 'a@example.test');
 
   await env.withSecurityRulesDisabled(async context => {
@@ -255,7 +264,7 @@ test('el administrador puede consultar y administrar espacios de clientes', asyn
   }).firestore();
 
   await assertSucceeds(getDoc(doc(adminDb, 'users', 'cliente-a')));
-  await assertSucceeds(setDoc(doc(adminDb, 'tenants', 'cliente-a', 'records', 'admin-note'), {
+  await assertFails(setDoc(doc(adminDb, 'tenants', 'cliente-a', 'records', 'admin-note'), {
     title: 'Intervención administrativa'
   }));
 });
@@ -521,15 +530,18 @@ test('el acceso al tenant exige simultáneamente identidad propia, correo verifi
     const db = context.firestore();
     await setDoc(doc(db, 'users', 'cliente-aprobado'), {
       uid: 'cliente-aprobado', displayName: 'Aprobado', username: 'aprobado',
-      email: 'aprobado@example.test', status: 'approved', createdAt: new Date(), updatedAt: new Date()
+      email: 'aprobado@example.test', status: 'approved', createdAt: new Date(), updatedAt: new Date(),
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'users', 'cliente-pendiente'), {
       uid: 'cliente-pendiente', displayName: 'Pendiente', username: 'pendiente',
-      email: 'pendiente@example.test', status: 'pending', createdAt: new Date(), updatedAt: new Date()
+      email: 'pendiente@example.test', status: 'pending', createdAt: new Date(), updatedAt: new Date(),
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'users', 'cliente-suspendido'), {
       uid: 'cliente-suspendido', displayName: 'Suspendido', username: 'suspendido',
-      email: 'suspendido@example.test', status: 'suspended', createdAt: new Date(), updatedAt: new Date()
+      email: 'suspendido@example.test', status: 'suspended', createdAt: new Date(), updatedAt: new Date(),
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'roles', 'admin-activo'), { role: 'admin', active: true });
     await setDoc(doc(db, 'roles', 'admin-inactivo'), { role: 'admin', active: false });
@@ -563,7 +575,7 @@ test('el acceso al tenant exige simultáneamente identidad propia, correo verifi
   await assertFails(getDoc(doc(pending, 'tenants', 'cliente-pendiente', 'settings', 'preferencias')));
   await assertFails(getDoc(doc(suspended, 'tenants', 'cliente-suspendido', 'records', 'pericia-1')));
   await assertFails(getDoc(doc(other, 'tenants', 'cliente-aprobado', 'settings', 'preferencias')));
-  await assertSucceeds(getDoc(doc(activeAdmin, 'tenants', 'cliente-aprobado', 'records', 'pericia-1')));
+  await assertFails(getDoc(doc(activeAdmin, 'tenants', 'cliente-aprobado', 'records', 'pericia-1')));
   await assertFails(getDoc(doc(inactiveAdmin, 'tenants', 'cliente-aprobado', 'records', 'pericia-1')));
 });
 
