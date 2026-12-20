@@ -25,7 +25,7 @@ POLICÍA DE LA CIUDAD`;
   const segunda = titulo && especialidad
     ? titulo + ' con especialización en ' + especialidad
     : (titulo || (especialidad ? 'Especialización en ' + especialidad : ''));
-  return [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\\n');
+  return [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\n');
 }
 
 function construirPresentacionProfesionalInforme() {
