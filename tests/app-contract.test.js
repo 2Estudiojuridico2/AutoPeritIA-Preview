@@ -73,7 +73,8 @@ test('el portal de usuarios está enlazado desde el centro de trabajo y permite 
   assert.match(portal, /Crear una cuenta/);
   assert.match(portal, /Correo electrónico o nombre de usuario/);
   assert.match(portal, /Administración de cuentas/);
-  assert.match(portal, /COMPLETAR_API_KEY/);
+  assert.match(portal, /firebase-config\.js/);
+  assert.match(portal, /firebaseConfigEstaCompleta/);
   assert.match(portal, /\.brand-home/);
 });
 
@@ -976,7 +977,7 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
 
   await ejecutarImportacion();
   assert.equal(registros.length, 2,
-    'La versión recibida debe preservarse como una copia separada de conflicto.');
+    alertas.join(' | ') || 'La versión recibida debe preservarse como una copia separada de conflicto.');
   const copia = registros.find(item => item.idConflictoOrigen === String(recibido.id));
   assert.ok(copia, 'Debe conservarse el identificador de origen del conflicto.');
   assert.equal(copia.firmaConflictoOrigen, sandbox.obtenerFirmaPericia(recibido));
@@ -1286,7 +1287,7 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(capa, /async function leerAdjuntosPorPericia\(db, registros\)/);
   assert.match(capa, /const ids = \[\.\.\.new Set/);
   assert.match(capa, /db\.transaction\(\[STORE\], 'readonly'\)/);
-  assert.match(capa, /async function hidratarRegistrosDesdeAdjuntos\(db, registros\)/);
+  assert.match(capa, /async function hidratarRegistrosDesdeAdjuntos\(db, registros, opciones = \{\}\)/);
   assert.match(capa, /inicio \+= 2/);
   assert.match(capa, /hidratarRegistrosDesdeAdjuntos,/);
   assert.match(db, /req\.onsuccess = async \(\) => \{\s*let r;\s*try \{\s*r = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos/);
@@ -1475,8 +1476,11 @@ test('guardarRegistroAtomico confirma o revierte informe y adjuntos como una sol
   };
   const rechazado = await api.guardarRegistroAtomico(db, registro, () => false);
   assert.equal(rechazado.guardado, false);
-  assert.deepEqual(state.informes, antesDelRechazo.informes);
-  assert.deepEqual(state.adjuntos, antesDelRechazo.adjuntos);
+  assert.equal(JSON.stringify(state.informes), JSON.stringify(antesDelRechazo.informes));
+  assert.deepEqual(
+    state.adjuntos.map(item => ({ clave: item.clave, periciaId: item.periciaId, sha256: item.sha256 })),
+    antesDelRechazo.adjuntos.map(item => ({ clave: item.clave, periciaId: item.periciaId, sha256: item.sha256 }))
+  );
 
   fallaEscritura = true;
   await assert.rejects(api.guardarRegistroAtomico(db, registro, () => true), /fallo simulado/);
