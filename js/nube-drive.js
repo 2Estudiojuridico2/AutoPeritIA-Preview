@@ -1,4 +1,4 @@
-/* Respaldo en Google Drive institucional mediante OAuth 2.0 y Drive API. */
+/* Respaldo en Google Drive de la cuenta conectada mediante OAuth 2.0 y Drive API. */
 (function instalarRespaldoGoogleDrive() {
   'use strict';
   const CLAVE_CLIENTE = 'autoperitia_google_oauth_client_id';
@@ -2158,7 +2158,7 @@
     panel.id = 'panelDrivePeritIA';
     panel.style.cssText = 'margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:9px;background:#172033;';
     panel.innerHTML = `
-      <h3 style="margin:0 0 8px;">Respaldo en Google Drive institucional</h3>
+      <h3 style="margin:0 0 8px;">Respaldo en Google Drive de la cuenta conectada</h3>
       <p style="font-size:.88rem;color:var(--muted);">La base local funciona de forma independiente. Google Drive es opcional: elegí si querés sincronizar manualmente, solo con Wi-Fi cuando el navegador pueda identificarlo o con cualquier conexión.</p>
 
       <details class="sync-accordion" name="autoperitia-sync-options">
