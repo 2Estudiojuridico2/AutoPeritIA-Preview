@@ -12,11 +12,16 @@
     html, body { overscroll-behavior-y: none; }
     html.autoperitia-auth-lock .container,
     html.autoperitia-auth-denied .container { display:none !important; }
+    html:not(.autoperitia-auth-lock) #autoperitiaAccessFallback { display:none !important; }
   </style>
   <script>document.documentElement.classList.add('autoperitia-auth-lock');</script>
 </head>
 <body>
-
+<main id="autoperitiaAccessFallback" role="status" aria-live="polite" style="width:min(560px,calc(100% - 32px));margin:10vh auto;padding:26px;border:1px solid #35516f;border-radius:16px;background:#10243a;color:#edf6ff;font:15px/1.6 system-ui,sans-serif;text-align:center;">
+  <img src="./img/emblema-autoperitia.webp" alt="AutoPeritIA" style="width:76px;height:76px;object-fit:contain;">
+  <h1 style="font-size:1.35rem;">AutoPeritIA</h1>
+  <p>Validando el acceso seguro. Si esta pantalla no cambia, verificá tu conexión y actualizá la página.</p>
+</main>
 <div class="container">
   <header>
     <div>
