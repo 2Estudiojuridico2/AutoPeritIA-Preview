@@ -8,16 +8,34 @@
   const STORE = 'adjuntos';
   const MIME_PERMITIDOS = /^image\/(?:jpeg|png|webp)$/i;
   const cacheAdjuntosMemoria = new Map();
+  const CACHE_ADJUNTOS_MAX_ENTRADAS = 50;
+  const CACHE_ADJUNTOS_MAX_BYTES = 24 * 1024 * 1024;
+  let cacheAdjuntosBytes = 0;
+
+  function quitarDeCacheAdjuntos(clave) {
+    const anterior = cacheAdjuntosMemoria.get(clave);
+    if (!anterior) return;
+    cacheAdjuntosBytes = Math.max(0, cacheAdjuntosBytes - anterior.peso);
+    cacheAdjuntosMemoria.delete(clave);
+  }
 
   function cachearAdjunto(clave, origen, adjunto) {
-    cacheAdjuntosMemoria.delete(clave);
-    // Se conserva la identidad del Blob/File original mientras siga en memoria.
-    // Así, un autoguardado repetido no vuelve a leer ni calcular su SHA-256.
-    cacheAdjuntosMemoria.set(clave, { origen, adjunto });
-    // El caché solo evita recalcular hashes durante autoguardados recientes;
-    // limita su tamaño para no retener indefinidamente originales fotográficos.
-    while (cacheAdjuntosMemoria.size > 50) {
-      cacheAdjuntosMemoria.delete(cacheAdjuntosMemoria.keys().next().value);
+    // No conservar Data URL: son cadenas grandes que duplican en memoria
+    // el contenido binario. La caché retiene únicamente Blob/File por identidad.
+    quitarDeCacheAdjuntos(clave);
+    if (!(origen instanceof Blob) || !(adjunto?.blob instanceof Blob)) return;
+    const peso = Math.max(0, Number(adjunto.tamano) || adjunto.blob.size || 0);
+    if (!peso || peso > CACHE_ADJUNTOS_MAX_BYTES) return;
+
+    cacheAdjuntosMemoria.set(clave, { origen, adjunto, peso });
+    cacheAdjuntosBytes += peso;
+    // Límite combinado de entradas y bytes para no retener originales
+    // fotográficos de manera desproporcionada en teléfonos.
+    while (cacheAdjuntosMemoria.size > CACHE_ADJUNTOS_MAX_ENTRADAS ||
+           cacheAdjuntosBytes > CACHE_ADJUNTOS_MAX_BYTES) {
+      const masAntigua = cacheAdjuntosMemoria.keys().next().value;
+      if (masAntigua === undefined) break;
+      quitarDeCacheAdjuntos(masAntigua);
     }
   }
 
@@ -409,7 +427,6 @@
         throw new Error('La verificación SHA-256 de un anexo falló. La pericia no se abrió parcialmente.');
       }
       const dataUrl = await leerBlobComo(adjunto.blob, 'dataurl');
-      if (adjunto.rol !== 'foto-original') cachearAdjunto(adjunto.clave, dataUrl, adjunto);
       return dataUrl;
     };
 
@@ -491,6 +508,7 @@
 
   function limpiarCacheMemoria() {
     cacheAdjuntosMemoria.clear();
+    cacheAdjuntosBytes = 0;
   }
 
   function eliminarAdjuntosEnTransaccion(tx, idPericia) {
