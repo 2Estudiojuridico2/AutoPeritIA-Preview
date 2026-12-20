@@ -182,12 +182,6 @@
   const $ = id => document.getElementById(id);
   const globalStatus = $('globalStatus');
   const TERMS_VERSION = '2026-12-20-v1';
-  const INSTITUTION = Object.freeze({
-    institution: 'Policía de la Ciudad',
-    superintendence: 'Superintendencia de Policía Científica',
-    division: 'División Ingeniería Vial',
-    section: 'Sección Investigación Científica Vial'
-  });
   let auth = null, db = null, usernameLoginCall = null, currentUser = null, currentProfile = null, adminActive = false, authStateVersion = 0, pendingProfileDraft = null, cachedUserDocs = [], cachedAuditDocs = [], userCursor = null, auditCursor = null, usersHasMore = false, auditHasMore = false;
   function hasAcceptedTerms() { return $('termsAccepted').checked; }
   function requireTerms() {
@@ -338,7 +332,7 @@
       const batch = writeBatch(db);
       const profile = {
         uid: profileUser.uid, username, displayName, email: profileUser.email,
-        ...professional, institution: INSTITUTION,
+        ...professional,
         termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
         status: 'pending', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       };
