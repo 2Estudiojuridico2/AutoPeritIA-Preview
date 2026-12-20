@@ -79,7 +79,7 @@
       new Date().getFullYear());
     let periodo = String(registro?.periodoNumeracionCOP ?? '').trim();
     if (!periodo) {
-      try { periodo = String(localStorage.getItem('autoperitia_periodo_cop_' + anio) || '1').trim() || '1'; }
+      try { periodo = String(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('autoperitia_periodo_cop_' + anio) : 'autoperitia_periodo_cop_' + anio) || '1').trim() || '1'; }
       catch (_) { periodo = '1'; }
     }
     return [cop, anio, periodo].join('|');
