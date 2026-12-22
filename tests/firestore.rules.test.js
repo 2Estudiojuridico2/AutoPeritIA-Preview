@@ -38,7 +38,7 @@ async function seedApprovedUser(uid, email) {
       createdAt: 1,
       updatedAt: 1,
       hierarchy: 'Perito de prueba',
-      termsVersion: '2026-12-20-v1',
+      termsVersion: '2026-12-22-v3',
       termsAcceptedAt: new Date()
     });
   });
@@ -62,7 +62,7 @@ async function createPendingProfile(db, uid, {
     createdAt: 1,
     updatedAt: 1,
     hierarchy: 'Perito de prueba',
-    termsVersion: '2026-12-20-v1',
+    termsVersion: '2026-12-22-v3',
     termsAcceptedAt: new Date()
   };
   if (identifierType !== undefined) profile.identifierType = identifierType;
@@ -169,7 +169,7 @@ test('el nombre de usuario es obligatorio y los identificadores adicionales son 
     createdAt: 1,
     updatedAt: 1,
     hierarchy: 'Perito de prueba',
-    termsVersion: '2026-12-20-v1',
+    termsVersion: '2026-12-22-v3',
     termsAcceptedAt: new Date()
   });
   batch.set(doc(db, 'usernames', 'cliente.opcional'), {
@@ -531,17 +531,17 @@ test('el acceso al tenant exige simultáneamente identidad propia, correo verifi
     await setDoc(doc(db, 'users', 'cliente-aprobado'), {
       uid: 'cliente-aprobado', displayName: 'Aprobado', username: 'aprobado',
       email: 'aprobado@example.test', status: 'approved', createdAt: new Date(), updatedAt: new Date(),
-      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-22-v3', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'users', 'cliente-pendiente'), {
       uid: 'cliente-pendiente', displayName: 'Pendiente', username: 'pendiente',
       email: 'pendiente@example.test', status: 'pending', createdAt: new Date(), updatedAt: new Date(),
-      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-22-v3', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'users', 'cliente-suspendido'), {
       uid: 'cliente-suspendido', displayName: 'Suspendido', username: 'suspendido',
       email: 'suspendido@example.test', status: 'suspended', createdAt: new Date(), updatedAt: new Date(),
-      hierarchy: 'Perito de prueba', termsVersion: '2026-12-20-v1', termsAcceptedAt: new Date()
+      hierarchy: 'Perito de prueba', termsVersion: '2026-12-22-v3', termsAcceptedAt: new Date()
     });
     await setDoc(doc(db, 'roles', 'admin-activo'), { role: 'admin', active: true });
     await setDoc(doc(db, 'roles', 'admin-inactivo'), { role: 'admin', active: false });
