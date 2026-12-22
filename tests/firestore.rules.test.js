@@ -188,6 +188,53 @@ test('los operadores beta pueden enviar reportes propios y solo el administrador
   await assertSucceeds(getDoc(doc(adminDb, 'betaReports', 'reporte-a')));
 });
 
+test('solo el administrador puede actualizar el estado de un reporte beta', async () => {
+  await seedApprovedUser('beta-status', 'beta-status@example.test');
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users', 'beta-status'), {
+      username: 'beta.status',
+      displayName: 'Usuario de prueba',
+      status: 'approved',
+      emailVerified: true,
+      termsVersion: '2026-12-22-v3'
+    }, { merge: true });
+    await setDoc(doc(context.firestore(), 'betaReports', 'reporte-status'), {
+      uid: 'beta-status',
+      username: 'beta.status',
+      displayName: 'Usuario de prueba',
+      category: 'funcionamiento',
+      severity: 'media',
+      module: 'general',
+      description: 'El formulario de prueba presenta un comportamiento inesperado.',
+      appVersion: 'beta-2026-12-22',
+      deviceClass: 'desktop',
+      browserFamily: 'chrome',
+      status: 'open',
+      createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), 'roles', 'admin-status'), {
+      role: 'admin', active: true
+    });
+  });
+  const admin = env.authenticatedContext('admin-status', {
+    email: 'admin@example.test', email_verified: true
+  }).firestore();
+  const operator = env.authenticatedContext('beta-status', {
+    email: 'beta-status@example.test', email_verified: true
+  }).firestore();
+
+  await assertSucceeds(updateDoc(doc(admin, 'betaReports', 'reporte-status'), {
+    status: 'resolved', updatedAt: new Date()
+  }));
+  await assertFails(updateDoc(doc(operator, 'betaReports', 'reporte-status'), {
+    status: 'open', updatedAt: new Date()
+  }));
+  await assertFails(updateDoc(doc(admin, 'betaReports', 'reporte-status'), {
+    description: 'No se debe modificar la descripción original.',
+    updatedAt: new Date()
+  }));
+});
+
 test('un usuario pendiente no puede acceder a registros de trabajo', async () => {
   const db = env.authenticatedContext('cliente-pendiente', {
     email: 'pendiente@example.test',
