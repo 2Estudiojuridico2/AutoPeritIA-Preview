@@ -148,8 +148,8 @@
         <label for="modeloSelect">Modelo
           <select id="modeloSelect" aria-label="Modelo de inteligencia artificial" onchange="cancelarGeneracionInformeIA()"></select>
         </label>
-        <label class="ai-key-field" for="apiKeyInput">Clave API del proveedor seleccionado
-          <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Pegá tu clave API">
+        <label class="ai-key-field" for="apiKeyInput">Credencial del proveedor
+          <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Administrada de forma segura en el servidor" disabled>
         </label>
       </div>
       <p class="ai-text-only-note" style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
@@ -161,7 +161,7 @@
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
         <span class="api-status" id="apiStatus" aria-live="polite"></span>
       </div>
-      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> la clave API se conserva únicamente en la memoria de esta sesión y no se guarda en el almacenamiento local. La conexión se realiza directamente desde el navegador al proveedor seleccionado; por eso la clave puede quedar expuesta en el entorno del equipo y en las comunicaciones del navegador. Este mecanismo todavía no utiliza un servidor intermediario seguro y no está habilitado para uso institucional con datos reales o sensibles. La prueba de conexión transmite solo un texto de prueba. Al redactar, se envían al proveedor los datos textuales necesarios para elaborar el cuerpo del informe; no se envían imágenes, croquis, coordenadas GPS ni metadatos de esos anexos. Hasta implementar un intermediario autenticado, no utilices esta conexión directa con datos reales sensibles o sujetos a reserva.</p>
+      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> AutoPeritIA envía las solicitudes de IA mediante un servidor intermediario autenticado. Las claves de los proveedores se administran en el servidor y no se entregan al navegador. El servicio verifica la sesión, el correo verificado, la aprobación de la cuenta y límites de uso. Los textos necesarios para la tarea se transmiten al proveedor seleccionado para generar la respuesta; no se envían imágenes, croquis, coordenadas GPS ni metadatos de esos anexos. El servidor no registra el contenido de los textos. La protección de la credencial no modifica las políticas de tratamiento y retención de datos del proveedor externo: no transmitas información reservada o sensible sin la autorización institucional correspondiente.</p>
     </div>
   </details>
 
