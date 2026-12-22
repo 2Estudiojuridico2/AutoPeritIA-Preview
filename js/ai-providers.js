@@ -39,8 +39,7 @@
     const provider = providerId();
     const spec = PROVIDERS[provider];
     const model = document.getElementById('modeloSelect')?.value || modelMap()[provider] || spec.models[0].value;
-    const inputKey = document.getElementById('apiKeyInput')?.value?.trim();
-    return { provider, providerLabel: spec.label, model, apiKey: inputKey || SESSION_KEYS[provider] || '' };
+    return { provider, providerLabel: spec.label, model, apiKey: '' };
   }
   function initialize() {
     const providerSelect = document.getElementById('aiProviderSelect');
@@ -51,10 +50,11 @@
     providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
     updateModels();
     const config = getConfig();
-    keyInput.value = SESSION_KEYS[config.provider] || '';
-    keyInput.placeholder = PROVIDERS[config.provider].placeholder;
+    keyInput.value = '';
+    keyInput.disabled = true;
+    keyInput.placeholder = 'La clave del proveedor se administra de forma segura en el servidor.';
     const status = document.getElementById('apiStatus');
-    if (status) status.textContent = 'Las claves no se guardan; ingresalas para esta sesión.';
+    if (status) status.textContent = 'IA protegida por servidor: no ingreses ni compartas claves API en este dispositivo.';
   }
   function updateModels() {
     const provider = providerId();
@@ -71,16 +71,15 @@
     select.value = spec.models.some(item => item.value === previous) ? previous : spec.models[0].value;
     const keyInput = document.getElementById('apiKeyInput');
     if (keyInput) {
-      keyInput.placeholder = spec.placeholder;
-      keyInput.value = SESSION_KEYS[provider] || '';
+      keyInput.placeholder = 'La clave del proveedor se administra de forma segura en el servidor.';
+      keyInput.value = '';
+      keyInput.disabled = true;
     }
     const status = document.getElementById('apiStatus');
-    if (status) status.textContent = 'Clave requerida para esta sesión; no se almacena.';
+    if (status) status.textContent = 'Proveedor y modelo seleccionados. La credencial permanece en el servidor.';
   }
   function saveConfig() {
     const config = getConfig();
-    if (!config.apiKey) throw new Error('Ingresá la clave API del proveedor seleccionado.');
-    SESSION_KEYS[config.provider] = config.apiKey;
     localStorage.setItem(scopedStorageKey(STORAGE_PROVIDER), config.provider);
     const models = modelMap();
     models[config.provider] = config.model;
@@ -188,76 +187,47 @@
     }
     return data;
   }
-  async function listarModelosGoogle(apiKey, signal) {
-    if (!apiKey) throw new Error('Falta la clave API de Google para consultar los modelos disponibles.');
-    const response = await fetchResiliente('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
-      method: 'GET',
-      headers: { 'x-goog-api-key': apiKey },
-      signal
-    });
-    const data = await readJson(response);
-    return (Array.isArray(data.models) ? data.models : []).map(item => ({
-      name: String(item.name || '').replace(/^models\//, ''),
-      displayName: item.displayName || item.name || '',
-      supportedGenerationMethods: Array.isArray(item.supportedGenerationMethods)
-        ? item.supportedGenerationMethods
-        : []
-    }));
-  }
-  async function generate({ provider, model, apiKey, systemPrompt, userPrompt, signal }) {
+  async function generate({ provider, model, systemPrompt, userPrompt, signal }) {
     if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
-    if (!apiKey) throw new Error('Falta la clave API del proveedor seleccionado.');
     if (typeof systemPrompt !== 'string' || typeof userPrompt !== 'string') {
-      throw new Error('La solicitud de redacción debe contener únicamente instrucciones y datos textuales.');
+      throw new Error('La solicitud debe contener instrucciones y datos textuales.');
     }
     if (signal?.aborted) {
       const error = new Error('La solicitud fue cancelada.');
       error.name = 'AbortError';
       throw error;
     }
-    let response, data, text;
-    if (provider === 'google') {
-      response = await fetchResiliente(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { maxOutputTokens: 16000, temperature: 0.25 }
-        })
-      });
-      data = await readJson(response);
-      const candidatoGoogle = data.candidates?.[0];
-      if (candidatoGoogle?.finishReason === 'MAX_TOKENS') {
-        throw new Error('Gemini alcanzó el límite de extensión de respuesta. El informe anterior se conserva; reducí el volumen de datos o volvé a intentar con un modelo de mayor capacidad de salida.');
-      }
-      if (candidatoGoogle?.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(candidatoGoogle.finishReason)) {
-        throw new Error(`Gemini no completó la redacción (motivo: ${candidatoGoogle.finishReason}). Revisá el pedido y la configuración del modelo.`);
-      }
-      text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
-    } else if (provider === 'openai') {
-      response = await fetchResiliente('https://api.openai.com/v1/responses', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
-        body: JSON.stringify({ model, instructions: systemPrompt, input: userPrompt, max_output_tokens: 16000 })
-      });
-      data = await readJson(response);
-      if (data.status === 'incomplete' || data.incomplete_details?.reason === 'max_output_tokens') {
-        throw new Error('OpenAI alcanzó el límite de extensión de respuesta. El informe anterior se conserva; dividí el relevamiento o elegí un modelo con mayor capacidad de salida.');
-      }
-      if (data.status === 'failed') {
-        throw new Error(data.error?.message || 'OpenAI no pudo completar la solicitud. No se reemplazó el informe anterior.');
-      }
-      text = data.output_text;
-      if (!text && Array.isArray(data.output)) {
-        text = data.output.flatMap(item => item.content || [])
-          .filter(part => part.type === 'output_text' || typeof part.text === 'string')
-          .map(part => part.text || '').join('\n');
-      }
-      text = String(text || '').trim();
-    } else {
-      throw new Error('Proveedor no habilitado. Actualmente AutoPeritIA admite Google Gemini y OpenAI.');
+    const proxy = window.AutoPeritIAAIProxy;
+    if (typeof proxy?.generate !== 'function') {
+      throw new Error('El servicio seguro de IA todavía no está disponible. Verificá la conexión y la sesión de usuario.');
     }
-    if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
-    return text;
+    try {
+      const pending = proxy.generate({ provider, model, systemPrompt, userPrompt, signal });
+      if (signal) {
+        const aborted = new Promise((_, reject) => {
+          if (signal.aborted) {
+            const error = new Error('La solicitud fue cancelada.');
+            error.name = 'AbortError';
+            reject(error);
+          } else {
+            signal.addEventListener('abort', () => {
+              const error = new Error('La solicitud fue cancelada.');
+              error.name = 'AbortError';
+              reject(error);
+            }, { once: true });
+          }
+        });
+        return String(await Promise.race([pending, aborted]) || '').trim();
+      }
+      return String(await pending || '').trim();
+    } catch (error) {
+      const code = String(error?.code || '');
+      const mensaje = error?.message || 'No se pudo completar la solicitud de IA.';
+      if (code.includes('resource-exhausted')) throw new Error('Límite de uso alcanzado: ' + mensaje);
+      if (code.includes('unavailable')) throw new Error('Servicio temporalmente no disponible: ' + mensaje);
+      if (code.includes('unauthenticated') || code.includes('permission-denied')) throw new Error('Acceso no autorizado al servicio de IA: ' + mensaje);
+      throw new Error(mensaje);
+    }
   }
-  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, listarModelosGoogle, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
 })();
