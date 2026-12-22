@@ -201,7 +201,7 @@ function instalarReporteBeta(profile, uid) {
     status.textContent = 'Enviando reporte…';
     const ua = navigator.userAgent || '';
     const deviceClass = /tablet|ipad/i.test(ua) ? 'tablet' : /mobile|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
-    const browserFamily = /edg\\//i.test(ua) ? 'edge' : /firefox\\//i.test(ua) ? 'firefox' : /chrome\\//i.test(ua) ? 'chrome' : /safari\\//i.test(ua) ? 'safari' : 'other';
+    const browserFamily = /edg\//i.test(ua) ? 'edge' : /firefox\//i.test(ua) ? 'firefox' : /chrome\//i.test(ua) ? 'chrome' : /safari\//i.test(ua) ? 'safari' : 'other';
     const visibleTab = [...document.querySelectorAll('[id^="tab-"]')].find(element => !element.classList.contains('hidden'));
     try {
       await addDoc(collection(db, 'betaReports'), {
