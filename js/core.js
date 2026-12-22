@@ -804,6 +804,23 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
         userPrompt: datosUsuario,
         signal: controlador.signal
       });
+
+      // Segunda pasada automática: revisión ortográfica y gramatical conservadora.
+      // Si falla por un error distinto de cancelación/timeout, se conserva el borrador original.
+      const borradorPericial = texto;
+      try {
+        const textoRevisado = await window.AutoPeritIAAI.generate({
+          ...aiConfig,
+          systemPrompt: 'Actuá exclusivamente como revisor ortográfico y gramatical final de un informe técnico pericial vial ya redactado. Corregí errores inequívocos de ortografía, tildes, tipeo, puntuación, concordancia, sintaxis y palabras omitidas o duplicadas. Mejorá la legibilidad solo cuando sea necesario para corregir esos defectos. PROHIBIDO agregar, quitar, resumir, desarrollar o inferir hechos; modificar daños, componentes, ubicaciones, lateralidades, orientaciones, cantidades, dimensiones, resultados de exámenes, tiempos, secuencias o grados de certeza; sustituir términos técnicos; alterar encabezados, rótulos, estructura o párrafos institucionales; cambiar cifras, dominios, fechas, nombres propios, siglas, marcas, modelos o referencias administrativas. No completes huecos fácticos ni conviertas expresiones inciertas en afirmaciones. Si una palabra técnica es dudosa, conservála exactamente. Devolvé el informe completo, sin comentarios, explicaciones, comillas ni marcas de revisión.',
+          userPrompt: 'Realizá una revisión final exclusivamente ortográfica y gramatical del siguiente informe. Conservá íntegramente su contenido técnico, sus datos y su estructura. Corregí los errores claros y devolvé el texto completo:\\n\\n' + String(borradorPericial || ''),
+          signal: controlador.signal
+        });
+        if (String(textoRevisado || '').trim()) texto = textoRevisado;
+      } catch (revisionError) {
+        if (revisionError?.name === 'AbortError' || controlador.signal.aborted) throw revisionError;
+        console.warn('AutoPeritIA: no se pudo completar la segunda revisión ortográfica; se conserva el borrador pericial.', revisionError);
+        texto = borradorPericial;
+      }
     } catch (error) {
       if (error.name === 'AbortError') {
         throw new Error('La redacción fue cancelada o superó el límite de 150 segundos. Los datos cargados y el informe anterior se conservaron.');
