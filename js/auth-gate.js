@@ -5,7 +5,7 @@ import { firebaseConfig, recaptchaSiteKey, firebaseConfigEstaCompleta } from './
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
-import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 
 const TERMS_VERSION = '2026-12-22-v3';
 const APP_SCRIPTS = [
@@ -146,12 +146,90 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
       catch (_) { logout.disabled = false; }
     });
     document.body.appendChild(logout);
+    instalarReporteBeta(profile, uidSeguro);
   } catch (error) {
     console.error('No se pudo iniciar AutoPeritIA:', error);
     mostrarPantallaAcceso('No se pudo iniciar el entorno', 'Un componente no pudo cargarse. Actualizá la página; tus datos locales no fueron modificados.', true);
   } finally {
     appLoading = false;
   }
+}
+
+
+function instalarReporteBeta(profile, uid) {
+  if (document.getElementById('autoperitiaBetaReportButton')) return;
+  const button = document.createElement('button');
+  button.id = 'autoperitiaBetaReportButton';
+  button.type = 'button';
+  button.textContent = 'Informar un problema';
+  button.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9998;min-height:42px;padding:9px 13px;border:1px solid #54718f;border-radius:10px;background:#173a55;color:#edf6ff;font:700 13px system-ui,sans-serif;box-shadow:0 5px 18px #0005;';
+  const dialog = document.createElement('dialog');
+  dialog.id = 'autoperitiaBetaReportDialog';
+  dialog.style.cssText = 'width:min(560px,calc(100% - 24px));max-height:88vh;overflow:auto;border:1px solid #54718f;border-radius:16px;padding:20px;background:#10243a;color:#edf6ff;box-shadow:0 20px 60px #0009;font:14px/1.5 system-ui,sans-serif;';
+  dialog.innerHTML = `
+    <form id="autoperitiaBetaReportForm">
+      <h2 style="margin:0 0 8px;font-size:1.25rem">Reporte de prueba beta</h2>
+      <p style="color:#bfd0e2;margin:0 0 14px">Describí qué estabas haciendo y qué ocurrió. No incluyas datos personales, API Keys ni información identificatoria de una pericia real.</p>
+      <label style="display:block;margin:10px 0 5px" for="betaReportCategory">Área afectada</label>
+      <select id="betaReportCategory" required style="width:100%;padding:10px;border-radius:8px">
+        <option value="funcionamiento">Funcionamiento general</option><option value="datos">Guardado o datos</option><option value="fotografias">Fotografías y adjuntos</option><option value="croquis">Croquis</option><option value="sincronizacion">Respaldo o sincronización</option><option value="ia">Inteligencia artificial</option><option value="interfaz">Pantalla o navegación</option><option value="otro">Otro</option>
+      </select>
+      <label style="display:block;margin:10px 0 5px" for="betaReportSeverity">Gravedad</label>
+      <select id="betaReportSeverity" required style="width:100%;padding:10px;border-radius:8px">
+        <option value="baja">Baja — detalle menor</option><option value="media" selected>Media — dificulta una tarea</option><option value="alta">Alta — impide completar una tarea</option><option value="bloqueante">Bloqueante — impide continuar o pone datos en riesgo</option>
+      </select>
+      <label style="display:block;margin:10px 0 5px" for="betaReportDescription">¿Qué ocurrió? ¿Qué pasos lo provocaron?</label>
+      <textarea id="betaReportDescription" required minlength="15" maxlength="2500" rows="6" style="width:100%;padding:10px;border-radius:8px;resize:vertical" placeholder="1. Qué estabas haciendo…&#10;2. Qué esperabas que ocurriera…&#10;3. Qué ocurrió realmente…"></textarea>
+      <p id="betaReportStatus" role="status" aria-live="polite" style="min-height:22px;color:#b9d8ee"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" id="betaReportCancel" style="padding:10px 14px;border-radius:8px">Cancelar</button>
+        <button type="submit" id="betaReportSubmit" style="padding:10px 14px;border-radius:8px;background:#176c9f;color:white;font-weight:700">Enviar reporte</button>
+      </div>
+    </form>`;
+  document.body.appendChild(dialog);
+  document.body.appendChild(button);
+  const form = dialog.querySelector('#autoperitiaBetaReportForm');
+  const status = dialog.querySelector('#betaReportStatus');
+  button.addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('#betaReportCancel').addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = dialog.querySelector('#betaReportSubmit');
+    const description = dialog.querySelector('#betaReportDescription').value.trim();
+    if (description.length < 15) { status.textContent = 'Describí el problema con al menos 15 caracteres.'; return; }
+    submit.disabled = true;
+    status.textContent = 'Enviando reporte…';
+    const ua = navigator.userAgent || '';
+    const deviceClass = /tablet|ipad/i.test(ua) ? 'tablet' : /mobile|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
+    const browserFamily = /edg\\//i.test(ua) ? 'edge' : /firefox\\//i.test(ua) ? 'firefox' : /chrome\\//i.test(ua) ? 'chrome' : /safari\\//i.test(ua) ? 'safari' : 'other';
+    const visibleTab = [...document.querySelectorAll('[id^="tab-"]')].find(element => !element.classList.contains('hidden'));
+    try {
+      await addDoc(collection(db, 'betaReports'), {
+        uid,
+        username: String(profile.username || '').slice(0, 24),
+        displayName: String(profile.displayName || '').slice(0, 100),
+        category: dialog.querySelector('#betaReportCategory').value,
+        severity: dialog.querySelector('#betaReportSeverity').value,
+        module: String(visibleTab?.id || 'general').slice(0, 80),
+        description,
+        appVersion: 'beta-2026-12-22',
+        deviceClass,
+        browserFamily,
+        status: 'open',
+        createdAt: serverTimestamp()
+      });
+      form.reset();
+      status.textContent = 'Reporte recibido. Gracias por ayudar a mejorar AutoPeritIA.';
+      setTimeout(() => dialog.close(), 1100);
+    } catch (error) {
+      console.error('No se pudo enviar el reporte beta:', error);
+      status.textContent = error?.code === 'permission-denied'
+        ? 'La cuenta no tiene permiso para enviar reportes. Verificá que las reglas de Firestore estén actualizadas.'
+        : 'No se pudo enviar. Revisá la conexión y volvé a intentar.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
 }
 
 async function validarCuenta(user, sequence) {
