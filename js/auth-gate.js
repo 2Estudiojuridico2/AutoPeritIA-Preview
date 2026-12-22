@@ -6,13 +6,14 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebas
 import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js';
 
 const TERMS_VERSION = '2026-12-20-v1';
 const APP_SCRIPTS = [
   { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' },
-  { src: './js/ai-providers.js?v=20261222-gemini-model-order-v1' },
-  { src: './js/corrector.js?v=20261220-corrector-cancel-timeout-v3' },
-  { src: './js/core.js?v=20261220-user-scope-v1' },
+  { src: './js/ai-providers.js?v=20261222-secure-ai-proxy-v1' },
+  { src: './js/corrector.js?v=20261222-secure-ai-proxy-v1' },
+  { src: './js/core.js?v=20261222-secure-ai-proxy-v1' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
   { src: './js/export.js?v=20261220-firma-profesional-v1' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
@@ -208,6 +209,20 @@ if (!firebaseConfigEstaCompleta()) {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
+    const functions = getFunctions(app, 'us-central1');
+    const generatePeritIA = httpsCallable(functions, 'generatePeritIA', { timeout: 180000 });
+    window.AutoPeritIAAIProxy = {
+      generate: async payload => {
+        if (!auth.currentUser) throw new Error('La sesión de usuario no está autenticada.');
+        const response = await generatePeritIA({
+          provider: payload.provider,
+          model: payload.model,
+          systemPrompt: payload.systemPrompt,
+          userPrompt: payload.userPrompt
+        });
+        return response.data?.text || '';
+      }
+    };
     if (recaptchaSiteKey && !recaptchaSiteKey.startsWith('COMPLETAR_')) {
       initializeAppCheck(app, {
         provider: new ReCaptchaV3Provider(recaptchaSiteKey),
