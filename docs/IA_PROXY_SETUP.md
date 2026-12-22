@@ -19,7 +19,7 @@ No se envían fotografías, croquis, coordenadas GPS ni metadatos de anexos.
 
 La configuración WEB versionada en `js/firebase-config.js` identifica actualmente el proyecto `autoperitia-clientes`. Antes de desplegar, verificar en Firebase Console que ese sea el proyecto que aloja Authentication, Firestore y la aplicación Preview. No asumir que otro proyecto de Google Cloud con nombre parecido es el destino correcto.
 
-Se requiere Firebase CLI actualizado, permisos de despliegue y plan de facturación compatible con Cloud Functions de segunda generación y Secret Manager.
+Se requiere Firebase CLI actualizado, permisos de despliegue y plan de facturación compatible con Cloud Functions de segunda generación y Secret Manager. **Importante:** Cloud Functions for Firebase requiere el plan Blaze con una cuenta de facturación vinculada. Hay cuotas mensuales sin cargo, pero el plan es de pago por uso y los despliegues pueden generar costos de infraestructura/almacenamiento; configurar alertas de presupuesto antes de habilitarlo. Gemini puede conservar su nivel gratuito de API si el proyecto cumple sus condiciones, pero eso no convierte en gratuito todo el backend.
 
 ## Secretos requeridos
 
