@@ -274,7 +274,7 @@ window.onload = () => {
 function guardarApiKey() {
   try {
     const config = window.AutoPeritIAAI.saveConfig();
-    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} aplicado. La clave queda solo en memoria hasta cerrar o recargar esta sesión.`;
+    document.getElementById('apiStatus').textContent = `✓ ${config.providerLabel} · ${config.model} aplicado. La solicitud se procesará mediante el servidor seguro.`;
   } catch (error) {
     document.getElementById('apiStatus').textContent = error.message;
   }
@@ -616,7 +616,6 @@ async function probarConexionIA() {
   let config;
   try {
     config = window.AutoPeritIAAI.getConfig();
-    if (!config.apiKey) throw new Error('Ingresá la clave API del proveedor seleccionado.');
     if (boton) { boton.disabled = true; boton.textContent = 'Probando…'; }
     if (estado) estado.textContent = `Probando ${config.providerLabel} · ${config.model}…`;
     const controlador = new AbortController();
@@ -687,9 +686,6 @@ async function generarInforme() {
   }
 
   const aiConfig = window.AutoPeritIAAI.getConfig();
-  const apiKey = aiConfig.apiKey;
-  if (!apiKey) return alert('Ingresá y guardá la clave API del proveedor seleccionado.');
-
   const tpls = getTemplates();
   const fechaEscrito = obtenerFechaFormateadaInforme();
   const lugarRelevamientoIA = String(document.getElementById('lugarHecho')?.value || '[Completar]')
