@@ -1,4 +1,4 @@
-/* Adaptadores multimodelo de AutoPeritIA. Las claves se mantienen sólo en memoria durante la sesión; el proxy seguro debe configurarse antes de uso institucional. */
+/* Adaptadores multimodelo de AutoPeritIA. Todas las solicitudes se procesan mediante el proxy autenticado del servidor. */
 (() => {
   const PROVIDERS = {
     google: {
@@ -19,7 +19,6 @@
       placeholder: 'API Key de OpenAI'
     }
   };
-  const SESSION_KEYS = Object.create(null);
   const STORAGE_PROVIDER = 'autoperitia_ai_provider';
   const STORAGE_MODELS = 'autoperitia_ai_models';
   const scopedStorageKey = key => typeof window.autoperitiaStorageKey === 'function'
@@ -39,7 +38,7 @@
     const provider = providerId();
     const spec = PROVIDERS[provider];
     const model = document.getElementById('modeloSelect')?.value || modelMap()[provider] || spec.models[0].value;
-    return { provider, providerLabel: spec.label, model, apiKey: '' };
+    return { provider, providerLabel: spec.label, model };
   }
   function initialize() {
     const providerSelect = document.getElementById('aiProviderSelect');
@@ -49,7 +48,6 @@
     const provider = localStorage.getItem(scopedStorageKey(STORAGE_PROVIDER)) || 'google';
     providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
     updateModels();
-    const config = getConfig();
     keyInput.value = '';
     keyInput.disabled = true;
     keyInput.placeholder = 'La clave del proveedor se administra de forma segura en el servidor.';
@@ -85,107 +83,6 @@
     models[config.provider] = config.model;
     localStorage.setItem(scopedStorageKey(STORAGE_MODELS), JSON.stringify(models));
     return config;
-  }
-  function esperarReintento(ms, signal) {
-    return new Promise((resolve, reject) => {
-      if (signal?.aborted) {
-        const error = new Error('La solicitud fue cancelada.');
-        error.name = 'AbortError';
-        reject(error);
-        return;
-      }
-      let temporizador;
-      const limpiar = () => {
-        if (temporizador) clearTimeout(temporizador);
-        signal?.removeEventListener('abort', cancelar);
-      };
-      const cancelar = () => {
-        limpiar();
-        const error = new Error('La solicitud fue cancelada.');
-        error.name = 'AbortError';
-        reject(error);
-      };
-      signal?.addEventListener('abort', cancelar, { once: true });
-      temporizador = setTimeout(() => {
-        limpiar();
-        resolve();
-      }, ms);
-    });
-  }
-
-  function obtenerRetryAfter(response) {
-    const valor = response?.headers?.get?.('Retry-After');
-    if (!valor) return 0;
-    const segundos = Number(valor);
-    if (Number.isFinite(segundos) && segundos >= 0) return segundos * 1000;
-    const fecha = Date.parse(valor);
-    return Number.isFinite(fecha) ? Math.max(0, fecha - Date.now()) : 0;
-  }
-
-  async function fetchResiliente(url, opciones = {}) {
-    const maxIntentos = 3;
-    const signal = opciones.signal;
-    const metodo = String(opciones.method || 'GET').toUpperCase();
-    const esLectura = metodo === 'GET' || metodo === 'HEAD';
-    for (let intento = 0; intento < maxIntentos; intento++) {
-      if (signal?.aborted) {
-        const error = new Error('La solicitud fue cancelada.');
-        error.name = 'AbortError';
-        throw error;
-      }
-      let response;
-      try {
-        response = await fetch(url, opciones);
-      } catch (error) {
-        if (error?.name === 'AbortError' || signal?.aborted) throw error;
-        if (!esLectura || !(error instanceof TypeError) || intento === maxIntentos - 1) throw error;
-        await esperarReintento(700 * (2 ** intento) + Math.floor(Math.random() * 500), signal);
-        continue;
-      }
-
-      // GenerateContent puede responder 503 de forma transitoria. Reintentar solo
-      // esa operación de Google, sin repetir errores de red ambiguos en POST.
-      const generacionGoogle = metodo === 'POST' && String(url).startsWith('https://generativelanguage.googleapis.com/v1beta/models/') && String(url).endsWith(':generateContent');
-      const reintentable = response.status === 429 || (esLectura && [502, 503, 504].includes(response.status)) || (generacionGoogle && response.status === 503);
-      if (!reintentable || intento === maxIntentos - 1) {
-        return response;
-      }
-      const retryAfter = obtenerRetryAfter(response);
-      const espera = retryAfter > 0
-        ? retryAfter + Math.floor(Math.random() * 250)
-        : 700 * (2 ** intento) + Math.floor(Math.random() * 500);
-      await esperarReintento(espera, signal);
-    }
-    throw new Error('No se pudo completar la solicitud al proveedor de IA.');
-  }
-
-  async function readJson(response) {
-    const raw = await response.text();
-    let data = {};
-    try { data = raw ? JSON.parse(raw) : {}; }
-    catch (_) { data = { raw: raw.slice(0, 1000) }; }
-    if (!response.ok) {
-      // Google puede devolver 404 sin cuerpo durante fallas transitorias de
-      // generateContent. No confundir esa respuesta con una clave inválida
-      // ni afirmar que el identificador del modelo sea incorrecto.
-      if (response.status === 404 && (!raw.trim() || /^not found$/i.test(raw.trim()))) {
-        throw new Error('Google respondió HTTP 404 sin contenido de error en GenerateContent. Esta respuesta no permite concluir que la API Key o el modelo sean inválidos; puede tratarse de una incidencia transitoria del servicio. Esperá unos minutos y volvé a probar. Si persiste, verificá el estado de Gemini API y conservá este diagnóstico.');
-      }
-      const detail = data.error?.message || data.message || data.raw || response.statusText || 'Sin detalle del proveedor.';
-      const diagnostico = response.status === 401 || response.status === 403
-        ? ' Verificá la clave API, sus permisos y el acceso del proyecto al modelo.'
-        : response.status === 404
-          ? ' Verificá que el identificador del modelo exista y esté disponible para esta cuenta.'
-          : response.status === 413
-            ? ' El contenido de la solicitud supera el tamaño admitido.'
-            : response.status === 429
-              ? ' Se alcanzó un límite de uso o cuota. Revisá los límites del proyecto y esperá el intervalo indicado por el proveedor.'
-              : response.status >= 500
-                ? ' El proveedor presenta un error temporal. Conservá los datos locales y reintentá más tarde.'
-                : '';
-      throw new Error(`Error de ${response.status} (${response.statusText || 'API'}): ${detail}${diagnostico}`);
-    }
-    return data;
   }
   async function generate({ provider, model, systemPrompt, userPrompt, signal }) {
     if (!PROVIDERS[provider]) throw new Error('Proveedor de IA no reconocido.');
@@ -229,5 +126,5 @@
       throw new Error(mensaje);
     }
   }
-  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate };
 })();
