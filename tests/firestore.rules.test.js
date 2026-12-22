@@ -819,3 +819,154 @@ test('ni siquiera un administrador activo puede conceder o modificar roles desde
   }));
 });
 
+test('un administrador no puede modificar ni eliminar una reserva de username', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'usernames', 'reserva-protegida'), {
+      uid: 'cliente-reserva', createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), 'roles', 'admin-reserva'), {
+      role: 'admin', active: true
+    });
+  });
+
+  const adminDb = env.authenticatedContext('admin-reserva', {
+    email: 'admin@example.test', email_verified: true
+  }).firestore();
+
+  await assertFails(updateDoc(doc(adminDb, 'usernames', 'reserva-protegida'), {
+    uid: 'otro-cliente'
+  }));
+  await assertFails(setDoc(doc(adminDb, 'usernames', 'reserva-protegida'), {
+    uid: 'otro-cliente', createdAt: new Date()
+  }));
+  await assertFails((await import('firebase/firestore')).deleteDoc(
+    doc(adminDb, 'usernames', 'reserva-protegida')
+  ));
+});
+
+test('el alta rechaza displayName superior a 100 caracteres y admite el mínimo de dos', async () => {
+  const db = env.authenticatedContext('cliente-nombre-limite', {
+    email: 'limite@example.test', email_verified: true
+  }).firestore();
+
+  await assertFails(createPendingProfile(db, 'cliente-nombre-limite', {
+    username: 'nombre.limite',
+    displayName: 'x'.repeat(101),
+    email: 'limite@example.test'
+  }));
+
+  await assertSucceeds(createPendingProfile(db, 'cliente-nombre-limite', {
+    username: 'nombre.limite',
+    displayName: 'OK',
+    email: 'limite@example.test'
+  }));
+});
+
+test('una transición administrativa con resumen pero sin evento atómico es rechazada', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'roles', 'admin-incompleto'), { role: 'admin', active: true });
+    await setDoc(doc(db, 'users', 'cliente-incompleto'), {
+      uid: 'cliente-incompleto', displayName: 'Cliente Incompleto',
+      email: 'incompleto@example.test', status: 'pending',
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+
+  const adminDb = env.authenticatedContext('admin-incompleto', {
+    email: 'admin@example.test', email_verified: true
+  }).firestore();
+  const batch = writeBatch(adminDb);
+  batch.update(doc(adminDb, 'users', 'cliente-incompleto'), {
+    status: 'approved', updatedAt: new Date()
+  });
+  batch.set(doc(adminDb, 'adminAudit', 'cliente-incompleto'), {
+    actorUid: 'admin-incompleto', targetUid: 'cliente-incompleto',
+    eventId: 'evento-sin-detalle', previousStatus: 'pending',
+    newStatus: 'approved', createdAt: new Date()
+  });
+
+  await assertFails(batch.commit());
+});
+
+test('un eventId ya utilizado no puede reutilizarse en otra transición', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'roles', 'admin-duplicado'), { role: 'admin', active: true });
+    await setDoc(doc(db, 'users', 'cliente-duplicado'), {
+      uid: 'cliente-duplicado', displayName: 'Cliente Duplicado',
+      email: 'duplicado@example.test', status: 'pending',
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+
+  const adminDb = env.authenticatedContext('admin-duplicado', {
+    email: 'admin@example.test', email_verified: true
+  }).firestore();
+
+  const first = writeBatch(adminDb);
+  first.update(doc(adminDb, 'users', 'cliente-duplicado'), {
+    status: 'approved', updatedAt: new Date()
+  });
+  first.set(doc(adminDb, 'adminAudit', 'cliente-duplicado'), {
+    actorUid: 'admin-duplicado', targetUid: 'cliente-duplicado',
+    eventId: 'evento-unico', previousStatus: 'pending',
+    newStatus: 'approved', createdAt: new Date()
+  });
+  first.set(doc(adminDb, 'adminAudit', 'cliente-duplicado', 'events', 'evento-unico'), {
+    actorUid: 'admin-duplicado', targetUid: 'cliente-duplicado',
+    action: 'user_status_changed', previousStatus: 'pending',
+    newStatus: 'approved', createdAt: new Date()
+  });
+  await assertSucceeds(first.commit());
+
+  const duplicate = writeBatch(adminDb);
+  duplicate.update(doc(adminDb, 'users', 'cliente-duplicado'), {
+    status: 'suspended', updatedAt: new Date()
+  });
+  duplicate.set(doc(adminDb, 'adminAudit', 'cliente-duplicado'), {
+    actorUid: 'admin-duplicado', targetUid: 'cliente-duplicado',
+    eventId: 'evento-unico', previousStatus: 'approved',
+    newStatus: 'suspended', createdAt: new Date()
+  });
+  duplicate.set(doc(adminDb, 'adminAudit', 'cliente-duplicado', 'events', 'evento-unico'), {
+    actorUid: 'admin-duplicado', targetUid: 'cliente-duplicado',
+    action: 'user_status_changed', previousStatus: 'approved',
+    newStatus: 'suspended', createdAt: new Date()
+  });
+
+  await assertFails(duplicate.commit());
+});
+
+test('una transición con previousStatus desfasado es rechazada', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'roles', 'admin-desfasado'), { role: 'admin', active: true });
+    await setDoc(doc(db, 'users', 'cliente-desfasado'), {
+      uid: 'cliente-desfasado', displayName: 'Cliente Desfasado',
+      email: 'desfasado@example.test', status: 'approved',
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+
+  const adminDb = env.authenticatedContext('admin-desfasado', {
+    email: 'admin@example.test', email_verified: true
+  }).firestore();
+  const batch = writeBatch(adminDb);
+  batch.update(doc(adminDb, 'users', 'cliente-desfasado'), {
+    status: 'suspended', updatedAt: new Date()
+  });
+  batch.set(doc(adminDb, 'adminAudit', 'cliente-desfasado'), {
+    actorUid: 'admin-desfasado', targetUid: 'cliente-desfasado',
+    eventId: 'evento-desfasado', previousStatus: 'pending',
+    newStatus: 'suspended', createdAt: new Date()
+  });
+  batch.set(doc(adminDb, 'adminAudit', 'cliente-desfasado', 'events', 'evento-desfasado'), {
+    actorUid: 'admin-desfasado', targetUid: 'cliente-desfasado',
+    action: 'user_status_changed', previousStatus: 'pending',
+    newStatus: 'suspended', createdAt: new Date()
+  });
+
+  await assertFails(batch.commit());
+});
+
