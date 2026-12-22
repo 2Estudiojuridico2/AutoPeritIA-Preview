@@ -345,7 +345,16 @@
   $('profileForm').addEventListener('submit', async event => {
     event.preventDefault();
     const profileUser = currentUser;
-    if (!profileUser || !profileUser.emailVerified) return message('Verificá tu correo antes de completar el perfil.', 'warn');
+    if (!profileUser) return message('La sesión venció. Ingresá nuevamente para completar el perfil.', 'warn');
+    try {
+      // La verificación puede haberse completado en otra pestaña. Renovamos
+      // el token para que Firestore reciba también email_verified=true.
+      await reload(profileUser);
+      await profileUser.getIdToken(true);
+      if (!profileUser.emailVerified) return message('Verificá tu correo antes de completar el perfil.', 'warn');
+    } catch (error) {
+      return message('No se pudo actualizar la sesión de verificación. Cerrá sesión, volvé a ingresar y reintentá. ' + errorText(error), 'bad');
+    }
     const username = cleanUsername($('profileUsername').value);
     const displayName = $('profileName').value.trim();
     const type = $('profileIdentifierType').value;
