@@ -148,8 +148,8 @@
         <label for="modeloSelect">Modelo
           <select id="modeloSelect" aria-label="Modelo de inteligencia artificial" onchange="cancelarGeneracionInformeIA()"></select>
         </label>
-        <label class="ai-key-field" for="apiKeyInput">Credencial del proveedor
-          <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Administrada de forma segura en el servidor" disabled>
+        <label class="ai-key-field" for="apiKeyInput">Clave API individual del proveedor
+          <input type="password" id="apiKeyInput" autocomplete="new-password" placeholder="Pegá tu clave API individual">
         </label>
       </div>
       <p class="ai-text-only-note" style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
@@ -157,11 +157,11 @@
         La IA recibe los datos escritos del relevamiento para mejorar su redacción. No se transmiten fotografías del Anexo I, imágenes del croquis del Anexo II, coordenadas GPS ni metadatos visuales. La ubicación textual consignada en el campo «Lugar del relevamiento» sí se utiliza como dato escrito. Los anexos y la maquetación del informe se conservan y procesan localmente.
       </p>
       <div class="api-bar ai-actions">
-        <button type="button" onclick="guardarApiKey()">✓ Aplicar proveedor y modelo</button>
+        <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
         <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
         <span class="api-status" id="apiStatus" aria-live="polite"></span>
       </div>
-      <p class="ai-security-note"><strong>Privacidad y seguridad:</strong> AutoPeritIA envía las solicitudes de IA mediante un servidor intermediario autenticado. Las claves de los proveedores se administran en el servidor y no se entregan al navegador. El servicio verifica la sesión, el correo verificado, la aprobación de la cuenta y límites de uso. Los textos necesarios para la tarea se transmiten al proveedor seleccionado para generar la respuesta; no se envían imágenes, croquis, coordenadas GPS ni metadatos de esos anexos. El servidor no registra el contenido de los textos. La protección de la credencial no modifica las políticas de tratamiento y retención de datos del proveedor externo: no transmitas información reservada o sensible sin la autorización institucional correspondiente.</p>
+      <p class="ai-security-note"><strong>Uso de credencial individual:</strong> cada operador debe ingresar su propia API Key, obtenida directamente del proveedor. AutoPeritIA no proporciona ni centraliza claves. La clave permanece en la memoria de esta sesión y se envía desde el navegador directamente al proveedor seleccionado; no se guarda en Firestore, almacenamiento local ni respaldos. Este esquema implica que la credencial puede ser visible para quien tenga acceso al dispositivo, al perfil del navegador, a sus herramientas de desarrollo o al tráfico de red del equipo. Utilizá únicamente un dispositivo y perfil confiables, no compartas la sesión y cerrala al terminar. Los textos necesarios para la tarea se transmiten directamente al proveedor; no se envían fotografías, croquis, coordenadas GPS ni metadatos visuales. La API de Gemini se integra mediante Interactions API con almacenamiento de interacción desactivado (<code>store: false</code>). Revisá las políticas y condiciones del proveedor y no transmitas información reservada o sensible sin autorización institucional.</p>
     </div>
   </details>
 
@@ -715,6 +715,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/auth-gate.js?v=20261220-auth-gate-v7"></script>
+<script type="module" src="./js/auth-gate.js?v=20261222-byok-v2"></script>
 </body>
 </html>
