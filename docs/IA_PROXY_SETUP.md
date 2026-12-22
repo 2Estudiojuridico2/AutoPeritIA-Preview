@@ -37,6 +37,8 @@ Modelos configurados:
 
 Ambos aparecen en el catálogo de modelos de Gemini. La disponibilidad efectiva y los límites dependen del proyecto y la cuenta del operador.
 
+En AI Studio, las claves nuevas pueden ser claves de autorización vinculadas a una cuenta de servicio. Google indica que las claves estándar sin restricciones son rechazadas; las claves estándar con restricciones explícitas pueden continuar funcionando. Una clave recién creada puede tardar hasta un minuto en activarse. Si aparece un HTTP 401 inmediato, esperar y reintentar antes de regenerarla.
+
 ## Riesgos y deberes de custodia
 
 La conexión directa desde el navegador satisface el requisito de que cada operador use su propia clave, pero no ofrece el aislamiento de credenciales que proporciona un backend. La clave puede ser inspeccionada por alguien con acceso al dispositivo, al perfil del navegador, a las herramientas de desarrollo o a las comunicaciones del equipo. Por ello:
