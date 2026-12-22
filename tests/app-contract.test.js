@@ -1524,9 +1524,9 @@ test('el laboratorio IA respeta los proveedores y endpoints vigentes del adaptad
   assert.match(adapter, /api\.openai\.com\/v1\/responses/);
   assert.match(adapter, /gpt-6\.1-terra/);
   assert.match(adapter, /generativelanguage\.googleapis\.com/);
-  assert.match(adapter, /generativelanguage\\.googleapis\\.com\\/v1beta\\/interactions/);
+  assert.match(adapter, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
   assert.match(adapter, /system_instruction: systemPrompt/);
-  assert.match(adapter, /generation_config: \\{ max_output_tokens: 16000 \\}/);
+  assert.match(adapter, /generation_config: \{ max_output_tokens: 16000 \}/);
   assert.match(adapter, /store: false/);
   assert.doesNotMatch(adapter, /api\.openai\.com\/v1\/chat\/completions/);
   assert.doesNotMatch(adapter, /api\.anthropic\.com\/v1\/messages/);
