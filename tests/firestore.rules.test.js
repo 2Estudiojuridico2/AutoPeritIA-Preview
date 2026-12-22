@@ -138,6 +138,51 @@ test('un cliente aprobado puede acceder a su espacio, no al de otro', async () =
   }));
 });
 
+test('los operadores beta pueden enviar reportes propios y solo el administrador puede leerlos', async () => {
+  await seedApprovedUser('beta-a', 'beta-a@example.test');
+  await seedApprovedUser('beta-b', 'beta-b@example.test');
+
+  const betaA = env.authenticatedContext('beta-a', {
+    email: 'beta-a@example.test',
+    email_verified: true
+  }).firestore();
+  const betaB = env.authenticatedContext('beta-b', {
+    email: 'beta-b@example.test',
+    email_verified: true
+  }).firestore();
+
+  const report = {
+    uid: 'beta-a',
+    username: 'beta.a',
+    displayName: 'Operador Beta A',
+    category: 'croquis',
+    severity: 'media',
+    module: 'tab-croquis',
+    description: 'Al guardar el croquis, la vista no conserva el último elemento.',
+    appVersion: 'beta-2026-12-22',
+    deviceClass: 'desktop',
+    browserFamily: 'chrome',
+    status: 'open',
+    createdAt: new Date()
+  };
+
+  await assertSucceeds(setDoc(doc(betaA, 'betaReports', 'reporte-a'), report));
+  await assertFails(setDoc(doc(betaB, 'betaReports', 'reporte-ajeno'), report));
+  await assertFails(getDoc(doc(betaA, 'betaReports', 'reporte-a')));
+  await assertFails(getDoc(doc(betaB, 'betaReports', 'reporte-a')));
+
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'roles', 'admin-beta'), {
+      role: 'admin', active: true
+    });
+  });
+  const adminDb = env.authenticatedContext('admin-beta', {
+    email: 'admin@example.test',
+    email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(adminDb, 'betaReports', 'reporte-a')));
+});
+
 test('un usuario pendiente no puede acceder a registros de trabajo', async () => {
   const db = env.authenticatedContext('cliente-pendiente', {
     email: 'pendiente@example.test',
