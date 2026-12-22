@@ -8,7 +8,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js';
 
-const TERMS_VERSION = '2026-12-20-v1';
+const TERMS_VERSION = '2026-12-22-v2';
 const APP_SCRIPTS = [
   { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' },
   { src: './js/ai-providers.js?v=20261222-secure-ai-proxy-v1' },
