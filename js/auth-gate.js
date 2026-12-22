@@ -6,14 +6,13 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebas
 import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
-import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js';
 
 const TERMS_VERSION = '2026-12-22-v2';
 const APP_SCRIPTS = [
   { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' },
-  { src: './js/ai-providers.js?v=20261222-secure-ai-proxy-v1' },
-  { src: './js/corrector.js?v=20261222-secure-ai-proxy-v1' },
-  { src: './js/core.js?v=20261222-secure-ai-proxy-v1' },
+  { src: './js/ai-providers.js?v=20261222-byok-interactions-v2' },
+  { src: './js/corrector.js?v=20261222-byok-v2' },
+  { src: './js/core.js?v=20261222-byok-v2' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
   { src: './js/export.js?v=20261220-firma-profesional-v1' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
@@ -143,7 +142,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     logout.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;min-height:42px;padding:9px 13px;border:1px solid #54718f;border-radius:10px;background:#10243a;color:#edf6ff;font:700 13px system-ui,sans-serif;box-shadow:0 5px 18px #0005;';
     logout.addEventListener('click', async () => {
       logout.disabled = true;
-      try { await signOut(auth); location.replace('./inicio.html'); }
+      try { window.AutoPeritIAAI?.clearSessionKeys?.(); await signOut(auth); location.replace('./inicio.html'); }
       catch (_) { logout.disabled = false; }
     });
     document.body.appendChild(logout);
@@ -188,7 +187,7 @@ async function validarCuenta(user, sequence) {
       return;
     }
     if (profile.termsVersion !== TERMS_VERSION || !profile.termsAcceptedAt) {
-      mostrarPantallaAcceso('Falta aceptar las condiciones', 'Ingresá al portal, revisá el descargo y la guía de Gemini, y aceptá la versión vigente antes de continuar.');
+      mostrarPantallaAcceso('Falta aceptar las condiciones', 'Ingresá al portal, revisá las condiciones y la guía de uso de proveedores externos, y aceptá la versión vigente antes de continuar.');
       return;
     }
 
@@ -209,20 +208,6 @@ if (!firebaseConfigEstaCompleta()) {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    const functions = getFunctions(app, 'us-central1');
-    const generatePeritIA = httpsCallable(functions, 'generatePeritIA', { timeout: 180000 });
-    window.AutoPeritIAAIProxy = {
-      generate: async payload => {
-        if (!auth.currentUser) throw new Error('La sesión de usuario no está autenticada.');
-        const response = await generatePeritIA({
-          provider: payload.provider,
-          model: payload.model,
-          systemPrompt: payload.systemPrompt,
-          userPrompt: payload.userPrompt
-        });
-        return response.data?.text || '';
-      }
-    };
     if (recaptchaSiteKey && !recaptchaSiteKey.startsWith('COMPLETAR_')) {
       initializeAppCheck(app, {
         provider: new ReCaptchaV3Provider(recaptchaSiteKey),
