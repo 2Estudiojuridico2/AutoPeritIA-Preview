@@ -99,12 +99,14 @@ service cloud.firestore {
       allow read: if false;
 
       // Profile and reservation must be created atomically in one batch.
+      // Reservations are immutable from every client session. Account cleanup
+      // or username changes, if ever required, must use a trusted backend flow.
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && getAfter(userPath(request.auth.uid)).data.username == username;
 
-      allow update, delete: if isAdmin();
+      allow update, delete: if false;
     }
 
     // Minimal account profile. Passwords and password hashes do not belong here.
@@ -128,7 +130,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() > 1
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 100
         && validOptionalIdentifier(request.resource.data)
         && validProfessionalFields(request.resource.data)
         && validTermsAcceptance(request.resource.data);
