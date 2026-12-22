@@ -796,7 +796,7 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     try {
       texto = await window.AutoPeritIAAI.generate({
         ...aiConfig,
-        systemPrompt: SYSTEM_PROMPT,
+        systemPrompt: [SYSTEM_PROMPT, window.AutoPeritIAAccidentologiaKnowledge?.getReportPrompt?.() || ''].filter(Boolean).join('\n\n'),
         userPrompt: datosUsuario,
         signal: controlador.signal
       });

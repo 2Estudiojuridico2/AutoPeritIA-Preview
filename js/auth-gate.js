@@ -11,6 +11,7 @@ const TERMS_VERSION = '2026-12-22-v3';
 const APP_SCRIPTS = [
   { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' },
   { src: './js/ai-providers.js?v=20261222-byok-interactions-v2' },
+  { src: './js/ai-accidentologia-knowledge.js?v=20261222-irureta-knowledge-v1' },
   { src: './js/corrector.js?v=20261222-byok-v2' },
   { src: './js/core.js?v=20261222-byok-v2' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
