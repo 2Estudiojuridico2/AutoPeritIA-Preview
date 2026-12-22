@@ -21,6 +21,7 @@
   };
   const STORAGE_PROVIDER = 'autoperitia_ai_provider';
   const STORAGE_MODELS = 'autoperitia_ai_models';
+  const STORAGE_MODEL_PREFS_VERSION = 'autoperitia_ai_model_prefs_version';
   const scopedStorageKey = key => typeof window.autoperitiaStorageKey === 'function'
     ? window.autoperitiaStorageKey(key)
     : key;
@@ -47,6 +48,15 @@
     if (!providerSelect || !modelSelect || !keyInput) return;
     const provider = localStorage.getItem(scopedStorageKey(STORAGE_PROVIDER)) || 'google';
     providerSelect.value = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? provider : 'google';
+    const modelPrefsVersionKey = scopedStorageKey(STORAGE_MODEL_PREFS_VERSION);
+    if (localStorage.getItem(modelPrefsVersionKey) !== '20261222-v1') {
+      const models = modelMap();
+      if (!models.google || models.google === 'gemini-3.8-flash') {
+        models.google = 'gemini-3.5-flash-lite';
+        localStorage.setItem(scopedStorageKey(STORAGE_MODELS), JSON.stringify(models));
+      }
+      localStorage.setItem(modelPrefsVersionKey, '20261222-v1');
+    }
     updateModels();
     keyInput.value = '';
     keyInput.disabled = true;
