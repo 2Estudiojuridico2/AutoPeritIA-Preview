@@ -4,9 +4,8 @@
     google: {
       label: 'Google Gemini',
       models: [
-        { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview · predeterminado' },
-        { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview · razonamiento (vista previa)' },
-        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · alternativo' }
+        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · predeterminado (gratuito)' },
+        { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · alternativo (gratuito)' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
