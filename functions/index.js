@@ -184,7 +184,7 @@ export const generatePeritIA = onCall(
     }
     const profile = profileSnapshot.data();
     if (profile.status !== 'approved' ||
-        profile.termsVersion !== '2026-12-20-v1' ||
+        profile.termsVersion !== '2026-12-22-v2' ||
         !profile.termsAcceptedAt) {
       throw new HttpsError('permission-denied', 'La cuenta no está aprobada o no aceptó las condiciones vigentes.');
     }
