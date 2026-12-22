@@ -174,10 +174,10 @@
     catch (_) { data = { raw: raw.slice(0, 1000) }; }
     if (!response.ok) {
       // Google puede devolver 404 sin cuerpo durante fallas transitorias de
-      // generateContent. No confundir esa respuesta con una clave inválida
+      // Interactions API. No confundir esa respuesta con una clave inválida
       // ni afirmar que el identificador del modelo sea incorrecto.
       if (response.status === 404 && (!raw.trim() || /^not found$/i.test(raw.trim()))) {
-        throw new Error('Google respondió HTTP 404 sin contenido de error en GenerateContent. Esta respuesta no permite concluir que la API Key o el modelo sean inválidos; puede tratarse de una incidencia transitoria del servicio. Esperá unos minutos y volvé a probar. Si persiste, verificá el estado de Gemini API y conservá este diagnóstico.');
+        throw new Error('Google respondió HTTP 404 sin contenido de error en Interactions API. Esta respuesta no permite concluir que la API Key o el modelo sean inválidos; puede tratarse de una incidencia transitoria del servicio. Esperá unos minutos y volvé a probar. Si persiste, verificá el estado de Gemini API y conservá este diagnóstico.');
       }
       const detail = data.error?.message || data.message || data.raw || response.statusText || 'Sin detalle del proveedor.';
       const diagnostico = response.status === 401 || response.status === 403
