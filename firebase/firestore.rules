@@ -263,6 +263,44 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Beta feedback: each approved operator may submit reports only for their own account.
+    // Reports are readable by active administrators; users cannot alter or delete submitted reports.
+    match /betaReports/{reportId} {
+      allow create: if canUseAccount(request.auth.uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'displayName', 'category', 'severity', 'module',
+          'description', 'appVersion', 'deviceClass', 'browserFamily', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'username', 'displayName', 'category', 'severity', 'module',
+          'description', 'appVersion', 'deviceClass', 'browserFamily', 'status', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == get(userPath(request.auth.uid)).data.username
+        && request.resource.data.displayName == get(userPath(request.auth.uid)).data.displayName
+        && request.resource.data.category in ['funcionamiento', 'datos', 'fotografias', 'croquis', 'sincronizacion', 'ia', 'interfaz', 'otro']
+        && request.resource.data.severity in ['baja', 'media', 'alta', 'bloqueante']
+        && request.resource.data.module is string
+        && request.resource.data.module.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 15
+        && request.resource.data.description.size() <= 2500
+        && request.resource.data.appVersion is string
+        && request.resource.data.appVersion.size() <= 40
+        && request.resource.data.deviceClass in ['mobile', 'tablet', 'desktop']
+        && request.resource.data.browserFamily in ['chrome', 'edge', 'firefox', 'safari', 'other']
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp;
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])
+        && request.resource.data.status in ['open', 'in_progress', 'resolved', 'duplicate']
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminNote'])
+          || (request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 1000))
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
     // Plans and quotas are administrator-controlled, never client-editable.
     match /accountPlans/{uid} {
       allow read: if owns(uid) || isAdmin();
