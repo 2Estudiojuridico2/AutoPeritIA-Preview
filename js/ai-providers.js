@@ -4,9 +4,9 @@
     google: {
       label: 'Google Gemini',
       models: [
-        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · recomendado / estable' },
+        { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview · predeterminado' },
         { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview · razonamiento (vista previa)' },
-        { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview · alternativo (vista previa)' }
+        { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash · alternativo' }
       ],
       placeholder: 'API Key de Google AI Studio'
     },
@@ -145,7 +145,10 @@
         continue;
       }
 
-      const reintentable = response.status === 429 || (esLectura && [502, 503, 504].includes(response.status));
+      // GenerateContent puede responder 503 de forma transitoria. Reintentar solo
+      // esa operación de Google, sin repetir errores de red ambiguos en POST.
+      const generacionGoogle = metodo === 'POST' && String(url).startsWith('https://generativelanguage.googleapis.com/v1beta/models/') && String(url).endsWith(':generateContent');
+      const reintentable = response.status === 429 || (esLectura && [502, 503, 504].includes(response.status)) || (generacionGoogle && response.status === 503);
       if (!reintentable || intento === maxIntentos - 1) {
         return response;
       }
