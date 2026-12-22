@@ -278,5 +278,5 @@
     if (!text) throw new Error('El proveedor respondió, pero no devolvió texto utilizable.');
     return text;
   }
-  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, listarModelosGoogle, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); } };
+  window.AutoPeritIAAI = { providers: PROVIDERS, getConfig, initialize, updateModels, saveConfig, generate, listarModelosGoogle, clearSessionKeys: () => { Object.keys(SESSION_KEYS).forEach(key => delete SESSION_KEYS[key]); const input = document.getElementById('apiKeyInput'); if (input) input.value = ''; } };
 })();
