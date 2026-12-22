@@ -191,6 +191,9 @@
     </div>
     <p id="auditSummary" class="muted" aria-live="polite">Todavía no se cargó la bitácora.</p>
     <div id="auditList" class="user-list"></div><button id="loadMoreAudit" class="secondary hidden" type="button">Cargar más eventos</button>
+    <div class="account" style="margin-top:24px"><div><h2>Reportes de prueba beta</h2><div class="user">Incidencias comunicadas por los operadores autorizados.</div></div><button id="refreshBetaReports" class="secondary" type="button">Actualizar reportes</button></div>
+    <p id="betaReportsSummary" class="muted" aria-live="polite">Todavía no se cargaron reportes.</p>
+    <div id="betaReportsList" class="user-list"></div>
   </section>
   <footer>Las contraseñas son gestionadas por Firebase Authentication y nunca se guardan en Firestore. No se almacenan fotografías ni documentos periciales en este módulo.</footer>
 </main>
@@ -480,7 +483,7 @@
     if (stateVersion !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
     adminActive = roleSnap.exists() && roleSnap.data().role === 'admin' && roleSnap.data().active === true;
     show('adminArea',adminActive);
-    if (adminActive) { await loadUsers(); await loadAudit(); }
+    if (adminActive) { await loadUsers(); await loadAudit(); await loadBetaReports(); }
   }
 
 
@@ -605,11 +608,54 @@
   $('userSearch').addEventListener('input',renderUsers);
   $('userStatusFilter').addEventListener('change',renderUsers);
   $('refreshAudit').addEventListener('click',() => loadAudit(true));
+  $('refreshBetaReports').addEventListener('click',loadBetaReports);
   $('loadMoreAudit').addEventListener('click',() => loadAudit(false));
   $('exportUsers').addEventListener('click',exportUsersCsv);
   $('exportAudit').addEventListener('click',exportAuditCsv);
   $('auditSearch').addEventListener('input',renderAudit);
   $('auditStatusFilter').addEventListener('change',renderAudit);
+
+  async function loadBetaReports() {
+    if (!adminActive || !currentUser) return;
+    const stateVersion = authStateVersion;
+    const adminUid = currentUser.uid;
+    const target = $('betaReportsList');
+    target.textContent = 'Cargando reportes beta…';
+    $('betaReportsSummary').textContent = 'Consultando los últimos reportes recibidos.';
+    try {
+      const snapshot = await getDocs(query(collection(db,'betaReports'),orderBy('createdAt','desc'),limit(100)));
+      if (stateVersion !== authStateVersion || !adminActive || currentUser?.uid !== adminUid) return;
+      target.replaceChildren();
+      $('betaReportsSummary').textContent = 'Reportes recibidos: ' + snapshot.size + (snapshot.size === 100 ? ' · Se muestran los últimos 100.' : '');
+      if (snapshot.empty) { target.textContent = 'Todavía no se recibieron reportes de los operadores beta.'; return; }
+      const categories = {funcionamiento:'Funcionamiento general',datos:'Guardado o datos',fotografias:'Fotografías y adjuntos',croquis:'Croquis',sincronizacion:'Respaldo o sincronización',ia:'Inteligencia artificial',interfaz:'Pantalla o navegación',otro:'Otro'};
+      const severities = {baja:'Baja',media:'Media',alta:'Alta',bloqueante:'Bloqueante'};
+      snapshot.forEach(item => {
+        const data = item.data();
+        const card = document.createElement('article');
+        card.className = 'user-item';
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = (severities[data.severity] || 'Gravedad no informada') + ' · ' + (categories[data.category] || data.category || 'Área no informada');
+        const meta = document.createElement('p');
+        const created = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString('es-AR') : 'Fecha no disponible';
+        meta.textContent = (data.displayName || 'Operador') + (data.username ? ' · @' + data.username : '') + ' · ' + (data.module || 'Módulo general') + ' · ' + (data.deviceClass || 'Dispositivo no informado') + ' · ' + (data.browserFamily || 'Navegador no informado') + ' · ' + created;
+        const description = document.createElement('p');
+        description.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px';
+        description.textContent = data.description || 'Sin descripción';
+        const status = document.createElement('span');
+        status.className = 'pill';
+        status.textContent = 'Estado: ' + (data.status || 'abierto');
+        info.append(title,meta,description,status);
+        card.append(info);
+        target.append(card);
+      });
+    } catch (error) {
+      if (stateVersion !== authStateVersion || !adminActive || currentUser?.uid !== adminUid) return;
+      target.textContent = 'No se pudieron cargar los reportes beta. Verificá las reglas de Firestore.';
+      $('betaReportsSummary').textContent = errorText(error);
+    }
+  }
 
   async function loadUsers(reset=true) {
     if (!adminActive || !currentUser) return;
