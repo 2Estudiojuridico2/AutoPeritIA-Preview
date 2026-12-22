@@ -141,6 +141,11 @@ test('un cliente aprobado puede acceder a su espacio, no al de otro', async () =
 test('los operadores beta pueden enviar reportes propios y solo el administrador puede leerlos', async () => {
   await seedApprovedUser('beta-a', 'beta-a@example.test');
   await seedApprovedUser('beta-b', 'beta-b@example.test');
+  await env.withSecurityRulesDisabled(async context => {
+    const adminDb = context.firestore();
+    await updateDoc(doc(adminDb, 'users', 'beta-a'), { username: 'beta.a' });
+    await updateDoc(doc(adminDb, 'users', 'beta-b'), { username: 'beta.b' });
+  });
 
   const betaA = env.authenticatedContext('beta-a', {
     email: 'beta-a@example.test',
@@ -154,7 +159,7 @@ test('los operadores beta pueden enviar reportes propios y solo el administrador
   const report = {
     uid: 'beta-a',
     username: 'beta.a',
-    displayName: 'Operador Beta A',
+    displayName: 'Usuario de prueba',
     category: 'croquis',
     severity: 'media',
     module: 'tab-croquis',
