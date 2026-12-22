@@ -1,4 +1,4 @@
-/* Adaptadores multimodelo de AutoPeritIA. Las claves se mantienen sólo en memoria durante la sesión; el proxy seguro debe configurarse antes de uso institucional. */
+/* Adaptadores multimodelo de AutoPeritIA. Cada operador utiliza su propia credencial, mantenida sólo en memoria durante la sesión. */
 (() => {
   const PROVIDERS = {
     google: {
@@ -224,23 +224,35 @@
     }
     let response, data, text;
     if (provider === 'google') {
-      response = await fetchResiliente(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal,
+      response = await fetchResiliente('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+          'Api-Revision': '2026-05-20'
+        },
+        signal,
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { maxOutputTokens: 16000, temperature: 0.25 }
+          model,
+          input: userPrompt,
+          system_instruction: systemPrompt,
+          generation_config: { max_output_tokens: 16000 },
+          store: false
         })
       });
       data = await readJson(response);
-      const candidatoGoogle = data.candidates?.[0];
-      if (candidatoGoogle?.finishReason === 'MAX_TOKENS') {
-        throw new Error('Gemini alcanzó el límite de extensión de respuesta. El informe anterior se conserva; reducí el volumen de datos o volvé a intentar con un modelo de mayor capacidad de salida.');
+      if (data.status === 'incomplete' || data.incomplete_details?.reason === 'max_output_tokens') {
+        throw new Error('Gemini alcanzó el límite de extensión de respuesta. El informe anterior se conserva; reducí el volumen de datos o volvé a intentar.');
       }
-      if (candidatoGoogle?.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(candidatoGoogle.finishReason)) {
-        throw new Error(`Gemini no completó la redacción (motivo: ${candidatoGoogle.finishReason}). Revisá el pedido y la configuración del modelo.`);
+      if (data.status && data.status !== 'completed') {
+        throw new Error('Gemini no completó la interacción (estado: ' + data.status + '). No se reemplazó el informe anterior.');
       }
-      text = (data.candidates || []).flatMap(item => item.content?.parts || []).filter(part => typeof part.text === 'string').map(part => part.text).join('\n').trim();
+      const pasosSalida = Array.isArray(data.steps) ? data.steps
+        .filter(step => step.type === 'model_output')
+        .flatMap(step => Array.isArray(step.content) ? step.content : []) : [];
+      text = pasosSalida.filter(part => part.type === 'text' && typeof part.text === 'string')
+        .map(part => part.text).join('\\n').trim();
+      if (!text && typeof data.output_text === 'string') text = data.output_text.trim();
     } else if (provider === 'openai') {
       response = await fetchResiliente('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }, signal,
