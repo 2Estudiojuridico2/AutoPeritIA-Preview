@@ -251,7 +251,7 @@
         .filter(step => step.type === 'model_output')
         .flatMap(step => Array.isArray(step.content) ? step.content : []) : [];
       text = pasosSalida.filter(part => part.type === 'text' && typeof part.text === 'string')
-        .map(part => part.text).join('\\n').trim();
+        .map(part => part.text).join('\n').trim();
       if (!text && typeof data.output_text === 'string') text = data.output_text.trim();
     } else if (provider === 'openai') {
       response = await fetchResiliente('https://api.openai.com/v1/responses', {
