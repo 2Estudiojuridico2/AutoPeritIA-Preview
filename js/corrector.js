@@ -121,10 +121,6 @@
       return;
     }
     const config = api.getConfig();
-    if (!config.apiKey) {
-      estado('Ingresá y aplicá la clave API en la configuración de IA. La corrección utiliza el proveedor seleccionado.', 'error');
-      return;
-    }
     if (solicitudEnCurso) cancelarCorreccion('Se inició una nueva revisión. La solicitud anterior fue cancelada.');
     const solicitud = { controller: new AbortController(), destino: destinoCorreccion, motivoCancelacion: '' };
     solicitudEnCurso = solicitud;
