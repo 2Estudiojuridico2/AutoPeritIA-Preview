@@ -1,0 +1,25 @@
+/* Editor vectorial vial AutoPeritIA */
+.vector-editor{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid #3b5873;border-radius:14px;background:linear-gradient(145deg,#101e30,#14283d);color:#e6f0f8}
+.vector-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vector-editor-head h3{margin:0;color:#b9e5fb;font-size:1.08rem}
+.vector-editor-head p{margin:5px 0 0;color:#a9bfd2;font-size:.84rem;max-width:780px}
+.vector-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.vector-toolbar button,.vector-actions button{flex:0 0 auto;min-width:0;min-height:40px;padding:8px 12px;border:1px solid #45617d;border-radius:8px;background:#1b344e;color:#e5f2fc;font-weight:700;cursor:pointer}
+.vector-toolbar button.active{background:#12628b;border-color:#64c9f2;box-shadow:inset 0 0 0 1px #8bdcff}
+.vector-toolbar button:disabled,.vector-actions button:disabled{opacity:.4;cursor:not-allowed}
+.vector-settings{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px;padding:10px;border:1px solid #304b65;border-radius:10px;background:#0b1929}
+.vector-settings label{color:#b6c9d9;font-size:.76rem}
+.vector-settings input,.vector-settings select{min-width:0;background:#14283d;color:#f1f7fb;border-color:#405a73}
+.vector-stage-shell{padding:8px;border:1px solid #607b92;border-radius:11px;background:#f8fafc;overflow:hidden}
+#vectorStageHost{width:100%;aspect-ratio:1280/800;min-height:260px;touch-action:none;overflow:hidden;background:#fff;cursor:default}
+#vectorStageHost canvas{display:block!important;touch-action:none!important}
+.vector-stage-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9fb5c8;font-size:.76rem;padding:0 3px}
+.vector-properties{display:grid;grid-template-columns:repeat(5,minmax(100px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid #304b65;border-radius:10px;background:#0b1929}
+.vector-properties label{font-size:.75rem;color:#b6c9d9}
+.vector-actions{display:flex;gap:7px;flex-wrap:wrap}
+.vector-status{min-height:22px;padding:7px 10px;border-radius:7px;background:#0a1725;color:#b8d7eb;font-size:.8rem}
+.vector-status[data-kind="error"]{color:#fecaca;background:#451a1a}
+.vector-note{font-size:.78rem;line-height:1.45;color:#a9bfd2;margin:0}
+@media(max-width:900px){.vector-settings{grid-template-columns:repeat(3,minmax(0,1fr))}.vector-properties{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.vector-editor{padding:9px}.vector-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-toolbar button{min-height:46px;padding:9px 10px;font-size:.78rem}#vectorStageHost{min-height:210px}.vector-stage-shell{padding:3px}.vector-actions button{min-height:44px;font-size:.76rem}}
+@media(prefers-reduced-motion:reduce){.vector-editor *{scroll-behavior:auto!important;transition:none!important}}
