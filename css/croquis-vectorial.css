@@ -11,7 +11,7 @@
 .vector-settings label{color:#b6c9d9;font-size:.76rem}
 .vector-settings input,.vector-settings select{min-width:0;background:#14283d;color:#f1f7fb;border-color:#405a73}
 .vector-stage-shell{padding:8px;border:1px solid #607b92;border-radius:11px;background:#f8fafc;overflow:hidden}
-#vectorStageHost{width:100%;aspect-ratio:1280/800;min-height:260px;touch-action:none;overflow:hidden;background:#fff;cursor:default}
+#vectorStageHost{width:100%;aspect-ratio:1280/800;touch-action:none;overflow:hidden;background:#fff;cursor:default}
 #vectorStageHost canvas{display:block!important;touch-action:none!important}
 .vector-stage-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9fb5c8;font-size:.76rem;padding:0 3px}
 .vector-properties{display:grid;grid-template-columns:repeat(5,minmax(100px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid #304b65;border-radius:10px;background:#0b1929}
@@ -21,5 +21,5 @@
 .vector-status[data-kind="error"]{color:#fecaca;background:#451a1a}
 .vector-note{font-size:.78rem;line-height:1.45;color:#a9bfd2;margin:0}
 @media(max-width:900px){.vector-settings{grid-template-columns:repeat(3,minmax(0,1fr))}.vector-properties{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.vector-editor{padding:9px}.vector-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-toolbar button{min-height:46px;padding:9px 10px;font-size:.78rem}#vectorStageHost{min-height:210px}.vector-stage-shell{padding:3px}.vector-actions button{min-height:44px;font-size:.76rem}}
+@media(max-width:600px){.vector-editor{padding:9px}.vector-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-toolbar button{min-height:46px;padding:9px 10px;font-size:.78rem}#vectorStageHost{min-height:0}.vector-stage-shell{padding:3px}.vector-actions button{min-height:44px;font-size:.76rem}}
 @media(prefers-reduced-motion:reduce){.vector-editor *{scroll-behavior:auto!important;transition:none!important}}
