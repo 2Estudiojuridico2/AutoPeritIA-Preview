@@ -34,6 +34,7 @@ iframe{width:100%;height:680px;border:1px solid #58748d;border-radius:9px;backgr
 footer{margin-top:18px;color:var(--muted);font-size:12px}
 @media(max-width:650px){.stage canvas{height:430px}#graphHost{height:430px}iframe{height:620px}button,.tab{padding:9px 10px}}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@maxgraph/core@0.25.3/css/common.css">
 </head>
 <body>
 <header>
@@ -88,7 +89,7 @@ footer{margin-top:18px;color:var(--muted);font-size:12px}
   <section class="panel" id="panel-fabric">
     <div class="card"><h2>Fabric.js · Objetos, controles y SVG</h2><p>Arrastrá objetos, seleccioná una línea o un vehículo, girá con el control superior y probá agregar elementos.</p>
       <div class="toolbar">
-        <button id="fabAddCar">Agregar vehículo</button><button id="fabAddLine">Agregar línea</button><button id="fabAddCurve">Agregar curva Bézier</button><button id="fabGroup">Agrupar selección</button><button id="fabDelete">Eliminar selección</button><button id="fabUndo">Deshacer</button><button id="fabReset">Reiniciar escena</button><button id="fabSave">Descargar JSON</button><button id="fabSvg">Exportar SVG</button>
+        <button id="fabAddCar">Agregar vehículo</button><button id="fabAddLine">Agregar línea</button><button id="fabAddCurve">Agregar curva Bézier</button><button id="fabGroup">Agrupar selección</button><button id="fabDelete">Eliminar selección</button><button id="fabUndo">Deshacer</button><button id="fabReset">Reiniciar escena</button><button id="fabSave">Descargar JSON</button><button id="fabLoad">Recuperar JSON</button><input id="fabFile" type="file" accept=".json,application/json" hidden><button id="fabSvg">Exportar SVG</button>
       </div>
       <div class="stage"><canvas id="fabricCanvas" width="1200" height="520"></canvas></div><p class="stage-note" id="fabricStatus">Cargando Fabric.js…</p>
     </div>
@@ -97,7 +98,7 @@ footer{margin-top:18px;color:var(--muted);font-size:12px}
   <section class="panel" id="panel-paper">
     <div class="card"><h2>Paper.js · Geometría y edición de trazados</h2><p>Arrastrá sobre un espacio vacío para dibujar. Arrastrá un objeto para moverlo. Seleccioná un trazado y usá “Mostrar segmentos” para inspeccionar sus puntos y manejadores.</p>
       <div class="toolbar">
-        <button id="paperAddCurve">Agregar curva Bézier</button><button id="paperAddRoad">Agregar forma vial</button><button id="paperHandles">Mostrar segmentos</button><button id="paperBoolean">Probar unión geométrica</button><button id="paperDelete">Eliminar seleccionado</button><button id="paperReset">Reiniciar escena</button><button id="paperSvg">Exportar SVG</button>
+        <button id="paperAddCurve">Agregar curva Bézier</button><button id="paperAddRoad">Agregar forma vial</button><button id="paperHandles">Mostrar segmentos</button><button id="paperBoolean">Probar unión geométrica</button><button id="paperDelete">Eliminar seleccionado</button><button id="paperReset">Reiniciar escena</button><button id="paperSvg">Exportar SVG</button><button id="paperLoad">Importar SVG</button><input id="paperFile" type="file" accept=".svg,image/svg+xml" hidden>
       </div>
       <div class="stage"><canvas id="paperCanvas" resize></canvas></div><p class="stage-note" id="paperStatus">Cargando Paper.js…</p>
     </div>
@@ -115,7 +116,7 @@ footer{margin-top:18px;color:var(--muted);font-size:12px}
   <section class="panel" id="panel-konva">
     <div class="card"><h2>Konva · Referencia del prototipo actual</h2><p>Este es un ejemplo aislado de Konva, no carga ni altera los datos del editor vectorial que ya está en AutoPeritIA.</p>
       <div class="toolbar">
-        <button id="konvaAddCar">Agregar vehículo</button><button id="konvaAddLine">Agregar línea</button><button id="konvaAddCurve">Agregar curva</button><button id="konvaDelete">Eliminar seleccionado</button><button id="konvaReset">Reiniciar escena</button><button id="konvaSave">Descargar JSON</button><button id="konvaPng">Exportar PNG</button>
+        <button id="konvaAddCar">Agregar vehículo</button><button id="konvaAddLine">Agregar línea</button><button id="konvaAddCurve">Agregar curva</button><button id="konvaDelete">Eliminar seleccionado</button><button id="konvaReset">Reiniciar escena</button><button id="konvaSave">Descargar JSON</button><button id="konvaLoad">Recuperar JSON</button><input id="konvaFile" type="file" accept=".json,application/json" hidden><button id="konvaPng">Exportar PNG</button>
       </div>
       <div class="stage"><div id="konvaStage"></div></div><p class="stage-note" id="konvaStatus">Cargando Konva…</p>
     </div>
@@ -169,16 +170,17 @@ init.fabric=async()=>{
   $('fabUndo').onclick=()=>status('fabricStatus','Fabric.js no incluye historial automático en este ejemplo; requiere implementar Command/History en la aplicación.');
   $('fabReset').onclick=()=>roadSceneFabric(F,canvas);
   $('fabSave').onclick=()=>download('prueba-fabric.json',JSON.stringify(canvas.toJSON(),null,2));
+  $('fabLoad').onclick=()=>$('fabFile').click();$('fabFile').onchange=async e=>{const file=e.target.files[0];if(file){await canvas.loadFromJSON(await file.text());canvas.requestRenderAll();status('fabricStatus','Dibujo JSON recuperado.');e.target.value=''}};
   $('fabSvg').onclick=()=>download('prueba-fabric.svg',canvas.toSVG(),'image/svg+xml');
 };
 
 init.paper=async()=>{
   await new Promise((resolve,reject)=>{if(window.paper)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/paper@0.12.18/dist/paper-full.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Paper.js'));document.head.append(s)});
-  const p=window.paper,c=$('paperCanvas');p.setup(c);const project=p.project;let selected=null,showHandles=false,drawing=null,dragging=null;
+  const p=window.paper,c=$('paperCanvas');p.setup(c);const project=p.project;let selected=null,showHandles=false,drawing=null,dragging=null,editSegment=null,editKind=null;
   const drawBase=()=>{project.clear();new p.Path.Rectangle({point:[0,180],size:[1200,170],fillColor:'#d8dde1',strokeColor:'#8d9aa4',strokeWidth:2});new p.Path.Rectangle({point:[500,0],size:[190,520],fillColor:'#d8dde1',strokeColor:'#8d9aa4',strokeWidth:2});for(let x=20;x<1200;x+=42)new p.Path.Line({from:[x,264],to:[x+22,264],strokeColor:'white',strokeWidth:3});for(let y=12;y<520;y+=42)new p.Path.Line({from:[595,y],to:[595,y+22],strokeColor:'white',strokeWidth:3});new p.PointText({point:[18,28],content:'ESCENARIO DE PRUEBA · INTERSECCIÓN',fillColor:'#23384b',fontSize:17});const a=new p.Path.RoundRectangle({rectangle:new p.Rectangle(285,205,92,42),radius:8,fillColor:'#397da7',strokeColor:'#203447',strokeWidth:2});a.data={label:'Vehículo A'};const b=new p.Path.RoundRectangle({rectangle:new p.Rectangle(715,290,92,42),radius:8,fillColor:'#bd704d',strokeColor:'#203447',strokeWidth:2});b.data={label:'Vehículo B'};const skid=new p.Path({segments:[[150,390],[240,360],[300,430],[405,395]],strokeColor:'#c33d35',strokeWidth:4,dashArray:[10,6],strokeCap:'round'});skid.smooth({type:'catmull-rom',factor:0.5});skid.data={label:'Huellas'};p.view.update()};
   drawBase();status('paperStatus','Paper.js 0.12.18 listo. Arrastrá sobre el plano para dibujar; mové los objetos existentes.');
-  const tool=new p.Tool();tool.onMouseDown=e=>{const hit=project.hitTest(e.point,{segments:true,stroke:true,fill:true,tolerance:9});if(hit&&hit.item&&hit.item.data?.label!=='base'){selected=hit.item;dragging=selected;status('paperStatus','Seleccionado: '+(selected.data?.label||selected.className));if(showHandles&&selected.segments)selected.selected=true}else{drawing=new p.Path({strokeColor:'#176b9b',strokeWidth:3,strokeCap:'round',strokeJoin:'round'});drawing.add(e.point);selected=drawing;dragging=null}};
-  tool.onMouseDrag=e=>{if(drawing)drawing.add(e.point);else if(dragging)dragging.position=dragging.position.add(e.delta)};
+  const tool=new p.Tool();tool.onMouseDown=e=>{const hit=project.hitTest(e.point,{segments:true,stroke:true,fill:true,tolerance:9});if(hit&&hit.item&&hit.item.data?.label!=='base'){selected=hit.item;dragging=selected;if(showHandles&&hit.segment&&['segment','handle-in','handle-out'].includes(hit.type)){editSegment=hit.segment;editKind=hit.type;dragging=null}else{editSegment=null;editKind=null}status('paperStatus','Seleccionado: '+(selected.data?.label||selected.className)+(editSegment?' · punto de control':' · objeto'));if(showHandles&&selected.segments)selected.selected=true}else{drawing=new p.Path({strokeColor:'#176b9b',strokeWidth:3,strokeCap:'round',strokeJoin:'round'});drawing.add(e.point);selected=drawing;dragging=null}};
+  tool.onMouseDrag=e=>{if(drawing)drawing.add(e.point);else if(editSegment){if(editKind==='segment')editSegment.point=editSegment.point.add(e.delta);else if(editKind==='handle-in')editSegment.handleIn=editSegment.handleIn.add(e.delta);else if(editKind==='handle-out')editSegment.handleOut=editSegment.handleOut.add(e.delta)}else if(dragging)dragging.position=dragging.position.add(e.delta)};
   tool.onMouseUp=()=>{if(drawing){if(drawing.segments.length<2)drawing.remove();else{drawing.simplify(2);drawing.data={label:'Trazo libre'};selected=drawing}drawing=null}p.view.update()};
   $('paperAddCurve').onclick=()=>{const path=new p.Path({segments:[new p.Segment([120,90],[0,0],[60,-70]),new p.Segment([360,130],[-60,80],[0,0])],strokeColor:'#8b50b5',strokeWidth:4});path.data={label:'Curva Bézier'};selected=path};
   $('paperAddRoad').onclick=()=>{const r=new p.Path.Rectangle({rectangle:new p.Rectangle(780,60,180,75),fillColor:'#d8dde1',strokeColor:'#536b7e',strokeWidth:2});r.data={label:'Forma vial'};selected=r};
@@ -187,12 +189,13 @@ init.paper=async()=>{
   $('paperDelete').onclick=()=>{if(selected){selected.remove();selected=null}};
   $('paperReset').onclick=()=>{drawBase();selected=null};
   $('paperSvg').onclick=()=>download('prueba-paper.svg',project.exportSVG({asString:true}),'image/svg+xml');
+  $('paperLoad').onclick=()=>$('paperFile').click();$('paperFile').onchange=async e=>{const file=e.target.files[0];if(file){project.importSVG(await file.text(),{insert:true});p.view.update();status('paperStatus','SVG importado como geometría vectorial.');e.target.value=''}};
 };
 
 init.maxgraph=async()=>{
   const M=await import('https://esm.sh/@maxgraph/core@0.25.3');const host=$('graphHost');host.innerHTML='';const graph=new M.Graph(host);
   graph.setPanning(true);graph.setConnectable(true);graph.setCellsMovable(true);graph.setCellsResizable(true);graph.setCellsEditable(true);graph.setGridEnabled(true);graph.setGridSize(20);graph.setTooltips(true);
-  const model=graph.getDataModel(),parent=graph.getDefaultParent();let count=0;
+  const model=graph.getDataModel(),parent=graph.getDefaultParent(),undoManager=new M.UndoManager();let count=0;const historyListener=(sender,evt)=>undoManager.undoableEditHappened(evt.getProperty('edit'));model.addListener(M.InternalEvent.UNDO,historyListener);graph.getView().addListener(M.InternalEvent.UNDO,historyListener);
   const addCar=(x=130+count*35,y=130+count*25)=>{count++;return graph.insertVertex({parent,value:'Vehículo '+count,position:[x,y],size:[105,48],style:'rounded=1;arcSize=12;fillColor=#4b91b5;strokeColor=#183c55;fontColor=#ffffff;whiteSpace=wrap;align=center;verticalAlign=middle;'})};
   const addRoad=()=>graph.insertVertex({parent,value:'Calzada',position:[100,310],size:[370,80],style:'rounded=0;fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});
   model.beginUpdate();try{graph.insertVertex({parent,value:'INTERSECCIÓN · DIAGRAMA',position:[20,20],size:[360,34],style:'text;strokeColor=none;fillColor=none;fontSize=17;fontStyle=1;fontColor=#23384b;'});graph.insertVertex({parent,value:'Calzada principal',position:[50,190],size:[600,120],style:'fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});graph.insertVertex({parent,value:'Calzada transversal',position:[270,70],size:[150,380],style:'fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});addCar(115,225);addCar(470,255)}finally{model.endUpdate()}
@@ -200,23 +203,21 @@ init.maxgraph=async()=>{
   $('graphAddCar').onclick=()=>addCar(130+count*30,130+count*20);
   $('graphAddRoad').onclick=()=>addRoad();
   $('graphAddEdge').onclick=()=>{const cells=graph.getSelectionCells();if(cells.length>=2)graph.insertEdge({parent,value:'Conexión',source:cells[0],target:cells[1],style:'strokeColor=#d24b40;strokeWidth=3;endArrow=block;'});else status('graphStatus','Seleccioná dos objetos para conectarlos.')};
-  $('graphUndo').onclick=()=>graph.getUndoManager?.().undo();$('graphRedo').onclick=()=>graph.getUndoManager?.().redo();
+  $('graphUndo').onclick=()=>undoManager.undo();$('graphRedo').onclick=()=>undoManager.redo();
   $('graphReset').onclick=()=>{graph.removeCells(graph.getChildCells(parent,true,true));count=0;model.beginUpdate();try{graph.insertVertex({parent,value:'Calzada principal',position:[50,190],size:[600,120],style:'fillColor=#d8dde1;strokeColor=#8495a3;'});graph.insertVertex({parent,value:'Calzada transversal',position:[270,70],size:[150,380],style:'fillColor=#d8dde1;strokeColor=#8495a3;'});addCar(115,225);addCar(470,255)}finally{model.endUpdate()}};
 };
 
 init.konva=async()=>{
   await new Promise((resolve,reject)=>{if(window.Konva)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Konva'));document.head.append(s)});
   const K=window.Konva,host=$('konvaStage');host.innerHTML='';const w=Math.max(700,host.clientWidth),h=520,stage=new K.Stage({container:host,width:w,height:h}),layer=new K.Layer(),tr=new K.Transformer({rotateEnabled:true,ignoreStroke:true});stage.add(layer);layer.add(tr);
-  const road= new K.Rect({x:0,y:180,width:w,height:170,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});const cross=new K.Rect({x:w*.42,y:0,width:180,height:h,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});layer.add(road,cross);
-  for(let x=15;x<w;x+=42)layer.add(new K.Line({points:[x,264,x+22,264],stroke:'white',strokeWidth:3,listening:false}));
   const car=(x,y,color)=>{const g=new K.Group({x,y,draggable:true,name:'vehicle'});g.add(new K.Rect({x:0,y:0,width:92,height:42,cornerRadius:8,fill:color,stroke:'#203447',strokeWidth:2}));g.add(new K.Rect({x:18,y:6,width:48,height:30,cornerRadius:5,fill:'#dcecf4',stroke:'#41677e'}));g.on('click tap',()=>{tr.nodes([g]);layer.draw()});layer.add(g);return g};
-  car(w*.25,220,'#397da7');car(w*.67,300,'#bd704d');stage.on('click tap',e=>{if(e.target===stage)tr.nodes([])});
+  const buildScene=()=>{layer.destroyChildren();layer.add(tr);const road=new K.Rect({x:0,y:180,width:w,height:170,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});const cross=new K.Rect({x:w*.42,y:0,width:180,height:h,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});layer.add(road,cross);for(let x=15;x<w;x+=42)layer.add(new K.Line({points:[x,264,x+22,264],stroke:'white',strokeWidth:3,listening:false}));car(w*.25,220,'#397da7');car(w*.67,300,'#bd704d');tr.nodes([]);layer.draw()};buildScene();stage.on('click tap',e=>{if(e.target===stage)tr.nodes([])});
   status('konvaStatus','Konva 9.3.18 listo. Selección, arrastre y transformación con controles.');
   $('konvaAddCar').onclick=()=>car(100+Math.random()*w*.6,80+Math.random()*70,'#4d9c76');
   $('konvaAddLine').onclick=()=>{const l=new K.Line({points:[100,100,300,140],stroke:'#d24b40',strokeWidth:4,draggable:true});layer.add(l);layer.draw()};
   $('konvaAddCurve').onclick=()=>{const q=new K.Shape({sceneFunc:(ctx,shape)=>{ctx.beginPath();ctx.moveTo(120,90);ctx.bezierCurveTo(190,10,300,190,390,80);ctx.fillStrokeShape(shape)},stroke:'#8b50b5',strokeWidth:4,draggable:true});layer.add(q);layer.draw()};
   $('konvaDelete').onclick=()=>{tr.nodes().forEach(n=>n.destroy());tr.nodes([]);layer.draw()};
-  $('konvaReset').onclick=()=>activate('konva');$('konvaSave').onclick=()=>download('prueba-konva.json',stage.toJSON());$('konvaPng').onclick=()=>download('prueba-konva.png',stage.toDataURL({pixelRatio:2}),'image/png');
+  $('konvaReset').onclick=()=>buildScene();$('konvaSave').onclick=()=>download('prueba-konva.json',stage.toJSON());$('konvaLoad').onclick=()=>$('konvaFile').click();$('konvaFile').onchange=async e=>{const file=e.target.files[0];if(file){const json=await file.text();const restored=K.Node.create(json,host);stage.destroy();host.innerHTML='';restored.container(host);restored.size({width:w,height:h});status('konvaStatus','Dibujo JSON recuperado.');e.target.value=''}};$('konvaPng').onclick=()=>{const a=document.createElement('a');a.href=stage.toDataURL({pixelRatio:2});a.download='prueba-konva.png';a.click()};
 };
 $('svgOpen').onclick=()=>window.open('https://svgedit.netlify.app/index.html','_blank','noopener');
 $('drawioOpen').onclick=()=>window.open('https://app.diagrams.net/','_blank','noopener');
