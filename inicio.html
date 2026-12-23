@@ -25,6 +25,24 @@
     .access-zone:focus-visible{outline:2px solid #fff;outline-offset:4px}
     .access-zone:active{transform:scale(.992)}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .mobile-welcome-content{display:none}
+    @media(max-width:760px){
+      body{overflow:auto;overflow-x:hidden}
+      .welcome{position:relative;inset:auto;width:100%;height:100svh;min-height:560px;min-height:100svh;padding:max(28px,env(safe-area-inset-top)) 22px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at 50% 22%,#123657 0%,#071626 48%,#030912 100%)}
+      .welcome-image,.access-zone{display:none}
+      .mobile-welcome-content{position:relative;z-index:1;display:flex;width:min(100%,420px);flex-direction:column;align-items:center;text-align:center;gap:16px}
+      .mobile-welcome-emblem{display:block;width:clamp(112px,34vw,164px);height:auto;object-fit:contain;filter:drop-shadow(0 10px 24px #0008)}
+      .mobile-welcome-content h1{margin:0;color:#f2f8ff;font-size:clamp(1.75rem,7vw,2.35rem);line-height:1.08;letter-spacing:-.04em}
+      .mobile-welcome-content p{max-width:330px;margin:0;color:#b9cce0;font-size:.98rem;line-height:1.55}
+      .mobile-welcome-actions{display:grid;width:100%;gap:12px;margin-top:12px}
+      .mobile-access{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px 18px;border:1px solid #3b9bd7;border-radius:13px;background:linear-gradient(120deg,#1678c7,#14518b);box-shadow:0 8px 22px #0077cc35;color:#fff;text-decoration:none;font-size:1rem;font-weight:750;letter-spacing:.01em;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+      .mobile-access.register{border-color:#3dbd9c;background:linear-gradient(120deg,#147e72,#10564f);box-shadow:0 8px 22px #18a88b2b}
+      .mobile-access:focus-visible{outline:3px solid #fff;outline-offset:3px}
+      .mobile-access:active{transform:scale(.985)}
+      .mobile-welcome-foot{margin-top:6px;color:#7f9ab5;font-size:.75rem;line-height:1.45}
+    }
+    @media(max-width:360px){.welcome{padding-left:18px;padding-right:18px}.mobile-welcome-content{gap:13px}.mobile-welcome-actions{gap:10px}.mobile-access{min-height:52px}}
+    @media(prefers-reduced-motion:reduce){.mobile-access{transition:none}}
     @media(max-aspect-ratio:3/2){.welcome{width:min(100vw,1536px)}}
     @media(min-aspect-ratio:3/2){.welcome{width:min(150vh,1536px)}}
     @media(max-width:600px){.welcome{width:100vw}.access-zone{min-height:28px}.access-zone.login{top:62.1%}.access-zone.register{top:73.45%}}
@@ -36,6 +54,16 @@
     <img class="welcome-image" src="./assets/pantalla-bienvenida.webp" alt="AutoPeritIA: programa integral para pericias viales. Imagen de bienvenida con accesos para ingresar o crear un usuario." fetchpriority="high">
     <a class="access-zone login" href="./clientes.html?modo=login#loginForm" aria-label="Ya tengo mi cuenta. Ingresar con correo o nombre de usuario"><span class="sr-only">Ya tengo mi cuenta. Ingresar.</span></a>
     <a class="access-zone register" href="./clientes.html?modo=registro#registerForm" aria-label="Todavía no tengo cuenta. Crear usuario y solicitar acceso"><span class="sr-only">Todavía no tengo cuenta. Crear usuario.</span></a>
+    <section class="mobile-welcome-content" aria-label="Acceso a AutoPeritIA">
+      <img class="mobile-welcome-emblem" src="./img/emblema-autoperitia.webp" alt="Emblema AutoPeritIA">
+      <h1>AutoPeritIA</h1>
+      <p>Asistencia pericial vial. Ingresá a tu espacio de trabajo o solicitá una cuenta.</p>
+      <nav class="mobile-welcome-actions" aria-label="Opciones de acceso">
+        <a class="mobile-access" href="./clientes.html?modo=login#loginForm">Ya tengo una cuenta · Ingresar</a>
+        <a class="mobile-access register" href="./clientes.html?modo=registro#registerForm">Crear usuario · Solicitar acceso</a>
+      </nav>
+      <span class="mobile-welcome-foot">Sección Investigación Científica Vial · CABA</span>
+    </section>
   </main>
 </body>
 </html>
