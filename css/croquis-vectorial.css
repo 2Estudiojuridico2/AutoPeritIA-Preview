@@ -41,3 +41,9 @@
 .vector-editor:fullscreen .vector-note{margin-top:0}
 .vector-editor:fullscreen .vector-properties{grid-template-columns:repeat(6,minmax(90px,1fr))}
 @media(max-width:700px){.vector-head-actions{width:100%;justify-content:space-between}.vector-quickstart select,.vector-quickstart input{flex:1 1 135px;max-width:none}.vector-quickstart span{flex-basis:100%}.vector-editor:fullscreen{padding:7px;gap:7px}.vector-editor:fullscreen .vector-stage-shell{flex-basis:42vh;min-height:220px}.vector-editor:fullscreen .vector-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-editor:fullscreen .vector-toolbar button{min-height:42px;font-size:.74rem;padding:7px 9px}}
+
+/* Cuadrícula técnica: contraste y respuesta visual */
+#vectorStageHost{background-color:#fff;}
+#vectorStageHost canvas{image-rendering:auto;}
+.vector-stage-shell{background:#fff;border-color:#71869a;}
+.vector-toolbar button:active,.vector-actions button:active{transform:translateY(1px);}
