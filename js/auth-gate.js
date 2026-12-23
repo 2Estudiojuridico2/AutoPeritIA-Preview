@@ -15,6 +15,8 @@ const APP_SCRIPTS = [
   { src: './js/corrector.js?v=20261222-byok-v2' },
   { src: './js/core.js?v=20261222-editorial-proofread-v1' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
+  { src: 'https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js' },
+  { src: './js/croquis-vectorial.js?v=20261223-vector-prototype-v1' },
   { src: './js/export.js?v=20261220-firma-profesional-v1' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
   { src: './js/db.js?v=20261220-import-conflict-metadata-v2' },
