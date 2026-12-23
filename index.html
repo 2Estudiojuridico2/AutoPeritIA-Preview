@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/>
   <link rel="stylesheet" href="./css/styles.css?v=20261220-css-consolidado-v1" />
   <link rel="stylesheet" href="./css/mobile-field.css?v=20261220-mobile-preview-fit-v3" />
-  <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261223-vector-desk-v2" />
+  <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261223-vector-desk-v3" />
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
@@ -419,7 +419,7 @@
 
     <section class="vector-editor" id="vectorEditorRoot" aria-labelledby="vectorEditorTitle">
       <div class="vector-editor-head"><div><h3 id="vectorEditorTitle">Escritorio técnico vectorial</h3><p>Espacio de dibujo libre e independiente. Creá cada elemento según lo que observás; las configuraciones de entrecalles solo sirven como punto de partida y todo queda editable.</p></div><div class="vector-head-actions"><span class="vector-module-tag">EDITOR INDEPENDIENTE</span><button type="button" id="vectorFullscreen" class="vector-fullscreen">⛶ Pantalla completa</button></div></div>
-      <div class="vector-toolbar" role="toolbar" aria-label="Herramientas vectoriales"><button type="button" data-vector-tool="select" class="active">↖ Seleccionar</button><button type="button" data-vector-tool="road">━ Calzada</button><button type="button" data-vector-tool="sidewalk">▰ Vereda</button><button type="button" data-vector-tool="curb">⌁ Cordón</button><button type="button" data-vector-tool="marking">┄ Demarcación</button><button type="button" data-vector-tool="free">✎ Trazo libre</button><button type="button" data-vector-tool="line">／ Línea</button><button type="button" data-vector-tool="rect">▱ Rectángulo</button><button type="button" data-vector-tool="ellipse">◯ Elipse</button><button type="button" data-vector-tool="vehicle">🚗 Vehículo auxiliar</button><button type="button" data-vector-tool="dimension">↔ Cota</button><button type="button" data-vector-tool="vestige">● Vestigio</button><button type="button" data-vector-tool="text">T Texto</button></div>
+      <div class="vector-toolbar" role="toolbar" aria-label="Herramientas vectoriales"><button type="button" data-vector-tool="select" class="active">↖ Seleccionar</button><button type="button" data-vector-tool="road">━ Calzada</button><button type="button" data-vector-tool="sidewalk">▰ Vereda</button><button type="button" data-vector-tool="curb">⌁ Cordón</button><button type="button" data-vector-tool="marking">┄ Demarcación</button><button type="button" data-vector-tool="free">✎ Trazo libre</button><button type="button" data-vector-tool="line">／ Línea</button><button type="button" data-vector-tool="rect">▱ Rectángulo</button><button type="button" data-vector-tool="ellipse">◯ Elipse</button><button type="button" data-vector-tool="polygon">⬡ Polígono libre</button><button type="button" data-vector-tool="vehicle">🚗 Vehículo auxiliar</button><button type="button" data-vector-tool="dimension">↔ Cota</button><button type="button" data-vector-tool="vestige">● Vestigio</button><button type="button" data-vector-tool="text">T Texto</button></div>
       <div class="vector-quickstart"><strong>Inicio rápido de entrecalles</strong><select id="vectorPresetType"><option value="cross">Cruce en +</option><option value="t">Cruce en T</option><option value="y">Cruce en Y</option><option value="offset">Cruce desfasado</option></select><input id="vectorPresetName" type="text" list="vectorPresetList" value="Cruce en + — editable" aria-label="Nombre de la configuración inicial"><datalist id="vectorPresetList"><option value="Cruce en + — editable"></option><option value="Cruce en T — editable"></option><option value="Cruce en Y — editable"></option><option value="Cruce desfasado — editable"></option><option value="Tramo recto — editable"></option></datalist><button type="button" id="vectorStartPreset">Insertar configuración</button><span>Se inserta como geometría editable; no queda bloqueada ni impone objetos.</span></div>\n      <div class="vector-settings">
         <div><label for="vectorRoadWidth">Ancho vial / vereda (m)</label><input id="vectorRoadWidth" type="number" min="1" max="40" step=".1" value="7.0"></div>
         <div><label for="vectorVehicleType">Tipo de vehículo</label><select id="vectorVehicleType"><option value="car">Automóvil</option><option value="motorcycle">Motocicleta</option><option value="pickup">Camioneta</option><option value="truck">Camión</option><option value="bus">Colectivo</option><option value="trailer">Camión con acoplado</option></select></div>
@@ -736,6 +736,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/auth-gate.js?v=20261223-vector-desk-v2"></script>
+<script type="module" src="./js/auth-gate.js?v=20261223-vector-desk-v3"></script>
 </body>
 </html>
