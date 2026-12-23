@@ -8,7 +8,7 @@ function history(){const v=JSON.stringify(S.items);if(S.history[S.hi]===v)return
 function buttons(){if($('vectorUndo'))$('vectorUndo').disabled=S.hi<=0;if($('vectorRedo'))$('vectorRedo').disabled=S.hi>=S.history.length-1;}
 function undo(n){if(n<0||n>=S.history.length)return;S.hi=n;S.items=JSON.parse(S.history[n]);S.selected=null;draw();buttons();}
 function tool(t){S.tool=t;S.start=null;S.preview?.destroy();S.preview=null;document.querySelectorAll('[data-vector-tool]').forEach(b=>b.classList.toggle('active',b.dataset.vectorTool===t));if(S.stage){S.stage.container().style.cursor=t==='select'?'grab':'crosshair';S.stage.draggable(t==='select');}msg(({select:'Seleccioná y arrastrá objetos. Doble clic en una calle para editar sus vértices.',road:'Arrastrá para dibujar una calzada; ancho en metros.',sidewalk:'Arrastrá para dibujar una vereda independiente.',free:'Dibujá a mano alzada.',dimension:'Marcá dos puntos para crear una cota.'})[t]||'Tocá el lienzo para colocar el elemento.');}
-function point(p){const z=S.scale*S.zoom;return{x:p.x/z,y:p.y/z};}
+function point(p){return S.stage.getAbsoluteTransform().copy().invert().point(p);}
 function road(points,width,type){return{id:id(),type:type||'road',points:points.flatMap(p=>[p.x,p.y]),widthM:width,label:type==='sidewalk'?'VEREDA':'CALZADA',centerLine:false};}
 function roadSet(points,width){const r=road(points,width,'road'),e=offset(points,px(width)/2);return[r,{id:id(),type:'curb',points:e.a.flatMap(p=>[p.x,p.y])},{id:id(),type:'curb',points:e.b.flatMap(p=>[p.x,p.y])},{id:id(),type:'marking',points:points.flatMap(p=>[p.x,p.y]),dash:true}];}
 function preset(){return[...roadSet([{x:85,y:390},{x:1195,y:445}],8.4),...roadSet([{x:650,y:70},{x:605,y:735}],7.2),...roadSet([{x:620,y:412},{x:1040,y:690}],6.4)];}
