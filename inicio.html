@@ -7,76 +7,112 @@
   <meta name="description" content="AutoPeritIA: programa integral para pericias viales e investigación científica vial.">
   <title>AutoPeritIA · Bienvenida</title>
   <style>
-    :root{color-scheme:dark;--cyan:#79d9ff;--blue:#168cff;--green:#62e5c0}
+    :root{color-scheme:dark;--ice:#9edfff;--blue:#168cff;--mint:#66dfc0;--gold:#f5c95b;--ink:#030914}
     *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;background:#030912}
-    body{min-height:100vh;min-height:100svh;overflow:hidden}
-    .welcome{position:fixed;inset:0;width:100vw;height:100vh;height:100svh;isolation:isolate;background:#030912;overflow:hidden}
-    .welcome-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center center;user-select:none;-webkit-user-drag:none}
-    .access-zone{position:absolute;left:53.45%;width:38.9%;height:10.1%;display:block;border:1px solid transparent;border-radius:1.15%;color:transparent;text-decoration:none;overflow:hidden;outline:none;-webkit-tap-highlight-color:transparent;transition:border-color .22s ease,box-shadow .22s ease,filter .22s ease}
-    .access-zone::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 18%,#bceeff00 34%,#c9f4ff8c 49%,#bceeff00 63%,transparent 82%);transform:translateX(-120%);transition:transform .65s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-    .access-zone::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;box-shadow:inset 0 0 18px #83dfff88,0 0 22px #168cff99;transition:opacity .22s ease;pointer-events:none}
-    .access-zone.login{top:62.25%}
-    .access-zone.register{top:73.55%;border-radius:1.15%}
-    .access-zone.login:hover,.access-zone.login:focus-visible,.access-zone.login:active{border-color:#9be4ffdd;box-shadow:0 0 0 1px #46baff88,0 0 24px #168cff88;filter:brightness(1.13)}
-    .access-zone.register:hover,.access-zone.register:focus-visible,.access-zone.register:active{border-color:#8fffe0dd;box-shadow:0 0 0 1px #52e4bf77,0 0 24px #35d6ae66;filter:brightness(1.13)}
-    .access-zone:hover::before,.access-zone:focus-visible::before{transform:translateX(120%)}
-    .access-zone:hover::after,.access-zone:focus-visible::after,.access-zone:active::after{opacity:1}
-    .access-zone:focus-visible{outline:2px solid #fff;outline-offset:4px}
-    .access-zone:active{transform:scale(.992)}
-    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    html,body{margin:0;min-height:100%;background:var(--ink)}
+    body{min-height:100vh;min-height:100svh;overflow:hidden;color:#eef6ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .welcome{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);width:100%;min-height:100vh;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 48% 45%,#123b5b 0%,#07182a 46%,#020711 100%)}
+    .welcome::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 18% 50%,#1b6b9b44,transparent 42%),radial-gradient(ellipse at 84% 15%,#1767a52b,transparent 35%),linear-gradient(115deg,#07111d 0%,#0a1b2b 48%,#020711 100%)}
+    .welcome::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.22;background-image:linear-gradient(#8acfff0a 1px,transparent 1px),linear-gradient(90deg,#8acfff0a 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(90deg,#000,transparent 85%)}
+    .emblem-stage{position:relative;min-width:0;min-height:100vh;min-height:100svh;overflow:hidden;perspective:1400px;isolation:isolate;background:linear-gradient(90deg,#02081222,#06182a33)}
+    .emblem-art{position:absolute;inset:-2%;background-image:linear-gradient(90deg,#02081200 70%,#07162688 100%),url("./assets/pantalla-bienvenida.webp");background-repeat:no-repeat;background-size:100% 100%,205% 100%;background-position:center,left center;transform-origin:55% 50%;filter:saturate(1.08) contrast(1.04);animation:emblem-arrive 1.35s cubic-bezier(.2,.7,.2,1) both,emblem-float 8s ease-in-out 1.35s infinite}
+    .emblem-stage::before{content:"";position:absolute;z-index:1;inset:8% 5% 9% 7%;border:1px solid #8fdcff22;border-radius:34px;box-shadow:inset 0 0 55px #5cbcff12,0 25px 70px #0005;pointer-events:none}
+    .emblem-stage::after{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,transparent 70%,#06111f 100%),linear-gradient(0deg,#02071177,transparent 24%,transparent 78%,#02071133);pointer-events:none}
+    @keyframes emblem-arrive{0%{opacity:0;transform:translate3d(-24px,20px,-80px) rotateY(12deg) scale(.94);filter:blur(3px) brightness(.75)}70%{opacity:1;transform:translate3d(5px,-4px,12px) rotateY(-3deg) scale(1.015);filter:blur(0) brightness(1.08)}100%{opacity:1;transform:translate3d(0,0,0) rotateY(0) scale(1);filter:blur(0) brightness(1)}}
+    @keyframes emblem-float{0%,100%{transform:translateY(0) rotateY(0) rotateX(0)}25%{transform:translateY(-5px) rotateY(-1.2deg) rotateX(.5deg)}50%{transform:translateY(-8px) rotateY(1deg) rotateX(0)}75%{transform:translateY(-3px) rotateY(-.7deg) rotateX(-.4deg)}}
+    .welcome-panel{position:relative;z-index:2;display:flex;flex-direction:column;min-width:0;min-height:100vh;min-height:100svh;padding:clamp(28px,4vw,64px) clamp(28px,5vw,82px) clamp(24px,3vw,42px) clamp(22px,2.8vw,46px);background:linear-gradient(135deg,#071321a8,#020812d9 72%);border-left:1px solid #8fdcff1c;backdrop-filter:blur(8px)}
+    .trust-line{display:flex;justify-content:flex-end;align-items:center;gap:12px;color:#a9c2d8;font-size:clamp(.75rem,1vw,.92rem);letter-spacing:.08em;text-transform:uppercase}
+    .trust-line .shield{color:var(--ice);font-size:1.25rem}
+    .intro{margin:auto 0 26px;padding-top:clamp(30px,5vh,68px)}
+    .eyebrow{margin:0 0 8px;color:#a9c7df;font-size:clamp(1rem,1.8vw,1.55rem);font-weight:450;letter-spacing:.025em}
+    h1{margin:0;color:#f3f8ff;font-size:clamp(2.7rem,5.3vw,5.4rem);line-height:.98;letter-spacing:-.065em;font-weight:800;text-shadow:0 8px 32px #0008}
+    h1 span{background:linear-gradient(105deg,#4eafff 0%,#a8dfff 36%,#f5f8ff 68%,#7fbbe5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .subtitle{margin:18px 0 0;color:#b8cde0;font-size:clamp(1rem,1.65vw,1.45rem);line-height:1.45;max-width:620px}
+    .feature{display:flex;align-items:center;gap:22px;margin:10px 0 28px;padding:20px 22px;border:1px solid #e7bd4b44;border-radius:20px;background:linear-gradient(115deg,#111c28d9,#0b1420b8);box-shadow:inset 0 1px #ffffff0a,0 18px 45px #0003}
+    .feature-symbol{display:grid;place-items:center;flex:0 0 72px;width:72px;height:72px;border:1px solid #f5c95b99;border-radius:50%;color:#ffd86b;font-size:2rem;text-shadow:0 0 18px #f5c95b88;box-shadow:0 0 25px #f5c95b24,inset 0 0 18px #f5c95b16}
+    .feature strong{display:block;margin-bottom:6px;color:#ffd66a;font-size:clamp(1rem,1.35vw,1.25rem);font-weight:700}
+    .feature p{margin:0;color:#d1dce7;font-size:clamp(.86rem,1.05vw,1rem);line-height:1.45}
+    .access-card{margin-top:auto;padding:22px 24px 24px;border:1px solid #83cfff35;border-radius:22px;background:linear-gradient(145deg,#071b2bdf,#06111de8);box-shadow:0 24px 65px #0005,inset 0 1px #ffffff0a}
+    .access-card h2{margin:0 0 16px;color:#65baff;font-size:clamp(1.05rem,1.5vw,1.35rem);font-weight:700}
+    .access-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .access-button{position:relative;display:flex;align-items:center;gap:16px;min-height:76px;padding:15px 19px;border:1px solid #398fd1;border-radius:15px;overflow:hidden;background:linear-gradient(120deg,#176eb4,#103b68);box-shadow:0 10px 28px #006ecb2b,inset 0 1px #ffffff22;color:#f4faff;text-decoration:none;transition:transform .25s ease,filter .25s ease,box-shadow .25s ease,border-color .25s ease}
+    .access-button.register{border-color:#3caa91;background:linear-gradient(120deg,#126d64,#0b3938);box-shadow:0 10px 28px #12a78b20,inset 0 1px #ffffff1c}
+    .access-button::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#ffffff28 48%,transparent 70%);transform:translateX(-120%);transition:transform .65s ease}
+    .access-button:hover,.access-button:focus-visible{transform:translateY(-4px);filter:brightness(1.15);box-shadow:0 17px 34px #007bd34a,inset 0 1px #ffffff33;border-color:#9bdcff}
+    .access-button.register:hover,.access-button.register:focus-visible{box-shadow:0 17px 34px #12a78b38,inset 0 1px #ffffff33;border-color:#8af0d5}
+    .access-button:hover::after,.access-button:focus-visible::after{transform:translateX(120%)}
+    .access-button:active{transform:translateY(-1px) scale(.99)}
+    .button-icon{flex:0 0 34px;color:#9edfff;font-size:1.9rem;text-align:center}
+    .register .button-icon{color:#8de2cf}
+    .button-copy strong{display:block;font-size:clamp(.78rem,1vw,.95rem);letter-spacing:.045em}
+    .button-copy small{display:block;margin-top:4px;color:#c2d5e6;font-size:.82rem;line-height:1.3}
+    .access-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .footer{display:flex;justify-content:space-between;gap:14px;margin-top:22px;padding-top:17px;border-top:1px solid #9ccce322;color:#93acc2;font-size:clamp(.7rem,.9vw,.82rem)}
+    .footer span{display:flex;align-items:center;gap:8px}
+    .footer b{color:#9edfff;font-size:1.1rem;font-weight:500}
     .mobile-welcome-content{display:none}
-    @media(max-width:760px){
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:900px){
+      body{overflow:auto}
+      .welcome{grid-template-columns:minmax(0,.82fr) minmax(0,1fr);min-height:100svh}
+      .welcome-panel{padding:28px 24px}
+      .access-actions{grid-template-columns:1fr}
+      .feature{gap:14px;padding:16px}
+      .feature-symbol{flex-basis:58px;width:58px;height:58px}
+      .footer{flex-wrap:wrap}
+    }
+    @media(max-width:680px){
       body{overflow:auto;overflow-x:hidden}
-      .welcome{position:relative;inset:auto;width:100%;height:100svh;min-height:560px;min-height:100svh;padding:max(28px,env(safe-area-inset-top)) 22px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at 50% 22%,#123657 0%,#071626 48%,#030912 100%)}
-      .welcome-image,.access-zone{display:none}
-      .mobile-welcome-content{position:relative;z-index:1;display:flex;width:min(100%,420px);flex-direction:column;align-items:center;text-align:center;gap:16px}
-      /* EMBLEMA 3D / MOVIMIENTO SUAVE: el emblema conserva su arte original; el volumen es CSS. */
+      .welcome{display:flex;min-height:100svh;flex-direction:column;gap:0;padding:0;background:radial-gradient(ellipse at 50% 18%,#123657 0%,#071626 48%,#030912 100%)}
+      .emblem-stage{display:none}
+      .welcome-panel{display:none}
+      .mobile-welcome-content{position:relative;z-index:2;display:flex;width:100%;min-height:100svh;flex-direction:column;align-items:center;justify-content:center;padding:max(28px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));text-align:center;gap:16px}
       .mobile-welcome-content{perspective:1000px;perspective-origin:50% 45%}
-      .mobile-welcome-emblem{
-        display:block;width:clamp(112px,34vw,164px);height:auto;object-fit:contain;
-        transform-style:preserve-3d;transform-origin:50% 55%;
-        filter:drop-shadow(0 16px 20px #0009) drop-shadow(0 0 13px #6bc9e855);
-        animation:autoperitia-emblem-arrive 1.25s cubic-bezier(.18,.72,.22,1) both,
-                  autoperitia-emblem-float 6.5s ease-in-out 1.25s infinite;
-        will-change:transform,filter;
-      }
-      @keyframes autoperitia-emblem-arrive{
-        0%{opacity:0;transform:translateY(25px) rotateX(24deg) rotateY(-18deg) scale(.82);filter:drop-shadow(0 2px 3px #0003) blur(2px)}
-        65%{opacity:1;transform:translateY(-5px) rotateX(-5deg) rotateY(5deg) scale(1.045);filter:drop-shadow(0 18px 24px #0009) drop-shadow(0 0 18px #6bc9e877)}
-        100%{opacity:1;transform:translateY(0) rotateX(0) rotateY(0) scale(1);filter:drop-shadow(0 14px 22px #0009) drop-shadow(0 0 13px #6bc9e855)}
-      }
-      @keyframes autoperitia-emblem-float{
-        0%,100%{transform:translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
-        25%{transform:translateY(-5px) rotateX(2deg) rotateY(-3deg) rotateZ(-.6deg)}
-        50%{transform:translateY(-8px) rotateX(0deg) rotateY(3deg) rotateZ(.4deg)}
-        75%{transform:translateY(-4px) rotateX(-2deg) rotateY(-2deg) rotateZ(-.3deg)}
-      }
+      .mobile-welcome-emblem{display:block;width:clamp(112px,34vw,164px);height:auto;object-fit:contain;transform-style:preserve-3d;transform-origin:50% 55%;filter:drop-shadow(0 16px 20px #0009) drop-shadow(0 0 13px #6bc9e855);animation:autoperitia-emblem-arrive 1.25s cubic-bezier(.18,.72,.22,1) both,autoperitia-emblem-float 6.5s ease-in-out 1.25s infinite;will-change:transform,filter}
+      @keyframes autoperitia-emblem-arrive{0%{opacity:0;transform:translateY(25px) rotateX(24deg) rotateY(-18deg) scale(.82);filter:drop-shadow(0 2px 3px #0003) blur(2px)}65%{opacity:1;transform:translateY(-5px) rotateX(-5deg) rotateY(5deg) scale(1.045);filter:drop-shadow(0 18px 24px #0009) drop-shadow(0 0 18px #6bc9e877)}100%{opacity:1;transform:translateY(0) rotateX(0) rotateY(0) scale(1);filter:drop-shadow(0 14px 22px #0009) drop-shadow(0 0 13px #6bc9e855)}}
+      @keyframes autoperitia-emblem-float{0%,100%{transform:translateY(0) rotateX(0) rotateY(0) rotateZ(0)}25%{transform:translateY(-5px) rotateX(2deg) rotateY(-3deg) rotateZ(-.6deg)}50%{transform:translateY(-8px) rotateX(0) rotateY(3deg) rotateZ(.4deg)}75%{transform:translateY(-4px) rotateX(-2deg) rotateY(-2deg) rotateZ(-.3deg)}}
       .mobile-welcome-content h1{margin:0;color:#f2f8ff;font-size:clamp(1.75rem,7vw,2.35rem);line-height:1.08;letter-spacing:-.04em}
-      .mobile-welcome-content p{max-width:330px;margin:0;color:#b9cce0;font-size:.98rem;line-height:1.55}
-      .mobile-welcome-actions{display:grid;width:100%;gap:12px;margin-top:12px}
+      .mobile-welcome-content p{max-width:360px;margin:0;color:#b9cce0;font-size:.98rem;line-height:1.55}
+      .mobile-welcome-actions{display:grid;width:100%;max-width:440px;gap:12px;margin-top:12px}
       .mobile-access{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px 18px;border:1px solid #3b9bd7;border-radius:13px;background:linear-gradient(120deg,#1678c7,#14518b);box-shadow:0 8px 22px #0077cc35;color:#fff;text-decoration:none;font-size:1rem;font-weight:750;letter-spacing:.01em;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
       .mobile-access.register{border-color:#3dbd9c;background:linear-gradient(120deg,#147e72,#10564f);box-shadow:0 8px 22px #18a88b2b}
       .mobile-access:focus-visible{outline:3px solid #fff;outline-offset:3px}
       .mobile-access:active{transform:scale(.985)}
       .mobile-welcome-foot{margin-top:6px;color:#7f9ab5;font-size:.75rem;line-height:1.45}
     }
-    @media(max-width:360px){.welcome{padding-left:18px;padding-right:18px}.mobile-welcome-content{gap:13px}.mobile-welcome-actions{gap:10px}.mobile-access{min-height:52px}}
-    @media(prefers-reduced-motion:reduce){
-      .mobile-access{transition:none}
-      .mobile-welcome-emblem{animation:none;transform:none;filter:drop-shadow(0 10px 20px #0008);will-change:auto}
-    }
-    @media(max-aspect-ratio:3/2){.welcome{width:min(100vw,1536px)}}
-    @media(min-aspect-ratio:3/2){.welcome{width:min(150vh,1536px)}}
-    @media(max-width:600px){.welcome{width:100vw}.access-zone{min-height:28px}.access-zone.login{top:62.1%}.access-zone.register{top:73.45%}}
-    @media(prefers-reduced-motion:reduce){.access-zone,.access-zone::before,.access-zone::after{transition:none}.access-zone::before{display:none}}
+    @media(max-width:380px){.mobile-welcome-content{padding-left:18px;padding-right:18px;gap:13px}.mobile-welcome-actions{gap:10px}.mobile-access{min-height:52px}}
+    @media(prefers-reduced-motion:reduce){.emblem-art,.mobile-welcome-emblem{animation:none;transform:none;will-change:auto}.access-button,.access-button::after{transition:none}.access-button::after{display:none}}
   </style>
 </head>
 <body>
   <main class="welcome" aria-label="Bienvenida a AutoPeritIA">
-    <img class="welcome-image" src="./assets/pantalla-bienvenida.webp" alt="AutoPeritIA: programa integral para pericias viales. Imagen de bienvenida con accesos para ingresar o crear un usuario." fetchpriority="high">
-    <a class="access-zone login" href="./clientes.html?modo=login#loginForm" aria-label="Ya tengo mi cuenta. Ingresar con correo o nombre de usuario"><span class="sr-only">Ya tengo mi cuenta. Ingresar.</span></a>
-    <a class="access-zone register" href="./clientes.html?modo=registro#registerForm" aria-label="Todavía no tengo cuenta. Crear usuario y solicitar acceso"><span class="sr-only">Todavía no tengo cuenta. Crear usuario.</span></a>
+    <section class="emblem-stage" aria-label="Emblema institucional AutoPeritIA">
+      <div class="emblem-art" role="img" aria-label="Emblema AutoPeritIA con automóvil y lupa"></div>
+    </section>
+    <section class="welcome-panel" aria-label="Presentación y acceso">
+      <div class="trust-line"><span class="shield" aria-hidden="true">♢</span> Seguro <span>•</span> Confiable <span>•</span> Profesional</div>
+      <div class="intro">
+        <p class="eyebrow">Este es</p>
+        <h1><span>AUTO</span>PERITIA</h1>
+        <p class="subtitle">El programa integral para pericias viales</p>
+      </div>
+      <div class="feature">
+        <div class="feature-symbol" aria-hidden="true">◎</div>
+        <div><strong>Imponé atención en cada detalle.</strong><p>Herramientas profesionales, organizadas para que nada importante se te escape.</p></div>
+      </div>
+      <section class="access-card" aria-label="Opciones de acceso">
+        <h2>Para comenzar</h2>
+        <nav class="access-actions">
+          <a class="access-button" href="./clientes.html?modo=login#loginForm" aria-label="Ya tengo mi cuenta. Ingresar con correo o nombre de usuario">
+            <span class="button-icon" aria-hidden="true">↗</span><span class="button-copy"><strong>TENGO UN LINK DE ACCESO</strong><small>Ingresar al programa</small></span>
+          </a>
+          <a class="access-button register" href="./clientes.html?modo=registro#registerForm" aria-label="Todavía no tengo cuenta. Crear usuario y solicitar acceso">
+            <span class="button-icon" aria-hidden="true">＋</span><span class="button-copy"><strong>CREAR MI USUARIO</strong><small>Registrarme como nuevo usuario</small></span>
+          </a>
+        </nav>
+      </section>
+      <footer class="footer"><span><b>◇</b> Tus datos están protegidos</span><span><b>⌁</b> Sincronización segura</span><span><b>◷</b> Respaldos automáticos</span></footer>
+    </section>
     <section class="mobile-welcome-content" aria-label="Acceso a AutoPeritIA">
       <img class="mobile-welcome-emblem" src="./img/emblema-autoperitia.webp" alt="Emblema AutoPeritIA">
       <h1>AutoPeritIA</h1>
