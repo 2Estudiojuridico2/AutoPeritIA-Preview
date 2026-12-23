@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AutoPeritIA | Laboratorio de motores gráficos</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1420;--panel:#132337;--panel2:#182d43;--line:#2d4964;--text:#e8f1f8;--muted:#a9bdce;--accent:#70c7ef;--good:#75d6a1;--warn:#f2c879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:20px clamp(14px,3vw,34px);background:linear-gradient(120deg,#10243a,#183b55);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(21px,3vw,30px);margin:0 0 6px}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
+p{margin:6px 0;color:var(--muted)}a{color:#91d9ff}.sub{max-width:1000px}
+main{max-width:1500px;margin:auto;padding:18px clamp(10px,2vw,24px) 50px}
+.notice{padding:12px 14px;border:1px solid #41627e;background:#102238;border-radius:10px;margin-bottom:14px}
+.notice strong{color:#fff}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+button,.tab{border:1px solid #3b5b78;background:#1a3046;color:var(--text);padding:9px 12px;border-radius:8px;cursor:pointer;font:inherit}
+button:hover,.tab:hover{border-color:var(--accent);background:#23435e}.tab[aria-selected=true]{background:#24516e;border-color:var(--accent);color:white}
+button.primary{background:#17618a;border-color:#3995c4}button:disabled{opacity:.45;cursor:not-allowed}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.stage{position:relative;background:#f7f9fb;border-radius:9px;overflow:hidden;border:1px solid #7890a5;min-height:360px}
+.stage canvas{display:block;width:100%;height:520px;touch-action:none}
+#paperCanvas,#konvaStage{height:520px}
+#graphHost{height:520px;width:100%;background:#fff;color:#15283a;overflow:hidden}
+.stage-note{font-size:12px;color:var(--muted);margin-top:8px}
+.status{display:inline-block;padding:4px 8px;border-radius:20px;background:#203b52;color:#c8e8f8;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.engine{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.engine h3{display:flex;justify-content:space-between;gap:8px}.tag{font-size:11px;color:#c6e8f8;border:1px solid #426781;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.small{font-size:12px}.muted{color:var(--muted)}.metric{font-weight:650;color:#d7f1ff}
+iframe{width:100%;height:680px;border:1px solid #58748d;border-radius:9px;background:white}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#0b1724;border:1px solid #304b63;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin-top:18px;color:var(--muted);font-size:12px}
+@media(max-width:650px){.stage canvas{height:430px}#graphHost{height:430px}iframe{height:620px}button,.tab{padding:9px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Laboratorio comparativo de motores gráficos</h1>
+  <p class="sub">AutoPeritIA · Banco de pruebas independiente · Preview · No modifica pericias ni reemplaza el croquis vigente.</p>
+</header>
+<main>
+  <div class="notice"><strong>Importante:</strong> este laboratorio carga bibliotecas externas desde sus CDN y requiere conexión a Internet. Los dibujos de prueba se ejecutan en esta página; no se envían a Firebase ni a Drive. Para conservar una prueba, descargá su archivo desde el botón correspondiente. No cargues información real, datos personales ni fotografías de expedientes.</div>
+  <div class="tabs" role="tablist" aria-label="Motores de prueba">
+    <button class="tab" data-tab="resumen" aria-selected="true">Comparación</button>
+    <button class="tab" data-tab="fabric" aria-selected="false">Fabric.js</button>
+    <button class="tab" data-tab="paper" aria-selected="false">Paper.js</button>
+    <button class="tab" data-tab="maxgraph" aria-selected="false">maxGraph</button>
+    <button class="tab" data-tab="konva" aria-selected="false">Konva actual</button>
+    <button class="tab" data-tab="svgedit" aria-selected="false">SVG-Edit</button>
+    <button class="tab" data-tab="drawio" aria-selected="false">diagrams.net</button>
+  </div>
+
+  <section class="panel active" id="panel-resumen">
+    <div class="card">
+      <h2>Qué estamos comparando</h2>
+      <p>La prueba utiliza un escenario vial ilustrativo. Cada motor tiene su propio panel para que puedas probarlo sin que un editor interfiera con otro.</p>
+      <div class="grid">
+        <div class="engine"><h3>Fabric.js <span class="tag">Objetos interactivos</span></h3><p>Selección, movimiento, rotación, agrupación, controles, rutas SVG y serialización JSON.</p><button data-open="fabric">Probar Fabric</button></div>
+        <div class="engine"><h3>Paper.js <span class="tag">Geometría vectorial</span></h3><p>Segmentos, manejadores Bézier, trazados libres, suavizado y operaciones booleanas.</p><button data-open="paper">Probar Paper</button></div>
+        <div class="engine"><h3>maxGraph <span class="tag">Diagramación</span></h3><p>Nodos, conexiones, selección múltiple, capas, ajuste a cuadrícula e historial.</p><button data-open="maxgraph">Probar maxGraph</button></div>
+        <div class="engine"><h3>Konva <span class="tag">Prototipo existente</span></h3><p>Comparamos el comportamiento del motor que ya tenemos, sin tocar su módulo de producción.</p><button data-open="konva">Probar Konva</button></div>
+        <div class="engine"><h3>SVG-Edit <span class="tag">Editor SVG completo</span></h3><p>Prueba el editor real en otra pestaña. Evaluar trazados, nodos, importación y exportación.</p><button data-open="svgedit">Abrir SVG-Edit</button></div>
+        <div class="engine"><h3>diagrams.net <span class="tag">Editor completo</span></h3><p>Prueba diagramación, conectores, bibliotecas, capas y exportación del formato editable.</p><button data-open="drawio">Abrir diagrams.net</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Prueba común para tu devolución</h2>
+      <ol>
+        <li>Seleccionar una línea ya dibujada y moverla sin crear otra.</li>
+        <li>Modificar los extremos de una línea y los vértices de una forma.</li>
+        <li>Crear una curva y modificar sus manejadores.</li>
+        <li>Agregar un vehículo, rotarlo y cambiar su tamaño.</li>
+        <li>Acercar, alejar y desplazarse por el plano.</li>
+        <li>Guardar, cerrar, recuperar y exportar el dibujo.</li>
+        <li>Repetir las operaciones desde una pantalla táctil si es posible.</li>
+      </ol>
+      <p class="small">No evaluamos solamente si se puede dibujar: interesa cuánto cuesta corregir, mover y ajustar lo ya dibujado.</p>
+    </div>
+    <div class="card">
+      <h2>Hipótesis técnica inicial</h2>
+      <p><span class="metric">Fabric.js</span> podría aportar el modelo de objetos y controles; <span class="metric">Paper.js</span> la geometría de precisión; <span class="metric">maxGraph</span> conexiones, organización e historial. Konva queda como referencia real. SVG-Edit y diagrams.net se comparan como aplicaciones completas.</p>
+      <p>Esto no es una decisión de arquitectura ni una integración entre motores. Primero hay que probar el intercambio de geometría y el comportamiento real.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-fabric">
+    <div class="card"><h2>Fabric.js · Objetos, controles y SVG</h2><p>Arrastrá objetos, seleccioná una línea o un vehículo, girá con el control superior y probá agregar elementos.</p>
+      <div class="toolbar">
+        <button id="fabAddCar">Agregar vehículo</button><button id="fabAddLine">Agregar línea</button><button id="fabAddCurve">Agregar curva Bézier</button><button id="fabGroup">Agrupar selección</button><button id="fabDelete">Eliminar selección</button><button id="fabUndo">Deshacer</button><button id="fabReset">Reiniciar escena</button><button id="fabSave">Descargar JSON</button><button id="fabSvg">Exportar SVG</button>
+      </div>
+      <div class="stage"><canvas id="fabricCanvas" width="1200" height="520"></canvas></div><p class="stage-note" id="fabricStatus">Cargando Fabric.js…</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-paper">
+    <div class="card"><h2>Paper.js · Geometría y edición de trazados</h2><p>Arrastrá sobre un espacio vacío para dibujar. Arrastrá un objeto para moverlo. Seleccioná un trazado y usá “Mostrar segmentos” para inspeccionar sus puntos y manejadores.</p>
+      <div class="toolbar">
+        <button id="paperAddCurve">Agregar curva Bézier</button><button id="paperAddRoad">Agregar forma vial</button><button id="paperHandles">Mostrar segmentos</button><button id="paperBoolean">Probar unión geométrica</button><button id="paperDelete">Eliminar seleccionado</button><button id="paperReset">Reiniciar escena</button><button id="paperSvg">Exportar SVG</button>
+      </div>
+      <div class="stage"><canvas id="paperCanvas" resize></canvas></div><p class="stage-note" id="paperStatus">Cargando Paper.js…</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-maxgraph">
+    <div class="card"><h2>maxGraph · Nodos, conexiones e historial</h2><p>Arrastrá los nodos, seleccioná varios con el marco de selección y probá crear elementos. Este motor está orientado a diagramas y conexiones, no a dibujo libre CAD.</p>
+      <div class="toolbar">
+        <button id="graphAddCar">Agregar vehículo</button><button id="graphAddRoad">Agregar calzada</button><button id="graphAddEdge">Conectar seleccionados</button><button id="graphUndo">Deshacer</button><button id="graphRedo">Rehacer</button><button id="graphReset">Reiniciar escena</button>
+      </div>
+      <div class="stage"><div id="graphHost"></div></div><p class="stage-note" id="graphStatus">Cargando maxGraph…</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-konva">
+    <div class="card"><h2>Konva · Referencia del prototipo actual</h2><p>Este es un ejemplo aislado de Konva, no carga ni altera los datos del editor vectorial que ya está en AutoPeritIA.</p>
+      <div class="toolbar">
+        <button id="konvaAddCar">Agregar vehículo</button><button id="konvaAddLine">Agregar línea</button><button id="konvaAddCurve">Agregar curva</button><button id="konvaDelete">Eliminar seleccionado</button><button id="konvaReset">Reiniciar escena</button><button id="konvaSave">Descargar JSON</button><button id="konvaPng">Exportar PNG</button>
+      </div>
+      <div class="stage"><div id="konvaStage"></div></div><p class="stage-note" id="konvaStatus">Cargando Konva…</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-svgedit">
+    <div class="card"><h2>SVG-Edit · Editor SVG completo</h2><p>Se abre el editor público del proyecto. No forma parte de AutoPeritIA y no recibe información de la aplicación.</p><p><a href="https://svgedit.netlify.app/index.html" target="_blank" rel="noopener">Abrir SVG-Edit en otra pestaña</a> · <a href="https://github.com/SVG-Edit/svgedit" target="_blank" rel="noopener">Repositorio y código fuente</a></p><div class="toolbar"><button id="svgOpen">Abrir editor</button></div><iframe title="SVG-Edit" id="svgFrame" loading="lazy" referrerpolicy="no-referrer" src="about:blank"></iframe><p class="stage-note">Si el proveedor impide la visualización dentro de esta página, utilizá el botón de apertura externa. La prueba no depende de que el iframe funcione.</p></div>
+  </section>
+
+  <section class="panel" id="panel-drawio">
+    <div class="card"><h2>diagrams.net · Editor de diagramación</h2><p>Editor completo para comprobar conectores, bibliotecas, capas, selección, organización y guardado de diagramas. No es un editor SVG genérico.</p><p><a href="https://app.diagrams.net/" target="_blank" rel="noopener">Abrir diagrams.net en otra pestaña</a> · <a href="https://github.com/jgraph/drawio" target="_blank" rel="noopener">Repositorio y código fuente</a></p><div class="toolbar"><button id="drawioOpen">Abrir editor</button></div><iframe title="diagrams.net" id="drawioFrame" loading="lazy" referrerpolicy="no-referrer" src="about:blank"></iframe><p class="stage-note">La integración oficial usa un protocolo de mensajes entre iframe y página anfitriona. Esta primera prueba prioriza evaluar el editor real sin acoplarlo todavía al registro de pericia.</p></div>
+  </section>
+
+  <footer>Laboratorio experimental · No usar para producir informes ni croquis oficiales · Bibliotecas cargadas desde CDN · Versión de prueba 1.0</footer>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const status=(id,msg)=>{const e=$(id);if(e)e.textContent=msg};
+const loaded=new Set();
+function activate(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
+  if(!loaded.has(name)){loaded.add(name);init[name]?.().catch(e=>{console.error(e);status(name+'Status','No se pudo iniciar: '+e.message)})}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.open)));
+const init={};
+
+function download(name,data,type='application/json'){const blob=new Blob([data],{type});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function roadSceneFabric(F,canvas){
+  const {Rect,Line,Text,Group,Path}=F;
+  canvas.clear();canvas.backgroundColor='#f7f9fb';
+  canvas.add(new Rect({left:0,top:180,width:1200,height:170,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,selectable:false,evented:false}));
+  canvas.add(new Rect({left:500,top:0,width:190,height:520,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,selectable:false,evented:false}));
+  for(let x=20;x<1200;x+=42)canvas.add(new Line([x,264,x+22,264],{stroke:'#fff',strokeWidth:3,selectable:false,evented:false}));
+  for(let y=12;y<520;y+=42)canvas.add(new Line([595,y,595,y+22],{stroke:'#fff',strokeWidth:3,selectable:false,evented:false}));
+  canvas.add(new Text('ESCENARIO DE PRUEBA · INTERSECCIÓN',{left:18,top:15,fontSize:17,fill:'#23384b',selectable:false,evented:false}));
+  const car=(x,y,color,label)=>new Group([new Rect({left:0,top:0,width:92,height:42,rx:8,ry:8,fill:color,stroke:'#203447',strokeWidth:2}),new Rect({left:18,top:6,width:48,height:30,rx:5,ry:5,fill:'#dcecf4',stroke:'#41677e'}),new Text(label,{left:7,top:46,fontSize:11,fill:'#203447'})],{left:x,top:y,originX:'center',originY:'center',hasControls:true});
+  canvas.add(car(330,225,'#397da7','Vehículo A'));canvas.add(car(760,310,'#bd704d','Vehículo B'));
+  canvas.add(new Path('M 150 390 C 240 360 300 430 405 395',{left:0,top:0,fill:'',stroke:'#c33d35',strokeWidth:4,strokeDashArray:[10,6]}));
+  canvas.renderAll();
+}
+init.fabric=async()=>{
+  const F=await import('https://esm.sh/fabric@6.7.1');const canvas=new F.Canvas('fabricCanvas',{selection:true,preserveObjectStacking:true});
+  roadSceneFabric(F,canvas);status('fabricStatus','Fabric.js 6.7.1 listo. Selección, arrastre, rotación y transformación activas.');
+  $('fabAddCar').onclick=()=>{const g=new F.Group([new F.Rect({left:0,top:0,width:92,height:42,rx:8,ry:8,fill:'#4d9c76',stroke:'#173b2b',strokeWidth:2}),new F.Rect({left:18,top:6,width:48,height:30,rx:5,ry:5,fill:'#dcecf4'})],{left:400,top:100,originX:'center',originY:'center'});canvas.add(g);canvas.setActiveObject(g);canvas.requestRenderAll()};
+  $('fabAddLine').onclick=()=>{const o=new F.Line([160,100,330,145],{stroke:'#e44b40',strokeWidth:4,perPixelTargetFind:true});canvas.add(o);canvas.setActiveObject(o);canvas.requestRenderAll()};
+  $('fabAddCurve').onclick=()=>{const o=new F.Path('M 0 70 C 60 -40 160 150 230 20',{left:350,top:90,fill:'',stroke:'#8b50b5',strokeWidth:4});canvas.add(o);canvas.setActiveObject(o);canvas.requestRenderAll()};
+  $('fabGroup').onclick=()=>{const a=canvas.getActiveObjects();if(a.length>1){const g=F.util.groupSVGElements(a);canvas.discardActiveObject();canvas.add(g);canvas.setActiveObject(g);canvas.requestRenderAll()}};
+  $('fabDelete').onclick=()=>{canvas.getActiveObjects().forEach(o=>canvas.remove(o));canvas.discardActiveObject();canvas.requestRenderAll()};
+  $('fabUndo').onclick=()=>status('fabricStatus','Fabric.js no incluye historial automático en este ejemplo; requiere implementar Command/History en la aplicación.');
+  $('fabReset').onclick=()=>roadSceneFabric(F,canvas);
+  $('fabSave').onclick=()=>download('prueba-fabric.json',JSON.stringify(canvas.toJSON(),null,2));
+  $('fabSvg').onclick=()=>download('prueba-fabric.svg',canvas.toSVG(),'image/svg+xml');
+};
+
+init.paper=async()=>{
+  await new Promise((resolve,reject)=>{if(window.paper)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/paper@0.12.18/dist/paper-full.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Paper.js'));document.head.append(s)});
+  const p=window.paper,c=$('paperCanvas');p.setup(c);const project=p.project;let selected=null,showHandles=false,drawing=null,dragging=null;
+  const drawBase=()=>{project.clear();new p.Path.Rectangle({point:[0,180],size:[1200,170],fillColor:'#d8dde1',strokeColor:'#8d9aa4',strokeWidth:2});new p.Path.Rectangle({point:[500,0],size:[190,520],fillColor:'#d8dde1',strokeColor:'#8d9aa4',strokeWidth:2});for(let x=20;x<1200;x+=42)new p.Path.Line({from:[x,264],to:[x+22,264],strokeColor:'white',strokeWidth:3});for(let y=12;y<520;y+=42)new p.Path.Line({from:[595,y],to:[595,y+22],strokeColor:'white',strokeWidth:3});new p.PointText({point:[18,28],content:'ESCENARIO DE PRUEBA · INTERSECCIÓN',fillColor:'#23384b',fontSize:17});const a=new p.Path.RoundRectangle({rectangle:new p.Rectangle(285,205,92,42),radius:8,fillColor:'#397da7',strokeColor:'#203447',strokeWidth:2});a.data={label:'Vehículo A'};const b=new p.Path.RoundRectangle({rectangle:new p.Rectangle(715,290,92,42),radius:8,fillColor:'#bd704d',strokeColor:'#203447',strokeWidth:2});b.data={label:'Vehículo B'};const skid=new p.Path({segments:[[150,390],[240,360],[300,430],[405,395]],strokeColor:'#c33d35',strokeWidth:4,dashArray:[10,6],strokeCap:'round'});skid.smooth({type:'catmull-rom',factor:0.5});skid.data={label:'Huellas'};p.view.update()};
+  drawBase();status('paperStatus','Paper.js 0.12.18 listo. Arrastrá sobre el plano para dibujar; mové los objetos existentes.');
+  const tool=new p.Tool();tool.onMouseDown=e=>{const hit=project.hitTest(e.point,{segments:true,stroke:true,fill:true,tolerance:9});if(hit&&hit.item&&hit.item.data?.label!=='base'){selected=hit.item;dragging=selected;status('paperStatus','Seleccionado: '+(selected.data?.label||selected.className));if(showHandles&&selected.segments)selected.selected=true}else{drawing=new p.Path({strokeColor:'#176b9b',strokeWidth:3,strokeCap:'round',strokeJoin:'round'});drawing.add(e.point);selected=drawing;dragging=null}};
+  tool.onMouseDrag=e=>{if(drawing)drawing.add(e.point);else if(dragging)dragging.position=dragging.position.add(e.delta)};
+  tool.onMouseUp=()=>{if(drawing){if(drawing.segments.length<2)drawing.remove();else{drawing.simplify(2);drawing.data={label:'Trazo libre'};selected=drawing}drawing=null}p.view.update()};
+  $('paperAddCurve').onclick=()=>{const path=new p.Path({segments:[new p.Segment([120,90],[0,0],[60,-70]),new p.Segment([360,130],[-60,80],[0,0])],strokeColor:'#8b50b5',strokeWidth:4});path.data={label:'Curva Bézier'};selected=path};
+  $('paperAddRoad').onclick=()=>{const r=new p.Path.Rectangle({rectangle:new p.Rectangle(780,60,180,75),fillColor:'#d8dde1',strokeColor:'#536b7e',strokeWidth:2});r.data={label:'Forma vial'};selected=r};
+  $('paperHandles').onclick=()=>{showHandles=!showHandles;project.deselectAll();if(showHandles&&selected)selected.selected=true;status('paperStatus',showHandles?'Puntos y manejadores visibles para el trazado seleccionado.':'Visualización de manejadores desactivada.')};
+  $('paperBoolean').onclick=()=>{const a=new p.Path.Circle({center:[870,370],radius:45,insert:false}),b=new p.Path.Rectangle({point:[900,340],size:[75,65],insert:false});const result=a.unite(b);a.remove();b.remove();result.fillColor='#7aa7c8';result.strokeColor='#24516e';result.data={label:'Unión geométrica'};selected=result;status('paperStatus','Operación booleana de unión ejecutada sobre dos figuras.')};
+  $('paperDelete').onclick=()=>{if(selected){selected.remove();selected=null}};
+  $('paperReset').onclick=()=>{drawBase();selected=null};
+  $('paperSvg').onclick=()=>download('prueba-paper.svg',project.exportSVG({asString:true}),'image/svg+xml');
+};
+
+init.maxgraph=async()=>{
+  const M=await import('https://esm.sh/@maxgraph/core@0.25.3');const host=$('graphHost');host.innerHTML='';const graph=new M.Graph(host);
+  graph.setPanning(true);graph.setConnectable(true);graph.setCellsMovable(true);graph.setCellsResizable(true);graph.setCellsEditable(true);graph.setGridEnabled(true);graph.setGridSize(20);graph.setTooltips(true);
+  const model=graph.getDataModel(),parent=graph.getDefaultParent();let count=0;
+  const addCar=(x=130+count*35,y=130+count*25)=>{count++;return graph.insertVertex({parent,value:'Vehículo '+count,position:[x,y],size:[105,48],style:'rounded=1;arcSize=12;fillColor=#4b91b5;strokeColor=#183c55;fontColor=#ffffff;whiteSpace=wrap;align=center;verticalAlign=middle;'})};
+  const addRoad=()=>graph.insertVertex({parent,value:'Calzada',position:[100,310],size:[370,80],style:'rounded=0;fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});
+  model.beginUpdate();try{graph.insertVertex({parent,value:'INTERSECCIÓN · DIAGRAMA',position:[20,20],size:[360,34],style:'text;strokeColor=none;fillColor=none;fontSize=17;fontStyle=1;fontColor=#23384b;'});graph.insertVertex({parent,value:'Calzada principal',position:[50,190],size:[600,120],style:'fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});graph.insertVertex({parent,value:'Calzada transversal',position:[270,70],size:[150,380],style:'fillColor=#d8dde1;strokeColor=#8495a3;fontColor=#263b4c;'});addCar(115,225);addCar(470,255)}finally{model.endUpdate()}
+  status('graphStatus','maxGraph 0.25.3 listo. Selección, movimiento, conexiones, cuadrícula e historial del modelo.');
+  $('graphAddCar').onclick=()=>addCar(130+count*30,130+count*20);
+  $('graphAddRoad').onclick=()=>addRoad();
+  $('graphAddEdge').onclick=()=>{const cells=graph.getSelectionCells();if(cells.length>=2)graph.insertEdge({parent,value:'Conexión',source:cells[0],target:cells[1],style:'strokeColor=#d24b40;strokeWidth=3;endArrow=block;'});else status('graphStatus','Seleccioná dos objetos para conectarlos.')};
+  $('graphUndo').onclick=()=>graph.getUndoManager?.().undo();$('graphRedo').onclick=()=>graph.getUndoManager?.().redo();
+  $('graphReset').onclick=()=>{graph.removeCells(graph.getChildCells(parent,true,true));count=0;model.beginUpdate();try{graph.insertVertex({parent,value:'Calzada principal',position:[50,190],size:[600,120],style:'fillColor=#d8dde1;strokeColor=#8495a3;'});graph.insertVertex({parent,value:'Calzada transversal',position:[270,70],size:[150,380],style:'fillColor=#d8dde1;strokeColor=#8495a3;'});addCar(115,225);addCar(470,255)}finally{model.endUpdate()}};
+};
+
+init.konva=async()=>{
+  await new Promise((resolve,reject)=>{if(window.Konva)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Konva'));document.head.append(s)});
+  const K=window.Konva,host=$('konvaStage');host.innerHTML='';const w=Math.max(700,host.clientWidth),h=520,stage=new K.Stage({container:host,width:w,height:h}),layer=new K.Layer(),tr=new K.Transformer({rotateEnabled:true,ignoreStroke:true});stage.add(layer);layer.add(tr);
+  const road= new K.Rect({x:0,y:180,width:w,height:170,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});const cross=new K.Rect({x:w*.42,y:0,width:180,height:h,fill:'#d8dde1',stroke:'#8d9aa4',strokeWidth:2,listening:false});layer.add(road,cross);
+  for(let x=15;x<w;x+=42)layer.add(new K.Line({points:[x,264,x+22,264],stroke:'white',strokeWidth:3,listening:false}));
+  const car=(x,y,color)=>{const g=new K.Group({x,y,draggable:true,name:'vehicle'});g.add(new K.Rect({x:0,y:0,width:92,height:42,cornerRadius:8,fill:color,stroke:'#203447',strokeWidth:2}));g.add(new K.Rect({x:18,y:6,width:48,height:30,cornerRadius:5,fill:'#dcecf4',stroke:'#41677e'}));g.on('click tap',()=>{tr.nodes([g]);layer.draw()});layer.add(g);return g};
+  car(w*.25,220,'#397da7');car(w*.67,300,'#bd704d');stage.on('click tap',e=>{if(e.target===stage)tr.nodes([])});
+  status('konvaStatus','Konva 9.3.18 listo. Selección, arrastre y transformación con controles.');
+  $('konvaAddCar').onclick=()=>car(100+Math.random()*w*.6,80+Math.random()*70,'#4d9c76');
+  $('konvaAddLine').onclick=()=>{const l=new K.Line({points:[100,100,300,140],stroke:'#d24b40',strokeWidth:4,draggable:true});layer.add(l);layer.draw()};
+  $('konvaAddCurve').onclick=()=>{const q=new K.Shape({sceneFunc:(ctx,shape)=>{ctx.beginPath();ctx.moveTo(120,90);ctx.bezierCurveTo(190,10,300,190,390,80);ctx.fillStrokeShape(shape)},stroke:'#8b50b5',strokeWidth:4,draggable:true});layer.add(q);layer.draw()};
+  $('konvaDelete').onclick=()=>{tr.nodes().forEach(n=>n.destroy());tr.nodes([]);layer.draw()};
+  $('konvaReset').onclick=()=>activate('konva');$('konvaSave').onclick=()=>download('prueba-konva.json',stage.toJSON());$('konvaPng').onclick=()=>download('prueba-konva.png',stage.toDataURL({pixelRatio:2}),'image/png');
+};
+$('svgOpen').onclick=()=>window.open('https://svgedit.netlify.app/index.html','_blank','noopener');
+$('drawioOpen').onclick=()=>window.open('https://app.diagrams.net/','_blank','noopener');
+</script>
+</body>
+</html>
