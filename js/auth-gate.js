@@ -15,7 +15,6 @@ const APP_SCRIPTS = [
   { src: './js/corrector.js?v=20261222-byok-v2' },
   { src: './js/core.js?v=20261222-editorial-proofread-v1' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
-  { src: 'https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js' },
   { src: './js/croquis-vectorial.js?v=20261223-vector-prototype-v1' },
   { src: './js/export.js?v=20261220-firma-profesional-v1' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
@@ -126,6 +125,10 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     window.AUTOPERITIA_STORAGE_PREFIX = isAdmin ? '' : 'autoperitia_user_' + uidSeguro + '_';
     window.autoperitiaStorageKey = key => window.AUTOPERITIA_STORAGE_PREFIX + String(key);
 
+    // Motor vectorial opcional: si el CDN no responde, el resto de AutoPeritIA
+    // debe iniciar normalmente y el croquis anterior permanece disponible.
+    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js' }); }
+    catch (error) { console.warn('Motor vectorial no disponible; se conserva el croquis anterior.', error); }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
     // core.js asigna window.onload. Como la carga autenticada ocurre después
