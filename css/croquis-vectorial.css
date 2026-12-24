@@ -70,3 +70,11 @@
 .vector-context-menu[hidden]{display:none!important}
 .vector-context-menu button{display:block;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:#e7f3fb;text-align:left;font-size:.8rem;font-weight:650;cursor:pointer}
 .vector-context-menu button:hover,.vector-context-menu button:focus{background:#1d4967;outline:none}
+
+/* Lienzo infinito: el área visible es una ventana, no una hoja ni un marco de dibujo. */
+#vectorStageHost{width:100%;height:min(74vh,900px);min-height:540px;aspect-ratio:auto;overflow:hidden;background:#f8fafc;touch-action:none;}
+#vectorStageHost canvas{display:block!important;width:100%!important;height:100%!important;touch-action:none!important;}
+.vector-stage-shell{padding:0;overflow:hidden;background:#f8fafc;border:1px solid #71869a;border-radius:9px;}
+.vector-editor:fullscreen .vector-stage-shell{padding:0;}
+.vector-editor:fullscreen #vectorStageHost{height:100%;min-height:280px;aspect-ratio:auto;}
+@media(max-width:700px){#vectorStageHost{height:68vh;min-height:420px;} .vector-stage-shell{padding:0;}}
