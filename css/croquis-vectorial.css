@@ -49,3 +49,8 @@
 .vector-toolbar button:active,.vector-actions button:active{transform:translateY(1px);}
 
 .vector-object-inspector{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #385c78;border-radius:10px;background:#081827;color:#e6f3fc}.vector-inspector-heading{display:flex;flex-direction:column;gap:4px}.vector-inspector-heading>strong{font-size:.88rem;color:#bde7fa}.vector-inspector-heading>span{font-size:.94rem;font-weight:800;color:#fff}.vector-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vector-info-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px;border:1px solid #29445b;border-radius:7px;background:#10263a}.vector-info-grid small{font-size:.69rem;color:#9fb9cc}.vector-info-grid strong{font-size:.82rem;color:#f0f8ff;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.vector-cursor-info{padding:7px 9px;border-radius:7px;background:#16364e;color:#c8edff;font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums}@media(max-width:700px){.vector-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vector-inspector-heading>span{font-size:.86rem}}
+
+/* Referencia métrica dinámica: cuatro subdivisiones por centímetro de plano. */
+.vector-settings input[readonly]{opacity:1;color:#e7f5ff;background:#18334a;border-color:#5b7892;cursor:default}
+#vectorStageHost{aspect-ratio:1280/800}
+.vector-object-inspector{position:relative}
