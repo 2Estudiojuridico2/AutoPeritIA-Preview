@@ -54,3 +54,13 @@
 .vector-settings input[readonly]{opacity:1;color:#e7f5ff;background:#18334a;border-color:#5b7892;cursor:default}
 #vectorStageHost{aspect-ratio:1280/800}
 .vector-object-inspector{position:relative}
+
+/* Panel métrico desplegable anclado al margen inferior izquierdo de la pizarra. */
+.vector-stage-shell{position:relative;}
+.vector-inspector-dock{position:absolute;left:10px;bottom:10px;z-index:20;width:min(520px,calc(100% - 20px));max-width:calc(100% - 20px);color:#e6f3fc;}
+.vector-inspector-dock>summary{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:7px 12px;border:1px solid #385c78;border-radius:8px;background:rgba(8,24,39,.94);color:#d8efff;font-size:.78rem;font-weight:800;cursor:pointer;list-style:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.vector-inspector-dock>summary::-webkit-details-marker{display:none}
+.vector-inspector-dock>summary:before{content:"＋";font-size:.9rem}
+.vector-inspector-dock[open]>summary:before{content:"−"}
+.vector-inspector-dock .vector-object-inspector{margin-top:6px;max-height:min(38vh,310px);overflow:auto;background:rgba(8,24,39,.96);box-shadow:0 4px 16px rgba(0,0,0,.24)}
+@media(max-width:600px){.vector-inspector-dock{left:5px;bottom:5px;width:min(360px,calc(100% - 10px));max-width:calc(100% - 10px)}.vector-inspector-dock .vector-object-inspector{max-height:34vh;padding:8px}.vector-inspector-dock .vector-info-grid{gap:5px}.vector-inspector-dock .vector-info-grid>div{padding:6px}}
