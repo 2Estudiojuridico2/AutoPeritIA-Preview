@@ -64,3 +64,9 @@
 .vector-inspector-dock[open]>summary:before{content:"−"}
 .vector-inspector-dock .vector-object-inspector{margin-top:6px;max-height:min(38vh,310px);overflow:auto;background:rgba(8,24,39,.96);box-shadow:0 4px 16px rgba(0,0,0,.24)}
 @media(max-width:600px){.vector-inspector-dock{left:5px;bottom:5px;width:min(360px,calc(100% - 10px));max-width:calc(100% - 10px)}.vector-inspector-dock .vector-object-inspector{max-height:34vh;padding:8px}.vector-inspector-dock .vector-info-grid{gap:5px}.vector-inspector-dock .vector-info-grid>div{padding:6px}}
+
+/* Menú contextual para edición precisa con botón derecho o pulsación prolongada. */
+.vector-context-menu{position:fixed;z-index:10000;min-width:210px;padding:5px;border:1px solid #52718b;border-radius:9px;background:#10263a;box-shadow:0 8px 24px rgba(0,0,0,.32)}
+.vector-context-menu[hidden]{display:none!important}
+.vector-context-menu button{display:block;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:#e7f3fb;text-align:left;font-size:.8rem;font-weight:650;cursor:pointer}
+.vector-context-menu button:hover,.vector-context-menu button:focus{background:#1d4967;outline:none}
