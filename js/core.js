@@ -366,22 +366,64 @@ function insertarEnCampo(idCampo, texto) {
   area.value += (area.value && !area.value.endsWith(' ') ? ' ' : '') + texto;
 }
 
-async function resolverReferenciaGPS(latitude, longitude) {
-  if (!navigator.onLine) return '';
-  try {
-    const url = new URL('https://nominatim.openstreetmap.org/reverse');
-    url.search = new URLSearchParams({
-      format: 'jsonv2', lat: String(latitude), lon: String(longitude),
-      zoom: '18', addressdetails: '1'
-    }).toString();
-    const response = await fetch(url.toString(), { headers: { 'Accept-Language': 'es' } });
-    if (!response.ok) return '';
-    const address = (await response.json()).address || {};
-    const calle = [address.road || address.pedestrian || address.residential, address.house_number].filter(Boolean).join(' ');
-    const localidad = address.suburb || address.neighbourhood || address.city_district || address.city || address.town || address.village || '';
-    return [calle, localidad].filter(Boolean).join(', ');
-  } catch (error) {
-    console.warn('No se pudo resolver la referencia cartográfica del GPS:', error);
+function distanciaSegmentosEnPlano(a,b,c,d){
+  const cross=(p,q)=>p.x*q.y-p.y*q.x;
+  const r={x:b.x-a.x,y:b.y-a.y},v={x:d.x-c.x,y:d.y-c.y},delta={x:c.x-a.x,y:c.y-a.y};
+  const den=cross(r,v);if(Math.abs(den)<1e-9)return null;
+  const t=cross(delta,v)/den,u=cross(delta,r)/den;
+  if(t<0||t>1||u<0||u>1)return null;
+  return{x:a.x+t*r.x,y:a.y+t*r.y};
+}
+async function buscarInterseccionCercana(latitude,longitude,callePreferida=''){
+  if(!navigator.onLine)return '';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+  try{
+    const query='[out:json][timeout:6];way(around:40,'+latitude+','+longitude+')["highway"]["name"];out tags geom;';
+    const response=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:controller.signal});
+    if(!response.ok)return '';
+    const data=await response.json(),ways=(data.elements||[]).filter(w=>w.type==='way'&&w.tags?.name&&w.geometry?.length>1&&w.tags.bridge!=='yes'&&w.tags.tunnel!=='yes');
+    const cos=Math.cos(latitude*Math.PI/180),project=p=>({x:(p.lon-longitude)*111320*cos,y:(p.lat-latitude)*110540});
+    let best=null;
+    for(let i=0;i<ways.length;i++)for(let j=i+1;j<ways.length;j++){
+      const first=ways[i],second=ways[j],n1=String(first.tags.name).trim(),n2=String(second.tags.name).trim();
+      if(!n1||!n2||n1.toLocaleLowerCase('es')===n2.toLocaleLowerCase('es'))continue;
+      for(let p=0;p<first.geometry.length-1;p++){
+        const a=project(first.geometry[p]),b=project(first.geometry[p+1]);
+        for(let q=0;q<second.geometry.length-1;q++){
+          const c=project(second.geometry[q]),d=project(second.geometry[q+1]),crossing=distanciaSegmentosEnPlano(a,b,c,d);
+          if(!crossing)continue;
+          const distance=Math.hypot(crossing.x,crossing.y);
+          if(distance<=35&&(!best||distance<best.distance))best={distance,streets:[n1,n2]};
+        }
+      }
+    }
+    if(!best)return '';
+    const preferred=String(callePreferida||'').trim().toLocaleLowerCase('es');
+    if(preferred){
+      const principal=best.streets.find(n=>n.toLocaleLowerCase('es')===preferred);
+      if(principal)return best.streets.find(n=>n!==principal)||'';
+    }
+    return best.streets.join(' y ');
+  }catch(error){
+    if(error.name!=='AbortError')console.warn('No se pudo determinar una intersección próxima:',error);
+    return '';
+  }finally{clearTimeout(timer);}
+}
+async function resolverReferenciaGPS(latitude,longitude){
+  if(!navigator.onLine)return '';
+  try{
+    const url=new URL('https://nominatim.openstreetmap.org/reverse');
+    url.search=new URLSearchParams({format:'jsonv2',lat:String(latitude),lon:String(longitude),zoom:'18',addressdetails:'1'}).toString();
+    const response=await fetch(url.toString(),{headers:{'Accept-Language':'es'}});
+    if(!response.ok)return '';
+    const address=(await response.json()).address||{};
+    const calle=String(address.road||address.pedestrian||address.residential||'').trim();
+    const altura=String(address.house_number||'').trim();
+    if(!calle)return '';
+    const cruce=await buscarInterseccionCercana(latitude,longitude,calle);
+    return cruce?(altura?calle+' '+altura+' y '+cruce:calle+' y '+cruce):(altura?calle+' '+altura:calle);
+  }catch(error){
+    console.warn('No se pudo resolver la referencia de ubicación GPS:',error);
     return '';
   }
 }
@@ -394,9 +436,8 @@ function obtenerGPS() {
   navigator.geolocation.getCurrentPosition(async pos => {
     const { latitude, longitude, accuracy } = pos.coords;
     const referencia = await resolverReferenciaGPS(latitude, longitude);
-    const coordenadas = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (precisión estimada ±${Math.round(accuracy)} m)`;
-    const detalle = [referencia ? `Referencia cartográfica aproximada: ${referencia}` : '', coordenadas].filter(Boolean).join(' · ');
-    input.value = [anterior, detalle].filter(Boolean).join(' | ');
+    const detalle = referencia;
+    input.value = detalle ? [anterior, detalle].filter(Boolean).join(' | ') : anterior;
     window.AutoPeritIAGPS = { latitude, longitude, accuracy, reference: referencia, timestamp: new Date().toISOString() };
     sincronizarResumenVehiculos();
   }, error => {
