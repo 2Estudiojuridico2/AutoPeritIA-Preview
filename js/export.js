@@ -407,11 +407,22 @@ function inicializarCamaraFotografica() {
       <label for="vehiculoActivoFotografico">Vehículo asociado</label>
       <select id="vehiculoActivoFotografico"><option value="">Sin vehículo asociado</option></select>
     </div>
+    <div id="visorCamaraFotografica" class="visor-captura-continua" hidden>
+      <video id="videoCamaraFotografica" autoplay muted playsinline></video>
+      <div class="visor-captura-acciones">
+        <button type="button" id="btnDispararFoto" class="btn-disparar-foto">● Tomar fotografía</button>
+        <button type="button" id="btnCerrarCamaraContinua" class="btn-cerrar-camara">Pausar cámara</button>
+      </div>
+    </div>
+    <div id="alternativaCamaraFotografica" hidden>
+      <p id="estadoCamaraFotografica" role="status" aria-live="polite"></p>
+    </div>
     <div class="captura-campo-acciones">
-      <button type="button" id="btnCamaraNativa" class="btn-captura-nativa">📷 Abrir cámara del teléfono</button>
+      <button type="button" id="btnIniciarCamaraContinua" class="btn-captura-nativa">📷 Iniciar captura continua</button>
+      <button type="button" id="btnCamaraNativa" class="btn-elegir-fotos">Abrir cámara nativa</button>
       <button type="button" id="btnElegirFotos" class="btn-elegir-fotos">▣ Elegir fotos del dispositivo</button>
       <input type="file" id="inputCamaraNativa" accept="image/*" capture="environment" hidden>
-      <p id="estadoCapturaCamara" role="status" aria-live="polite">Los originales se incorporan como archivos binarios; la galería utiliza copias optimizadas.</p>
+      <p id="estadoCapturaCamara" role="status" aria-live="polite">Tomá varias fotografías seguidas; cada toma se incorpora automáticamente, sin confirmación intermedia.</p>
     </div>
   `;
 
@@ -429,6 +440,9 @@ function inicializarCamaraFotografica() {
   selectorSector.addEventListener('change', actualizarSector);
   actualizarSector();
 
+  document.getElementById('btnIniciarCamaraContinua').addEventListener('click', abrirCamaraFotografica);
+  document.getElementById('btnDispararFoto').addEventListener('click', capturarFotoDesdeCamara);
+  document.getElementById('btnCerrarCamaraContinua').addEventListener('click', cerrarCamaraFotografica);
   document.getElementById('btnCamaraNativa').addEventListener('click', () => {
     document.getElementById('inputCamaraNativa')?.click();
   });
@@ -499,6 +513,8 @@ function capturarFotoDesdeCamara() {
   }
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   encolarProcesamientoFoto(canvas);
+  const estado=document.getElementById('estadoCapturaCamara');
+  if(estado)estado.textContent='Fotografía capturada. La cámara sigue activa para la siguiente toma.';
 }
 
 function construirEtiquetaVehiculoFoto(vehiculo, indice) {
