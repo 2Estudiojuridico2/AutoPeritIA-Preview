@@ -182,7 +182,7 @@
 
   async function crearPDFInforme(registro) {
     if (typeof global.html2pdf !== 'function') {
-      throw new Error('No está disponible el motor PDF. Comprobá la conexión y volvé a cargar AutoPeritIA.');
+      throw new Error('No está disponible el motor PDF. ' + (global.AUTOPERITIA_PDF_ERROR || 'No se pudo cargar html2pdf desde los servidores disponibles.'));
     }
     if (typeof global.construirHTMLCuerpoInforme !== 'function') {
       throw new Error('No está disponible la plantilla institucional del informe.');
@@ -229,7 +229,7 @@
 
   async function crearPDFIndice(fotos) {
     if (typeof global.html2pdf !== 'function') {
-      throw new Error('No está disponible el motor PDF (html2pdf). Recargá AutoPeritIA con conexión a Internet.');
+      throw new Error('No está disponible el motor PDF. ' + (global.AUTOPERITIA_PDF_ERROR || 'No se pudo cargar html2pdf desde los servidores disponibles.'));
     }
     const encabezado = [
       'POLICÍA DE LA CIUDAD',
