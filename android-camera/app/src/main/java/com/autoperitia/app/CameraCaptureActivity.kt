@@ -90,12 +90,13 @@ class CameraCaptureActivity : AppCompatActivity() {
             try {
                 val provider = providerFuture.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                imageCapture = ImageCapture.Builder()
+                val capture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                     .setJpegQuality(95)
                     .build()
+                imageCapture = capture
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
                 captureButton.isEnabled = true
                 status.text = "0 fotografías tomadas. Podés continuar tomando todas las necesarias."
             } catch (error: Exception) {
@@ -151,6 +152,11 @@ class CameraCaptureActivity : AppCompatActivity() {
                 captureButton.isEnabled = false
             }
         }
+    }
+
+    @Deprecated("Deprecated in Android API; retained for compatibility with the generated Activity")
+    override fun onBackPressed() {
+        finishSession()
     }
 
     override fun onDestroy() {
