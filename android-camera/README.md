@@ -11,9 +11,19 @@ Esta carpeta contiene la capa Android aislada para la captura fotográfica conti
 - La web los incorpora de a uno mediante el pipeline existente de `cargarFotos`.
 - Los archivos temporales no se eliminan desde la cámara: la confirmación y limpieza deben ocurrir después de verificar que IndexedDB persistió los originales.
 
-## Integración del proyecto Android
+## Preparación y compilación
 
-El repositorio publicado actualmente es una web estática y no contiene un proyecto Android generado. Para compilar esta capa se debe inicializar Capacitor en una copia de trabajo, generar el proyecto Android y copiar los fuentes de esta carpeta en las rutas indicadas. No ejecutar `cap add android` sobre la carpeta publicada de GitHub Pages ni cambiar el flujo de despliegue web.
+El repositorio publicado actualmente es una web estática y no contiene un proyecto Android generado. En una copia de trabajo de esta rama:
+
+1. Instalar Node.js 20+, JDK 17 y Android Studio con Android SDK.
+2. Ejecutar `npm install`.
+3. Ejecutar una sola vez `npm run android:add` para generar el wrapper Capacitor.
+4. Ejecutar `npm run android:sync` para copiar el frontend y aplicar la capa CameraX.
+5. Abrir con `npm run android:open` y compilar/instalar en un dispositivo Android físico.
+
+El script prepara una copia `www/` excluyendo Git, dependencias y fuentes Android. No modifica los archivos web originales. No ejecutar la generación Android sobre Producción ni sobre la rama de publicación web.
+
+La rama incorpora un workflow de compilación Android para detectar errores de integración y publicar el APK de depuración como artefacto cuando la compilación automática resulte exitosa.
 
 Paquetes requeridos en Android:
 - Capacitor Android (misma versión mayor que el runtime JS).
