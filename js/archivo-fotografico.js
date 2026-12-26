@@ -239,9 +239,13 @@
         lugar: registro.lugarHecho || '',
         horaArribo: registro.horaArribo || '',
         operador: global.AUTOPERITIA_PERFIL?.displayName || '',
+        jerarquia: global.AUTOPERITIA_PERFIL?.hierarchy || '',
+        legajo: global.AUTOPERITIA_PERFIL?.legajo || '',
         dependencia: 'Sección Investigación Científica Vial'
       },
       informeTecnico: String(registro.textoFinal || ''),
+      vehiculos: Array.isArray(registro.vehiculosList) ? registro.vehiculosList : [],
+      inspeccionOcular: { calzada: registro.ocularCalzada || '', iluminacion: registro.ocularLuz || '', preservacionEscena: registro.ocularEscena || '', observaciones: registro.ocularDetalle || '' },
       fotografias: manifiestoFotos,
       integridad: {
         algoritmo: 'SHA-256',
@@ -253,27 +257,33 @@
       ['N°', 'Archivo', 'Identificador', 'Epígrafe', 'Sector', 'Vehículo', 'Tipo', 'Tamaño (bytes)', 'SHA-256'].map(textoCSV).join(';'),
       ...indice.map(f => [f.numero, f.archivo, f.identificador, f.epigrafe, f.sector, f.vehiculo, f.mime, f.tamanoBytes, f.sha256].map(textoCSV).join(';'))
     ];
-    const textoPlano = [
-      'ARCHIVO FOTOGRÁFICO PERICIAL',
+    const textoIdentificatorio = [
+      'DATOS IDENTIFICATORIOS DE LA PERICIA',
       'AutoPeritIA · Sección Investigación Científica Vial',
       '',
       'COP: ' + (registro.numInforme || 'No consignado'),
       'Sumario: ' + (registro.sumario || 'No consignado'),
       'Año de numeración: ' + anio,
       'Fecha del informe: ' + (registro.fechaInformeInput || 'No consignada'),
+      'Hora de arribo: ' + (registro.horaArribo || 'No consignada'),
       'Comisaría: ' + (registro.comisaria || 'No consignada'),
       'Fiscalía: ' + (registro.fiscalia || 'No consignada'),
       'Carátula: ' + (registro.caratula || 'No consignada'),
       'Lugar: ' + (registro.lugarHecho || 'No consignado'),
       'Operador: ' + (global.AUTOPERITIA_PERFIL?.displayName || 'No consignado'),
+      'Jerarquía: ' + (global.AUTOPERITIA_PERFIL?.hierarchy || 'No consignada'),
+      'Legajo: ' + (global.AUTOPERITIA_PERFIL?.legajo || 'No consignado'),
       '',
-      'INFORME TÉCNICO',
-      String(registro.textoFinal || 'No se consignó texto final.'),
+      'Vehículos relevados: ' + (Array.isArray(registro.vehiculosList) ? registro.vehiculosList.length : 0),
+      ...(Array.isArray(registro.vehiculosList) ? registro.vehiculosList.map((v, i) =>
+        (i + 1) + '. ' + [v?.tipo, v?.marcaModelo, v?.dominio].filter(Boolean).join(' · ')
+      ) : []),
       '',
       'INTEGRIDAD',
       'Cada fotografía cuenta con una huella SHA-256 consignada en el índice CSV y en DATOS_PERICIA.json.',
       'La huella permite detectar cambios posteriores; no acredita por sí sola autoría ni fecha de captura.'
-    ].join('\r\n');
+    ].join('\\r\\n');
+    const textoInforme = String(registro.textoFinal || 'No se consignó texto final.');
 
     archivos.push(
       { nombre: 'DATOS_PERICIA.json', blob: new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json;charset=utf-8' }) },
