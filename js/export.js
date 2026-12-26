@@ -426,7 +426,29 @@ function inicializarCamaraFotografica() {
   selectorSector.addEventListener('change', actualizarSector);
   actualizarSector();
 
-  document.getElementById('btnCamaraNativa').addEventListener('click', () => {
+  document.getElementById('btnCamaraNativa').addEventListener('click', async () => {
+    const boton = document.getElementById('btnCamaraNativa');
+    const estado = document.getElementById('estadoCapturaCamara');
+    if (window.AutoPeritIACameraAndroid?.disponible?.()) {
+      boton.disabled = true;
+      try {
+        if (estado) estado.textContent = 'Abriendo sesión de cámara. Podés tomar varias fotografías y finalizar una sola vez.';
+        const sesion = await window.AutoPeritIACameraAndroid.capturarSesion();
+        if (sesion.cancelled || !sesion.files.length) {
+          if (estado) estado.textContent = 'No se incorporaron fotografías.';
+          return;
+        }
+        if (estado) estado.textContent = 'Incorporando ' + sesion.files.length + ' fotografía(s) al Anexo I…';
+        await cargarFotos({ target: { files: sesion.files.map(item => item.blob), value: '' } });
+        if (estado) estado.textContent = sesion.files.length + ' fotografía(s) procesadas. Los originales temporales de Android se conservan hasta confirmar su persistencia local.';
+      } catch (error) {
+        console.error('Error en la sesión nativa de cámara:', error);
+        if (estado) estado.textContent = 'No se pudo completar la sesión de cámara. Los originales temporales permanecen protegidos en el dispositivo.';
+      } finally {
+        boton.disabled = false;
+      }
+      return;
+    }
     document.getElementById('inputCamaraNativa')?.click();
   });
   document.getElementById('btnElegirFotos').addEventListener('click', () => {
