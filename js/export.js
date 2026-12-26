@@ -439,8 +439,20 @@ function inicializarCamaraFotografica() {
           return;
         }
         if (estado) estado.textContent = 'Incorporando ' + sesion.files.length + ' fotografía(s) al Anexo I…';
+        const cantidadAnterior = fotosAnexo.length;
         await cargarFotos({ target: { files: sesion.files.map(item => item.blob), value: '' } });
-        if (estado) estado.textContent = sesion.files.length + ' fotografía(s) procesadas. Los originales temporales de Android se conservan hasta confirmar su persistencia local.';
+        const incorporadas = fotosAnexo.length - cantidadAnterior;
+        if (incorporadas !== sesion.files.length) {
+          if (estado) estado.textContent = 'Se incorporaron ' + incorporadas + ' de ' + sesion.files.length + ' fotografías. Los originales temporales se conservaron para evitar pérdidas.';
+          return;
+        }
+        const guardado = typeof guardarEnBD === 'function' && await guardarEnBD(true);
+        if (!guardado) {
+          if (estado) estado.textContent = 'Las fotografías están en el Anexo I, pero no se confirmó el guardado local. Los originales temporales de Android se conservaron.';
+          return;
+        }
+        const limpieza = await window.AutoPeritIACameraAndroid.confirmarPersistencia(sesion.names);
+        if (estado) estado.textContent = incorporadas + ' fotografía(s) incorporadas y guardadas en la base local. Temporales confirmados: ' + Number(limpieza?.removed || 0) + '.';
       } catch (error) {
         console.error('Error en la sesión nativa de cámara:', error);
         if (estado) estado.textContent = 'No se pudo completar la sesión de cámara. Los originales temporales permanecen protegidos en el dispositivo.';
