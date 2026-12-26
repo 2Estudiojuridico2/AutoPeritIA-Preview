@@ -132,7 +132,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     catch (error) { console.warn('Motor vectorial no disponible; se conserva el croquis anterior.', error); }
     // jsPDF se utiliza solo para crear los PDF locales del archivo ZIP.
     // Si el CDN no responde, la aplicación sigue iniciando y el ZIP informa el requisito.
-    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js' }); }
+    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js' }); }
     catch (error) { console.warn('Generador PDF no disponible; el resto de AutoPeritIA continuará funcionando.', error); }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
