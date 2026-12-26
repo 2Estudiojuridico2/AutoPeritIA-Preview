@@ -438,22 +438,33 @@ function inicializarCamaraFotografica() {
           if (estado) estado.textContent = 'No se incorporaron fotografías.';
           return;
         }
-        if (estado) estado.textContent = 'Incorporando ' + sesion.files.length + ' fotografía(s) al Anexo I…';
-        const cantidadAnterior = fotosAnexo.length;
-        await cargarFotos({ target: { files: sesion.files.map(item => item.blob), value: '' } });
-        const incorporadas = fotosAnexo.length - cantidadAnterior;
-        if (incorporadas !== sesion.files.length) {
-          if (estado) estado.textContent = 'Se incorporaron ' + incorporadas + ' de ' + sesion.files.length + ' fotografías. Los originales temporales se conservaron para evitar pérdidas.';
-          return;
+        let incorporadas = 0;
+        for (const archivoNativo of sesion.files) {
+          if (estado) estado.textContent = 'Incorporando fotografía ' + (incorporadas + 1) + ' de ' + sesion.files.length + '…';
+          const archivo = await window.AutoPeritIACameraAndroid.obtenerArchivo(archivoNativo);
+          const cantidadAnterior = fotosAnexo.length;
+          await cargarFotos({ target: { files: [archivo], value: '' } });
+          if (fotosAnexo.length !== cantidadAnterior + 1) {
+            if (estado) estado.textContent = 'La toma ' + (incorporadas + 1) + ' no pudo procesarse. El original temporal se conservó y las anteriores ya están guardadas.';
+            break;
+          }
+          const guardado = typeof guardarEnBD === 'function' && await guardarEnBD(true);
+          if (!guardado) {
+            if (estado) estado.textContent = 'La fotografía quedó incorporada, pero no se confirmó su guardado local. El original temporal se conservó.';
+            break;
+          }
+          const limpieza = await window.AutoPeritIACameraAndroid.confirmarPersistencia([archivoNativo.name]);
+          if (Number(limpieza?.removed || 0) !== 1) {
+            if (estado) estado.textContent = 'La fotografía se guardó, pero su temporal no pudo limpiarse. Se conserva en el dispositivo.';
+            break;
+          }
+          incorporadas++;
         }
-        const guardado = typeof guardarEnBD === 'function' && await guardarEnBD(true);
-        if (!guardado) {
-          if (estado) estado.textContent = 'Las fotografías están en el Anexo I, pero no se confirmó el guardado local. Los originales temporales de Android se conservaron.';
-          return;
-        }
-        const limpieza = await window.AutoPeritIACameraAndroid.confirmarPersistencia(sesion.names);
-        if (estado) estado.textContent = incorporadas + ' fotografía(s) incorporadas y guardadas en la base local. Temporales confirmados: ' + Number(limpieza?.removed || 0) + '.';
-      } catch (error) {
+        if (incorporadas === sesion.files.length) {
+          if (estado) estado.textContent = incorporadas + ' fotografía(s) incorporadas y guardadas en la base local. Anexo I actualizado.';
+        } else if (incorporadas > 0 && estado) {
+          estado.textContent = incorporadas + ' de ' + sesion.files.length + ' fotografías guardadas. Las tomas restantes permanecen en el almacenamiento temporal del dispositivo.';
+        }      } catch (error) {
         console.error('Error en la sesión nativa de cámara:', error);
         if (estado) estado.textContent = 'No se pudo completar la sesión de cámara. Los originales temporales permanecen protegidos en el dispositivo.';
       } finally {
