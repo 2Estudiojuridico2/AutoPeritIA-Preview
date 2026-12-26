@@ -134,6 +134,10 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     // Si el CDN no responde, la aplicación sigue iniciando y el ZIP informa el requisito.
     try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js' }); }
     catch (error) { console.warn('Generador PDF no disponible; el resto de AutoPeritIA continuará funcionando.', error); }
+    // jsPDF explícito: html2pdf permite generar el informe, pero el índice
+    // fotográfico necesita el constructor público window.jspdf.jsPDF.
+    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js' }); }
+    catch (error) { console.warn('Constructor jsPDF no disponible; el archivo pericial completo no podrá generarse.', error); }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
     // core.js asigna window.onload. Como la carga autenticada ocurre después
