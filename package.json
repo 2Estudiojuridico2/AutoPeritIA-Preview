@@ -1,15 +1,24 @@
 {
-  "name": "autoperitia-security-tests",
+  "name": "autoperitia-security-tests-and-android",
   "private": true,
   "type": "module",
   "scripts": {
-    "test:rules": "node --test tests/firestore.rules.test.js"
+    "test:rules": "node --test tests/firestore.rules.test.js",
+    "prepare:android-web": "node scripts/prepare-capacitor-web.mjs",
+    "android:add": "npm run prepare:android-web && cap add android",
+    "android:sync": "npm run prepare:android-web && cap sync android && node scripts/install-android-camera.mjs",
+    "android:open": "cap open android"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
-    "firebase": "13.5.1"
+    "firebase": "13.5.1",
+    "@capacitor/cli": "^7.4.3"
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.7"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
   }
 }
