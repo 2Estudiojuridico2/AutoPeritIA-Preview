@@ -1,0 +1,46 @@
+name: Android CameraX Build
+
+on:
+  push:
+    branches:
+      - android-camera-lab
+  workflow_dispatch:
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Generate Capacitor Android project
+        run: npm run android:add
+
+      - name: Sync frontend and CameraX plugin
+        run: npm run android:sync
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoperitia-android-camera-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
