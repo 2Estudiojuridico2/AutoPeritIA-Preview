@@ -19,6 +19,7 @@ const APP_SCRIPTS = [
   { src: './js/export.js?v=20261225-native-camera-sequence-v2' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
   { src: './js/db.js?v=20261220-import-conflict-metadata-v2' },
+  { src: './js/archivo-fotografico.js?v=20261225-archivo-fotografico-zip-v1' },
   { src: './js/dispositivos.js?v=20261216-limite-transferencia-v1' },
   { src: './js/nube-drive.js?v=20261220-user-scope-v3' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
