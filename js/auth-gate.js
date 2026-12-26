@@ -130,10 +130,32 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     // debe iniciar normalmente y el croquis anterior permanece disponible.
     try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js' }); }
     catch (error) { console.warn('Motor vectorial no disponible; se conserva el croquis anterior.', error); }
-    // jsPDF se utiliza solo para crear los PDF locales del archivo ZIP.
-    // Si el CDN no responde, la aplicación sigue iniciando y el ZIP informa el requisito.
-    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js' }); }
-    catch (error) { console.warn('Generador PDF no disponible; el resto de AutoPeritIA continuará funcionando.', error); }
+    // Motor PDF local: probar dos CDN y verificar que el bundle realmente exponga
+    // la función global esperada. Un onload sin window.html2pdf no cuenta como éxito.
+    const pdfUrls = [
+      'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',
+      'https://unpkg.com/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
+    ];
+    window.AUTOPERITIA_PDF_ERROR = '';
+    let pdfDisponible = false;
+    const erroresPDF = [];
+    for (const url of pdfUrls) {
+      try {
+        await cargarScript({ src: url });
+        if (typeof window.html2pdf === 'function') {
+          pdfDisponible = true;
+          window.AUTOPERITIA_PDF_URL = url;
+          break;
+        }
+        erroresPDF.push(url + ': el archivo cargó, pero no registró window.html2pdf');
+      } catch (error) {
+        erroresPDF.push(url + ': ' + String(error?.message || error));
+      }
+    }
+    if (!pdfDisponible) {
+      window.AUTOPERITIA_PDF_ERROR = erroresPDF.join(' | ') || 'No se pudo inicializar html2pdf.';
+      console.error('Generador PDF no disponible:', window.AUTOPERITIA_PDF_ERROR);
+    }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
     // core.js asigna window.onload. Como la carga autenticada ocurre después
