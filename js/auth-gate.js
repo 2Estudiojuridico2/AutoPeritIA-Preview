@@ -19,7 +19,7 @@ const APP_SCRIPTS = [
   { src: './js/export.js?v=20261225-native-camera-sequence-v2' },
   { src: './js/adjuntos-local.js?v=20261220-user-scope-v1' },
   { src: './js/db.js?v=20261220-import-conflict-metadata-v2' },
-  { src: './js/archivo-fotografico.js?v=20261225-archivo-pericial-pdf-v2' },
+  { src: './js/archivo-fotografico.js?v=20261225-archivo-pericial-pdf-v3' },
   { src: './js/dispositivos.js?v=20261216-limite-transferencia-v1' },
   { src: './js/nube-drive.js?v=20261220-user-scope-v3' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
@@ -134,10 +134,6 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     // Si el CDN no responde, la aplicación sigue iniciando y el ZIP informa el requisito.
     try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js' }); }
     catch (error) { console.warn('Generador PDF no disponible; el resto de AutoPeritIA continuará funcionando.', error); }
-    // jsPDF explícito: html2pdf permite generar el informe, pero el índice
-    // fotográfico necesita el constructor público window.jspdf.jsPDF.
-    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js' }); }
-    catch (error) { console.warn('Constructor jsPDF no disponible; el archivo pericial completo no podrá generarse.', error); }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
     // core.js asigna window.onload. Como la carga autenticada ocurre después
