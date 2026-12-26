@@ -188,64 +188,32 @@
     return y + lineas.length * altoLinea;
   }
 
-  function crearPDFInforme(registro) {
-    const JsPDF = obtenerJsPDF();
-    const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-    const margenIzq = 30, margenDer = 10, ancho = 210 - margenIzq - margenDer;
-    const plantillas = typeof global.getTemplates === 'function' ? global.getTemplates() : {};
-    const encabezado = String(plantillas.encabezado || 'POLICÍA DE LA CIUDAD\nSUPERINTENDENCIA POLICÍA CIENTÍFICA\nDIVISIÓN INGENIERÍA VIAL\nSECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL').split('\n');
-    let y = 40;
-    doc.setFont('times', 'normal');
-    doc.setFontSize(12);
-    encabezado.forEach((linea, i) => {
-      doc.setFont('times', i === encabezado.length - 1 ? 'italic' : 'bold');
-      doc.text(linea, 105, y, { align: 'center' });
-      y += 5.5;
-    });
-    y += 10;
+  async function crearPDFInforme(registro) {
+    if (typeof global.html2pdf !== 'function') {
+      throw new Error('No está disponible el motor PDF. Comprobá la conexión y volvé a cargar AutoPeritIA.');
+    }
+    if (typeof global.construirHTMLCuerpoInforme !== 'function') {
+      throw new Error('No está disponible la plantilla institucional del informe.');
+    }
     const texto = String(registro.textoFinal || '');
     if (!texto.trim()) throw new Error('La pericia no contiene un informe técnico para convertir a PDF.');
-    const firma = String(plantillas.firma || global.AUTOPERITIA_PERFIL?.professionalSignature || '').split('\n');
-    const principales = new Set(['OBJETOS DE LA INSPECCIÓN','ELEMENTOS OFRECIDOS PARA ESTUDIO','DILIGENCIAS PRACTICADAS','CONCLUSIÓN']);
-    texto.split(/\r?\n/).forEach(lineaOriginal => {
-      const linea = lineaOriginal.trim();
-      if (!linea) { y += 2.5; return; }
-      const titulo = linea.replace(/^#{1,6}\s*/, '').replace(/^\*\*(.*)\*\*$/, '$1').replace(/:\s*$/, '').trim().toLocaleUpperCase('es-AR');
-      const esNumero = linea.startsWith('Informe Técnico Vial preliminar Nro.') || linea.startsWith('INFORME TÉCNICO');
-      const esReferencia = linea.startsWith('Ref. Srio.');
-      const esFecha = linea.startsWith('Ciudad Autónoma de Buenos Aires,');
-      const esTitulo = principales.has(titulo);
-      const esSubtitulo = /^(RELEVAMIENTO DEL ESCENARIO|INSPECCIÓN TÉCNICA DE LOS VEHÍCULOS|INSPECCION TÉCNICA DE LOS VEHÍCULOS|DAÑOS ESTRUCTURALES Y VESTIGIOS|SISTEMAS DE SEGURIDAD|ESTADO MECÁNICO|POSICIÓN FINAL Y ORIENTACIÓN)/i.test(titulo);
-      const disponible = ancho;
-      if (esNumero || esReferencia || esFecha) {
-        doc.setFont('times', esReferencia ? 'bold' : 'normal');
-        const alineacion = 'right';
-        y = agregarTextoAjustado(doc, linea, margenIzq, y, disponible, { align: alineacion });
-        if (esFecha) y += 7;
-      } else if (esTitulo || esSubtitulo) {
-        doc.setFont('times', 'bold');
-        y += esTitulo ? 4 : 2;
-        y = agregarTextoAjustado(doc, linea, margenIzq, y, disponible);
-        y += 2;
-      } else {
-        doc.setFont('times', 'normal');
-        const sangria = /^(VEHÍCULO\s+\d+|LUGAR DEL RELEVAMIENTO|•)/i.test(linea) ? 6 : 12.5;
-        y = agregarTextoAjustado(doc, linea, margenIzq + sangria, y, disponible - sangria);
-        y += 2.2;
-      }
-      if (y > 270) { doc.addPage(); y = 28; }
-    });
-    if (firma.some(linea => linea.trim())) {
-      y = Math.max(y + 12, 235);
-      if (y > 270) { doc.addPage(); y = 235; }
-      doc.setFont('times', 'normal');
-      firma.forEach((linea, i) => {
-        doc.setFont('times', i === 0 ? 'bold' : 'normal');
-        doc.text(linea, 190, y, { align: 'right' });
-        y += 6;
-      });
+    const contenedor = document.createElement('div');
+    contenedor.style.cssText = 'position:fixed;left:-100000px;top:0;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;';
+    contenedor.innerHTML = global.construirHTMLCuerpoInforme(texto);
+    document.body.appendChild(contenedor);
+    try {
+      const opciones = {
+        margin: [40, 10, 20, 30],
+        filename: 'Informe_Tecnico.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+      return await global.html2pdf().set(opciones).from(contenedor).outputPdf('blob');
+    } finally {
+      contenedor.remove();
     }
-    return doc.output('blob');
   }
 
   async function imagenParaPDF(dataUrl) {
@@ -367,7 +335,7 @@
     }
 
     informar('Generando informe PDF…');
-    const pdfInforme = crearPDFInforme(registro);
+    const pdfInforme = await crearPDFInforme(registro);
     informar('Generando índice fotográfico PDF…');
     const pdfIndice = await crearPDFIndice(fotosIndice);
     const datos = {
