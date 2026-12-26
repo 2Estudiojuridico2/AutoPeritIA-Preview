@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +8,9 @@ const packagePath = 'com/autoperitia/app';
 const javaRoot = path.join(android, 'app/src/main/java', packagePath);
 const sourceRoot = path.join(root, 'android-camera/app/src/main/java', packagePath);
 await mkdir(javaRoot, { recursive: true });
+await unlink(path.join(javaRoot, 'MainActivity.java')).catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+});
 for (const file of ['MainActivity.kt', 'CameraSessionPlugin.kt', 'CameraCaptureActivity.kt']) {
   await copyFile(path.join(sourceRoot, file), path.join(javaRoot, file));
 }
