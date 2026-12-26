@@ -184,7 +184,7 @@
       doc.addPage();
       y = 28;
     }
-    doc.text(lineas, x, y, { align: opciones.align || 'left', maxWidth: ancho });
+    doc.text(lineas, opciones.align === 'right' ? x + ancho : x, y, { align: opciones.align || 'left', maxWidth: ancho });
     return y + lineas.length * altoLinea;
   }
 
