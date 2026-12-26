@@ -1,0 +1,9 @@
+<!-- Integrar dentro de <manifest> y <application> del proyecto Capacitor generado. -->
+<uses-permission android:name="android.permission.CAMERA" />
+
+<!-- Dentro de <application>; la Activity se mantiene privada. -->
+<activity
+    android:name="com.autoperitia.app.CameraCaptureActivity"
+    android:exported="false"
+    android:screenOrientation="portrait"
+    android:theme="@style/Theme.AppCompat.NoActionBar" />
