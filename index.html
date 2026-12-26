@@ -405,10 +405,10 @@
     </div>
 
     <details class="sync-accordion" id="panelArchivoFotografico" style="margin:14px 0;">
-      <summary>🗂️ Archivo Fotográfico Pericial · Crear ZIP de originales</summary>
+      <summary>🗂️ Archivo Pericial Completo · PDF + fotografías originales</summary>
       <div class="sync-accordion-content">
-        <p style="font-size:.88rem;color:var(--muted);">Genera un archivo ZIP independiente de esta pericia. Incluye las fotografías originales sin reducir, los datos identificatorios, el texto del informe, un índice CSV y huellas SHA-256 para verificar cada imagen. No modifica ni reemplaza el Anexo I ni la base local.</p>
-        <button type="button" id="btnCrearArchivoFotografico" class="btn-success" onclick="crearArchivoFotograficoPericial()">📦 Crear y descargar Archivo Fotográfico (.ZIP)</button>
+        <p style="font-size:.88rem;color:var(--muted);">Genera un ZIP independiente con el informe técnico en PDF, el índice fotográfico en PDF, las fotografías originales sin modificar y un único JSON con los datos completos de la pericia y las huellas SHA-256. No modifica el informe ni la base local.</p>
+        <button type="button" id="btnCrearArchivoFotografico" class="btn-success" onclick="crearArchivoFotograficoPericial()">📦 Crear y descargar Archivo Pericial (.ZIP)</button>
         <p id="estadoArchivoFotografico" role="status" aria-live="polite" style="margin:10px 0 0;color:var(--muted);">El archivo se genera únicamente cuando la pericia está guardada y todas sus fotografías originales pueden verificarse.</p>
       </div>
     </details>
