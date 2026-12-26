@@ -169,14 +169,6 @@
     return adjunto.blob;
   }
 
-  function obtenerJsPDF() {
-    const Constructor = global.jspdf?.jsPDF || global.jsPDF;
-    if (typeof Constructor !== 'function') {
-      throw new Error('No está disponible el generador PDF. Comprobá la conexión y volvé a cargar AutoPeritIA.');
-    }
-    return Constructor;
-  }
-
   function agregarTextoAjustado(doc, texto, x, y, ancho, opciones = {}) {
     const lineas = doc.splitTextToSize(String(texto || ''), ancho);
     const altoLinea = opciones.altoLinea || 6.35;
@@ -236,39 +228,70 @@
   }
 
   async function crearPDFIndice(fotos) {
-    const JsPDF = obtenerJsPDF();
-    const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-    const encabezado = ['POLICÍA DE LA CIUDAD','SUPERINTENDENCIA POLICÍA CIENTÍFICA','DIVISIÓN INGENIERÍA VIAL','SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL'];
-    for (let i = 0; i < fotos.length; i++) {
-      if (i > 0 && i % 2 === 0) doc.addPage();
-      const posicion = i % 2;
-      if (posicion === 0) {
-        let hy = 13;
-        doc.setFont('times', 'bold');
-        doc.setFontSize(9);
-        encabezado.forEach((linea, j) => { doc.setFont('times', j === 3 ? 'italic' : 'bold'); doc.text(linea, 105, hy, { align: 'center' }); hy += 4; });
-        doc.setFont('times', 'bold');
-        doc.setFontSize(12);
-        doc.text('ANEXO I — REGISTRO FOTOGRÁFICO', 105, 34, { align: 'center' });
-      }
-      const foto = fotos[i];
-      const imagen = await imagenParaPDF(foto.dataUrl);
-      const area = { x: 22, y: posicion === 0 ? 43 : 151, w: 166, h: 83 };
-      const escala = Math.min(area.w / imagen.width, area.h / imagen.height);
-      const w = imagen.width * escala, h = imagen.height * escala;
-      const x = area.x + (area.w - w) / 2, y = area.y + (area.h - h) / 2;
-      doc.addImage(imagen.data, 'JPEG', x, y, w, h, undefined, 'MEDIUM');
-      doc.setFont('times', 'bold');
-      doc.setFontSize(10);
-      const etiqueta = 'PLACA N° ' + (i + 1) + ':';
-      doc.text(etiqueta, 105, area.y + area.h + 7, { align: 'center' });
-      doc.setFont('times', 'normal');
-      const epigrafe = String(foto.epigrafe || 'Sin epígrafe');
-      const vehiculo = foto.vehiculoId ? ' · ' + String(foto.vehiculoId) : '';
-      const lineas = doc.splitTextToSize(epigrafe + vehiculo, 166);
-      doc.text(lineas, 105, area.y + area.h + 12, { align: 'center' });
+    if (typeof global.html2pdf !== 'function') {
+      throw new Error('No está disponible el motor PDF (html2pdf). Recargá AutoPeritIA con conexión a Internet.');
     }
-    return doc.output('blob');
+    const encabezado = [
+      'POLICÍA DE LA CIUDAD',
+      'SUPERINTENDENCIA POLICÍA CIENTÍFICA',
+      'DIVISIÓN INGENIERÍA VIAL',
+      'SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL'
+    ];
+    const contenedor = document.createElement('div');
+    contenedor.style.cssText = 'position:fixed;left:-100000px;top:0;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;';
+    const paginas = [];
+    for (let i = 0; i < fotos.length; i += 2) {
+      const pagina = document.createElement('section');
+      pagina.className = 'pagina-indice-fotografico';
+      pagina.style.cssText = 'box-sizing:border-box;width:190mm;height:273mm;padding:0 5mm;display:flex;flex-direction:column;page-break-after:always;break-after:page;background:#fff;';
+      const titulo = document.createElement('header');
+      titulo.style.cssText = 'text-align:center;line-height:1.35;margin:0 0 7mm;';
+      encabezado.forEach((linea, j) => {
+        const p = document.createElement('div');
+        p.textContent = linea;
+        p.style.cssText = 'font-size:9pt;font-weight:' + (j === 3 ? 'normal' : 'bold') + ';font-style:' + (j === 3 ? 'italic' : 'normal') + ';';
+        titulo.appendChild(p);
+      });
+      const h = document.createElement('div');
+      h.textContent = 'ANEXO I — REGISTRO FOTOGRÁFICO';
+      h.style.cssText = 'font-size:12pt;font-weight:bold;margin-top:3mm;';
+      titulo.appendChild(h);
+      pagina.appendChild(titulo);
+      for (let j = i; j < Math.min(i + 2, fotos.length); j++) {
+        const foto = fotos[j];
+        const bloque = document.createElement('article');
+        bloque.style.cssText = 'height:112mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:2mm 0 5mm;overflow:hidden;';
+        const imagen = document.createElement('img');
+        imagen.src = foto.dataUrl;
+        imagen.alt = 'Fotografía pericial ' + (j + 1);
+        imagen.style.cssText = 'display:block;width:166mm;height:83mm;object-fit:contain;background:#fff;';
+        bloque.appendChild(imagen);
+        const placa = document.createElement('div');
+        placa.textContent = 'PLACA N° ' + (j + 1) + ':';
+        placa.style.cssText = 'font-size:10pt;font-weight:bold;text-align:center;margin-top:2mm;';
+        bloque.appendChild(placa);
+        const epigrafe = document.createElement('div');
+        epigrafe.textContent = String(foto.epigrafe || 'Sin epígrafe') + (foto.vehiculoId ? ' · ' + String(foto.vehiculoId) : '');
+        epigrafe.style.cssText = 'font-size:10pt;text-align:center;max-width:166mm;line-height:1.3;margin-top:1mm;';
+        bloque.appendChild(epigrafe);
+        pagina.appendChild(bloque);
+      }
+      paginas.push(pagina);
+      contenedor.appendChild(pagina);
+    }
+    document.body.appendChild(contenedor);
+    try {
+      return await global.html2pdf().set({
+        margin: [10, 10, 10, 10],
+        filename: 'Indice_Fotografico.pdf',
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+        pagebreak: { mode: ['css', 'legacy'], before: '.pagina-indice-fotografico:not(:first-child)' }
+      }).from(contenedor).outputPdf('blob');
+    } finally {
+      contenedor.remove();
+    }
   }
 
   function limpiarParaJSON(valor) {
