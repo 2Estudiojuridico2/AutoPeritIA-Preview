@@ -130,6 +130,10 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
     // debe iniciar normalmente y el croquis anterior permanece disponible.
     try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/konva@9.3.18/konva.min.js' }); }
     catch (error) { console.warn('Motor vectorial no disponible; se conserva el croquis anterior.', error); }
+    // jsPDF se utiliza solo para crear los PDF locales del archivo ZIP.
+    // Si el CDN no responde, la aplicación sigue iniciando y el ZIP informa el requisito.
+    try { await cargarScript({ src: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js' }); }
+    catch (error) { console.warn('Generador PDF no disponible; el resto de AutoPeritIA continuará funcionando.', error); }
     for (const script of APP_SCRIPTS) await cargarScript(script);
 
     // core.js asigna window.onload. Como la carga autenticada ocurre después
