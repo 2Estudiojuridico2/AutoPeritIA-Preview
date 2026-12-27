@@ -8,20 +8,15 @@ function obtenerPerfilProfesionalActivo() {
 
 function obtenerFirmaProfesionalActual() {
   const perfil = obtenerPerfilProfesionalActivo();
-  // Nunca completar un sello con la identidad de otro operador.
+  // El sello se construye exclusivamente con campos estructurados del perfil
+  // autenticado. El antiguo campo de texto libre no puede reemplazar su formato.
   if (!perfil) return '';
-  if (typeof perfil.professionalSignature === 'string' && perfil.professionalSignature.trim()) {
-    return perfil.professionalSignature.trim()
-      .replace(/con especialización en/gi, 'con especialidad en');
-  }
-  const nombre = String(perfil.displayName || '').trim();
-  const jerarquia = String(perfil.hierarchy || '').trim();
-  const legajoCrudo = String(perfil.legajo || '').trim();
-  const legajo = legajoCrudo
-    ? (/\bLP\b/i.test(legajoCrudo) ? legajoCrudo.replace(/\bLP\b/i, 'LP') : 'LP ' + legajoCrudo)
-    : '';
-  const titulo = String(perfil.professionalTitle || '').trim();
-  const especialidad = String(perfil.specialization || '').trim();
+  const nombre = String(perfil.displayName || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR');
+  const jerarquia = String(perfil.hierarchy || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR');
+  const legajoCrudo = String(perfil.legajo || '').trim().replace(/^LP\s*/i, '').trim();
+  const legajo = legajoCrudo ? 'LP ' + legajoCrudo : '';
+  const titulo = String(perfil.professionalTitle || '').trim().replace(/\s+/g, ' ');
+  const especialidad = String(perfil.specialization || '').trim().replace(/\s+/g, ' ');
   const primera = [jerarquia, legajo, nombre].filter(Boolean).join(' ');
   const segunda = titulo && especialidad
     ? titulo + ' con especialidad en ' + especialidad
