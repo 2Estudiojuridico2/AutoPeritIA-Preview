@@ -8,30 +8,31 @@ function obtenerPerfilProfesionalActivo() {
 
 function obtenerFirmaProfesionalActual() {
   const perfil = obtenerPerfilProfesionalActivo();
-  if (!perfil) {
-    return `OFL Mayor LIONEL ZURITA LP 11500
-Tec. Superior en Criminalística con especialidad en Accidentología Vial
-POLICÍA DE LA CIUDAD`;
-  }
+  // Nunca completar un sello con la identidad de otro operador.
+  if (!perfil) return '';
   if (typeof perfil.professionalSignature === 'string' && perfil.professionalSignature.trim()) {
-    return perfil.professionalSignature.trim();
+    return perfil.professionalSignature.trim()
+      .replace(/con especialidad en/gi, 'con especialidad en');
   }
   const nombre = String(perfil.displayName || '').trim();
   const jerarquia = String(perfil.hierarchy || '').trim();
-  const legajo = String(perfil.legajo || '').trim();
+  const legajoCrudo = String(perfil.legajo || '').trim();
+  const legajo = legajoCrudo
+    ? (/\bLP\b/i.test(legajoCrudo) ? legajoCrudo.replace(/\bLP\b/i, 'LP') : 'LP ' + legajoCrudo)
+    : '';
   const titulo = String(perfil.professionalTitle || '').trim();
   const especialidad = String(perfil.specialization || '').trim();
-  const primera = [jerarquia, legajo ? 'LP ' + legajo : '', nombre].filter(Boolean).join(' ');
+  const primera = [jerarquia, legajo, nombre].filter(Boolean).join(' ');
   const segunda = titulo && especialidad
-    ? titulo + ' con especialización en ' + especialidad
-    : (titulo || (especialidad ? 'Especialización en ' + especialidad : ''));
+    ? titulo + ' con especialidad en ' + especialidad
+    : (titulo || (especialidad ? 'Especialidad en ' + especialidad : ''));
   return [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\n');
 }
 
 function construirPresentacionProfesionalInforme() {
   const perfil = obtenerPerfilProfesionalActivo();
   if (!perfil) {
-    return 'Quien suscribe, Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA, Técnico Superior en Criminalística con especialización en Accidentología Vial';
+    return '';
   }
   const jerarquia = String(perfil.hierarchy || '').trim();
   const legajo = String(perfil.legajo || '').trim();
@@ -39,8 +40,8 @@ function construirPresentacionProfesionalInforme() {
   const titulo = String(perfil.professionalTitle || '').trim();
   const especialidad = String(perfil.specialization || '').trim();
   const credencial = titulo && especialidad
-    ? titulo + ' con especialización en ' + especialidad
-    : (titulo || (especialidad ? 'con especialización en ' + especialidad : ''));
+    ? titulo + ' con especialidad en ' + especialidad
+    : (titulo || (especialidad ? 'con especialidad en ' + especialidad : ''));
   const datos = [jerarquia, legajo ? 'Legajo Nº ' + legajo : '', nombre, credencial].filter(Boolean);
   return 'Quien suscribe, ' + datos.join(', ');
 }
@@ -70,7 +71,7 @@ function detectarOrigenDispositivo() {
 function getTemplates() {
   const saved = JSON.parse(localStorage.getItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_templates_v6') : 'pericias_caba_templates_v6') || 'null') || DEFAULT_TEMPLATES;
   const perfil = obtenerPerfilProfesionalActivo();
-  return perfil ? { ...saved, firma: obtenerFirmaProfesionalActual() } : saved;
+  return { ...saved, firma: obtenerFirmaProfesionalActual() };
 }
 
 function cargarPlantillasGenericas() {
