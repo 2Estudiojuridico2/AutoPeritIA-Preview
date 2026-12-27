@@ -270,6 +270,7 @@ async function verificarSelloIntegridadPericia(registroSellado) {
     throw new Error('El sello de integridad está incompleto o tiene un formato desconocido.');
   }
 
+  if (Array.isArray(vehiculosList)) vehiculosList.forEach(v => { if (v && v.dominio != null) v.dominio = String(v.dominio).toLocaleUpperCase('es-AR'); });
   const registro = { ...registroSellado };
   delete registro._integridad;
 
@@ -1124,6 +1125,7 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     vehiculosList = Array.isArray(r.vehiculosList) && r.vehiculosList.length
       ? r.vehiculosList
       : [{ tipo: '', marcaModelo: '', dominio: '', posicionFinal: '', danos: '', sistemas: '' }];
+    vehiculosList.forEach(v => { if (v && v.dominio != null) v.dominio = String(v.dominio).toLocaleUpperCase('es-AR'); });
     renderizarVehiculos();
 
     establecerValor('notasExtra', r.notasExtra);
