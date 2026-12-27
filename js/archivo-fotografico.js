@@ -249,7 +249,7 @@
       ? global.generarHeaderHTML()
       : '<b>POLICÍA DE LA CIUDAD</b><br><b>SUPERINTENDENCIA POLICÍA CIENTÍFICA</b><br><b>DIVISIÓN INGENIERÍA VIAL</b><br><i>SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL</i>';
     const contenedor = document.createElement('div');
-    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;padding:0;';
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;padding:0;';
     const cabecera = document.createElement('div');
     cabecera.style.cssText = 'text-align:center;font-size:12pt;line-height:1.5;margin-bottom:14pt;';
     cabecera.innerHTML = encabezado;
@@ -267,6 +267,10 @@
     });
     document.body.appendChild(contenedor);
     try {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (!contenedor.getBoundingClientRect().width || contenedor.innerText.trim().length < 80) {
+        throw new Error('La nota de elevación no llegó a renderizarse con contenido. No se creó un PDF vacío.');
+      }
       const blob = await global.html2pdf().set({
         margin:[25,25,20,25], filename:'Nota_Elevacion.pdf',
         image:{type:'jpeg',quality:0.98},
@@ -299,10 +303,14 @@
     const texto = String(registro.textoFinal || '');
     if (!texto.trim()) throw new Error('La pericia no contiene un informe técnico para convertir a PDF.');
     const contenedor = document.createElement('div');
-    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;';
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;';
     contenedor.innerHTML = global.construirHTMLCuerpoInforme(texto);
     document.body.appendChild(contenedor);
     try {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (!contenedor.getBoundingClientRect().width || !contenedor.innerText.trim()) {
+        throw new Error('La plantilla del informe no llegó a renderizarse. No se creó un PDF vacío.');
+      }
       const opciones = {
         margin: [40, 10, 20, 30],
         filename: 'Informe_Tecnico.pdf',
@@ -349,7 +357,7 @@
       'SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL'
     ];
     const contenedor = document.createElement('div');
-    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;';
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;';
     const paginas = [];
     for (let i = 0; i < fotos.length; i += 2) {
       const pagina = document.createElement('section');
@@ -392,7 +400,12 @@
     }
     document.body.appendChild(contenedor);
     try {
-      return await global.html2pdf().set({
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const imagenes = Array.from(contenedor.querySelectorAll('img'));
+      if (!contenedor.getBoundingClientRect().width || !imagenes.length || imagenes.some(img => !img.complete || !img.naturalWidth)) {
+        throw new Error('El índice fotográfico no terminó de renderizar sus imágenes. No se creó un PDF incompleto.');
+      }
+      const blob = await global.html2pdf().set({
         margin: [10, 10, 10, 10],
         filename: 'Indice_Fotografico.pdf',
         image: { type: 'jpeg', quality: 0.96 },
