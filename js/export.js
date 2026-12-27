@@ -641,13 +641,23 @@ function generarHeaderHTML() {
   </table>`;
 }
 
+function construirBloqueFirmaProfesionalHTML(clase = 'informe-firma-profesional') {
+  const firma = typeof obtenerFirmaProfesionalActual === 'function'
+    ? obtenerFirmaProfesionalActual()
+    : '';
+  const lineas = String(firma || '').split('\n').map(linea => linea.trim()).filter(Boolean);
+  if (!lineas.length) return '';
+  const contenido = lineas.map((linea, indice) =>
+    '<div>' + (indice === 0 ? '<b>' + escapeHTML(linea) + '</b>' : escapeHTML(linea)) + '</div>'
+  ).join('');
+  return '<div class="' + clase + '" style="text-align:right;font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.15;margin-top:18pt;page-break-inside:avoid;break-inside:avoid;white-space:normal;">' + contenido + '</div>';
+}
+
 function construirHTMLCuerpoInforme(textoInforme) {
   const texto = typeof textoInforme === 'string'
     ? textoInforme
     : obtenerTextoInformeParaExportar();
-  const tpls = getTemplates();
   const headerHTML = generarHeaderHTML();
-  const firmaHTML = escapeHTML(tpls.firma).split('\n').map((l, i) => i === 0 ? `<b>${l}</b>` : l).join('<br>');
 
   let html = `<div style="text-align:center; font-size:12pt; line-height:1.5; margin-bottom:14pt;">${headerHTML}</div>`;
 
@@ -705,14 +715,12 @@ function construirHTMLCuerpoInforme(textoInforme) {
     }
   });
 
-  html += `<div style="text-align:right; font-size:12pt; line-height:1.5; margin-top:20pt;">${firmaHTML}</div>`;
+  html += construirBloqueFirmaProfesionalHTML();
   return html;
 }
 
 function construirHTMLAnexoFotos(usarRutasMHTML) {
-  const tpls = getTemplates();
   const headerHTML = generarHeaderHTML();
-  const firmaHTML = escapeHTML(tpls.firma).split('\n').map((linea, indice) => indice === 0 ? '<b>' + linea + '</b>' : linea).join('<br>');
   const { porPagina, cols, altoMM } = calcularPaginacionFotos();
   const numInf = document.getElementById('numInforme').value || '[XXXX]';
   const sumInf = document.getElementById('sumario').value || 'N/A';
@@ -788,7 +796,11 @@ function construirHTMLAnexoFotos(usarRutasMHTML) {
       htmlAnexo += '</tr></tbody></table>';
     }
 
-    htmlAnexo += '<div class="anexo-fotos-firma">' + firmaHTML + '</div>';
+    // El sello aclaratorio se incorpora una sola vez, al cierre del anexo,
+    // para evitar duplicarlo en cada página de un registro fotográfico extenso.
+    if (p + grupo.length >= fotosAnexo.length) {
+      htmlAnexo += construirBloqueFirmaProfesionalHTML('anexo-fotos-firma');
+    }
     htmlAnexo += '</div>';
   }
   return htmlAnexo;
