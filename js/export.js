@@ -628,7 +628,7 @@ const EMBLEMA_POLICIA_CIENTIFICA_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJ
 
 function generarHeaderHTML() {
   const tpls = getTemplates();
-  const texto = escapeHTML(tpls.encabezado).split('\\n').map((linea, indice, todas) =>
+  const texto = escapeHTML(tpls.encabezado).split('\n').map((linea, indice, todas) =>
     indice === todas.length - 1 ? `<i>${linea}</i>` : `<b>${linea}</b>`
   ).join('<br>');
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;">
