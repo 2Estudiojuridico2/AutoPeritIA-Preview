@@ -56,19 +56,22 @@ test('el centro de trabajo presenta accesos funcionales y comunica el modo local
   assert.match(styles, /@media \(max-width: 900px\)/);
 });
 
-test('la configuración del asistente IA permanece accesible y plegada fuera del flujo principal', () => {
-  assert.match(html, /<details class="ai-settings ai-sidebar-menu" id="aiSidebarMenu">/);
-  assert.match(html, /id="aiSidebarPanel"/);
-  assert.doesNotMatch(html, /Accesos rápidos de pestañas:|Ctrl \+ Alt \+ [IFCETB]/);
+test('el Laboratorio de IA abre en una vista independiente fuera de la navegación', () => {
+  assert.match(html, /class="tab-btn ai-lab-launcher"[^>]*aria-haspopup="dialog"/);
+  assert.match(html, /<dialog class="ai-lab-dialog" id="aiLabDialog"/);
+  assert.match(html, /id="aiLabPanel"/);
+  assert.doesNotMatch(html, /Accesos rápidos de pestañas:|Ctrl \\+ Alt \\+ [IFCETB]/);
   assert.match(html, /Laboratorio de IA/);
   assert.match(html, /Multimodelo/);
   assert.match(html, /id="apiKeyInput"/);
   assert.match(html, /id="modeloSelect"/);
-  assert.match(html, /onclick="guardarApiKey\(\)"/);
-  assert.match(html, /onclick="probarConexionIA\(\)"/);
-  assert.match(fs.readFileSync('css/styles.css', 'utf8'), /\.ai-settings-content \.api-bar/);
+  assert.match(html, /onclick="guardarApiKey\\(\\)"/);
+  assert.match(html, /onclick="probarConexionIA\\(\\)"/);
+  const workspaceStyles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  assert.match(workspaceStyles, /\\.ai-lab-dialog::backdrop/);
+  assert.match(workspaceStyles, /\\.ai-lab-dialog > \\.ai-lab-screen > \\.ai-settings-content/);
+  assert.match(fs.readFileSync('css/styles.css', 'utf8'), /\\.ai-settings-content \\.api-bar/);
 });
-
 test('el portal de usuarios está enlazado desde el centro de trabajo y permite volver', () => {
   const portal = fs.readFileSync('clientes.html', 'utf8');
   assert.match(html, /window\.location\.href='\.\/clientes\.html'/);
