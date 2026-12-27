@@ -27,8 +27,11 @@ body {
 }
 .container > header h1 { color: #f4f9ff; letter-spacing: -.035em; }
 .container > header h1::first-letter { color: var(--ap-cyan); }
-.container > header > div:first-child > span { display: block; line-height: 1.5; }
-.container > header > div:first-child > span:last-child { margin-top: 3px; }
+.app-header-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+.app-brand-mark { display:block; width:58px; height:58px; flex:0 0 58px; object-fit:contain; filter:drop-shadow(0 3px 9px rgba(35,175,230,.2)); }
+.app-header-identity { min-width:0; }
+.app-header-identity > span { display:block; line-height:1.5; }
+.app-header-identity > span:last-child { margin-top:3px; }
 .container > header > div:last-child { gap: 7px !important; }
 .sync-pill { background: rgba(5,17,31,.7); border-color: var(--ap-line); }
 .tabs {
@@ -110,7 +113,6 @@ body {
 .workspace-dashboard-head { margin-bottom: 12px; }
 .workspace-dashboard-head h2 { font-size: 1.2rem; }
 .workspace-dashboard-head p { font-size: .82rem; }
-.workspace-dashboard .autoperitia-emblema-presentacion { display: none !important; }
 .workspace-shortcuts { gap: 8px; }
 .workspace-shortcut {
   min-height: 66px;
@@ -193,6 +195,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 @media (max-width: 760px) {
   .container > header { padding: 11px 12px; }
+  .app-brand-mark { width:48px; height:48px; flex-basis:48px; }
+  .app-header-brand { gap:9px; }
   .tabs {
     position: sticky;
     top: 0;
