@@ -107,6 +107,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
       legajo: profile.legajo || '',
       professionalTitle: profile.professionalTitle || '',
       specialization: profile.specialization || '',
+      professionalName: profile.professionalName || '',
       professionalSignature: profile.professionalSignature || ''
     };
     const nombreLegajo = String(profile.legajo || '').trim();
