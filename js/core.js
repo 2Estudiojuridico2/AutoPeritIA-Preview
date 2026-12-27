@@ -303,20 +303,20 @@ function cambiarTab(tab, btnEl) {
   if (tab === 'elevacion') actualizarNotaElevacion();
 
   const etapas = {
-    editor: ['Informe Técnico', 'Completá los datos y el relevamiento'],
-    anexo: ['Anexo I · Fotografías', 'Cargá y clasificá las imágenes del relevamiento'],
-    croquis: ['Anexo II · Croquis', 'Ubicá el escenario y representá los elementos relevados'],
-    elevacion: ['Nota de Elevación', 'Revisá los datos de remisión a Fiscalía'],
-    plantillas: ['Textos Genéricos', 'Administrá los textos institucionales reutilizables'],
-    basedatos: ['Base de Datos y Respaldos', 'Guardá, consultá y protegé tus pericias']
+    editor: ['Informe técnico', 'Completá los datos y el relevamiento'],
+    anexo: ['Registro fotográfico', 'Cargá y clasificá las imágenes del relevamiento'],
+    croquis: ['Croquis vectorial', 'Representá el escenario y los elementos relevados'],
+    elevacion: ['Documentación y cierre', 'Revisá la nota de elevación y los documentos de remisión']
   };
-  const orden = ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos'];
+  const orden = ['editor', 'anexo', 'croquis', 'elevacion'];
   const indice = orden.indexOf(tab);
+  const progreso = document.querySelector('.workflow-progress');
+  if (progreso) progreso.hidden = indice < 0;
   const titulo = document.getElementById('workflowStepTitle');
   const ayuda = document.getElementById('workflowStepHint');
   const barra = document.getElementById('workflowProgressBar');
   if (indice >= 0) {
-    if (titulo) titulo.textContent = `Etapa ${indice + 1} de 6 · ${etapas[tab][0]}`;
+    if (titulo) titulo.textContent = `Etapa ${indice + 1} de 4 · ${etapas[tab][0]}`;
     if (ayuda) ayuda.textContent = etapas[tab][1];
     if (barra) barra.style.width = `${((indice + 1) / orden.length) * 100}%`;
   }
