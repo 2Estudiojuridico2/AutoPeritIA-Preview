@@ -1012,12 +1012,25 @@ function renderizarBD() {
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-primary" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="abrir">Abrir</button>
           <button type="button" class="btn-success" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="exportar">Exportar</button>
+          <button type="button" class="btn-success" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="archivo">📦 Descargar carpeta completa (.ZIP)</button>
           <button type="button" class="btn-danger" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="eliminar">Eliminar</button>
         </div>
       `;
-      div.querySelector('[data-accion-registro="abrir"]').addEventListener('click', () => cargarDesdeBD(r.id));
-      div.querySelector('[data-accion-registro="exportar"]').addEventListener('click', () => exportarPericiaIndividual(r.id));
-      div.querySelector('[data-accion-registro="eliminar"]').addEventListener('click', () => eliminarDeBD(r.id));
+      const estadoArchivo = document.createElement("small");
+      estadoArchivo.style.cssText = "display:block;width:100%;margin-top:6px;color:var(--muted);";
+      estadoArchivo.setAttribute("role", "status");
+      estadoArchivo.setAttribute("aria-live", "polite");
+      div.querySelector(".db-info").appendChild(estadoArchivo);
+      div.querySelector('[data-accion-registro="abrir"]').addEventListener("click", () => cargarDesdeBD(r.id));
+      div.querySelector('[data-accion-registro="exportar"]').addEventListener("click", () => exportarPericiaIndividual(r.id));
+      const botonArchivo = div.querySelector('[data-accion-registro="archivo"]');
+      botonArchivo.addEventListener("click", () => {
+        if (typeof window.crearArchivoFotograficoPericial !== "function") {
+          estadoArchivo.textContent = "El módulo de archivo pericial todavía no está disponible. Recargá la aplicación."; return;
+        }
+        window.crearArchivoFotograficoPericial(r.id, estadoArchivo, botonArchivo);
+      });
+      div.querySelector('[data-accion-registro="eliminar"]').addEventListener("click", () => eliminarDeBD(r.id));
       lista.appendChild(div);
     });
   };
