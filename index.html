@@ -210,12 +210,17 @@
         <div class="row-3" style="margin-top:8px;">
           <div>
             <label for="fiscalia">Fiscalía (UFLA)</label>
-            <select id="fiscalia" onchange="actualizarNotaElevacion()">
+            <select id="fiscalia" onchange="actualizarCampoFiscaliaLibre(); actualizarNotaElevacion()">
               <option value="OESTE">UFLA OESTE</option>
               <option value="NORTE">UFLA NORTE</option>
               <option value="SUR">UFLA SUR</option>
               <option value="ESTE">UFLA ESTE</option>
+              <option value="LIBRE">Opción libre</option>
             </select>
+            <div id="fiscaliaLibreWrap" hidden style="margin-top:8px;">
+              <label for="fiscaliaLibre">Organismo interviniente (completar manualmente)</label>
+              <input type="text" id="fiscaliaLibre" placeholder="Ej.: Juzgado de Garantías N.º 2" oninput="actualizarNotaElevacion()">
+            </div>
           </div>
           <div>
             <label for="caratula">Carátula</label>
