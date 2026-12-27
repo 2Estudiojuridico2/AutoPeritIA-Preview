@@ -69,7 +69,7 @@ function actualizarNotaElevacion() {
   const num = document.getElementById('numInforme').value || '[XXXX]';
   const sum = document.getElementById('sumario').value || '[XXXXXX]';
   const cv = document.getElementById('comisaria').value || '[XX]';
-  const fisc = document.getElementById('fiscalia').value || 'OESTE';
+  const fisc = obtenerOrganismoInterviniente();
   const carat = document.getElementById('caratula').value || 'LESIONES CULPOSAS';
   const fojas = parseInt(document.getElementById('cantFojas').value || '2', 10);
   const resumenLineas = (document.getElementById('elevacionResumenVehiculos').value || '').trim();
@@ -98,12 +98,13 @@ function actualizarNotaElevacion() {
       ].map(valor => String(valor || '').trim()).filter(Boolean).join(', ')
     : 'personal técnico actuante';
 
+  const destinatario = document.getElementById('fiscalia')?.value === 'LIBRE' ? fisc : 'Fiscalía Flagrancia ' + fisc;
   const nota = `Sección Investigación Científica Vial
 Informe Técnico Nº ${num}/2026
 
 Ciudad Autónoma de Buenos Aires, ${dia} de ${mes} de ${anio}.
 
-A la Fiscalía Flagrancia ${fisc}
+A la ${destinatario}
 S................/................D.
 
 Tengo el agrado de dirigirme a Ud., en relación al Sumario N° ${sum}/2026, instruidas por la CV ${cv}, caratulado ${carat}, con el fin de remitir el trabajo realizado por ${identificacionProfesional}, numerario de esta Sección Investigación Científica Vial,
@@ -812,7 +813,7 @@ function construirHTMLCroquisAnexo(usarRutaMHTML) {
   const numInf = leer('numInforme') || '[XXXX]';
   const sumInf = leer('sumario') || 'N/A';
   const cv = leer('comisaria') || '[XX]';
-  const fisc = leer('fiscalia') || '—';
+  const fisc = obtenerOrganismoInterviniente() || '—';
   const carat = leer('caratula') || '—';
   const lugar = leer('lugarHecho') || '—';
   const cond = leer('croquisCondicion') || '—';
