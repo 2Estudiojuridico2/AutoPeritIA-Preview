@@ -544,7 +544,7 @@
     return { nombre: nombreZIP, cantidad: fotos.length, bytes: zip.size };
   }
 
-  global.crearArchivoFotograficoPericial = async function (idPericia = null, estadoExterno = null, botonExterno = null) {
+  async function crearArchivoFotograficoPericial(idPericia = null, estadoExterno = null, botonExterno = null) {
     const boton = botonExterno || (idPericia == null ? document.getElementById('btnCrearArchivoFotografico') : null);
     if (boton?.disabled) return;
     if (boton) boton.disabled = true;
@@ -559,5 +559,6 @@
     } finally {
       if (boton) boton.disabled = false;
     }
-  };
+  }
+  global.crearArchivoFotograficoPericial = crearArchivoFotograficoPericial;
 })(window);
