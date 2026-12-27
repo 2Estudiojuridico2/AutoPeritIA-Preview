@@ -11,7 +11,9 @@ function obtenerFirmaProfesionalActual() {
   // El sello se construye exclusivamente con campos estructurados del perfil
   // autenticado. El antiguo campo de texto libre no puede reemplazar su formato.
   if (!perfil) return '';
-  const nombre = String(perfil.displayName || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR');
+  const nombre = String(perfil.professionalName || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR');
+  // Sin apellido y nombres cargados expresamente, no emitir una aclaración incompleta.
+  if (!nombre) return '';
   const jerarquia = String(perfil.hierarchy || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR');
   const legajoCrudo = String(perfil.legajo || '').trim().replace(/^LP\s*/i, '').trim();
   const legajo = legajoCrudo ? 'LP ' + legajoCrudo : '';
