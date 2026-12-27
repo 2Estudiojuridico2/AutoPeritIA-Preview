@@ -72,6 +72,27 @@ test('el Laboratorio de IA abre en una vista independiente fuera de la navegaci�
   assert.ok(workspaceStyles.includes('.ai-lab-dialog > .ai-lab-screen > .ai-settings-content'));
   assert.match(fs.readFileSync('css/styles.css', 'utf8'), /\\.ai-settings-content \\.api-bar/);
 });
+test('el organismo interviniente conserva las opciones UFLA y permite una denominación libre persistente', () => {
+  assert.match(html, /<option value="OESTE">UFLA OESTE<\/option>/);
+  assert.match(html, /<option value="NORTE">UFLA NORTE<\/option>/);
+  assert.match(html, /<option value="SUR">UFLA SUR<\/option>/);
+  assert.match(html, /<option value="ESTE">UFLA ESTE<\/option>/);
+  assert.match(html, /<option value="LIBRE">Opción libre<\/option>/);
+  assert.match(html, /id="fiscaliaLibreWrap" hidden/);
+  assert.match(html, /id="fiscaliaLibre"/);
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  assert.match(core, /function actualizarCampoFiscaliaLibre\(/);
+  assert.match(core, /function obtenerOrganismoInterviniente\(/);
+  assert.match(core, /const fiscaliaRaw = obtenerOrganismoInterviniente\(\)/);
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(db, /fiscaliaLibre: leerValor\('fiscaliaLibre'\)/);
+  assert.match(db, /establecerValor\('fiscaliaLibre', r\.fiscaliaLibre\)/);
+  assert.match(db, /actualizarCampoFiscaliaLibre\(\)/);
+  const exports = fs.readFileSync('js/export.js', 'utf8');
+  assert.match(exports, /const fisc = obtenerOrganismoInterviniente\(\)/);
+  assert.match(exports, /const destinatario = document\.getElementById\('fiscalia'\)\?\.value === 'LIBRE' \? fisc/);
+});
+
 test('el portal de usuarios está enlazado desde el centro de trabajo y permite volver', () => {
   const portal = fs.readFileSync('clientes.html', 'utf8');
   assert.match(html, /window\.location\.href='\.\/clientes\.html'/);
