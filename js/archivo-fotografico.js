@@ -180,6 +180,117 @@
     return y + lineas.length * altoLinea;
   }
 
+  function escaparHTMLArchivo(valor) {
+    return String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function construirTextoNotaElevacion(registro, anio) {
+    const num = String(registro.numInforme || '[XXXX]');
+    const sum = String(registro.sumario || '[XXXXXX]');
+    const cv = String(registro.comisaria || '[XX]');
+    const fisc = String(registro.fiscalia || 'OESTE');
+    const carat = String(registro.caratula || 'LESIONES CULPOSAS');
+    const fojas = Math.max(1, Number.parseInt(registro.cantFojas, 10) || 2);
+    const dia = String(registro.elevDia || '____');
+    const mes = String(registro.elevMes || '____________');
+    const anioNota = String(registro.elevAnio || anio);
+    let resumen = String(registro.elevacionResumenVehiculos || '').trim();
+    if (!resumen && Array.isArray(registro.vehiculosList)) {
+      resumen = registro.vehiculosList.map((v, i) => {
+        const partes = [v?.tipo, v?.marcaModelo, v?.dominio ? 'Dominio ' + v.dominio : ''].filter(Boolean);
+        return partes.length ? 'VEHÍCULO ' + (i + 1) + ': ' + partes.join(' — ') : '';
+      }).filter(Boolean).join('\n');
+    }
+    const documentacion = ['[✓] Informe Técnico'];
+    const incluirFotos = registro.elevacionIncluirFotos !== false && Array.isArray(registro.fotos) && registro.fotos.length > 0;
+    if (incluirFotos) documentacion.push('[✓] Anexo I — Registro fotográfico (' + registro.fotos.length + ' fotografías)');
+    const incluirCroquis = registro.elevacionIncluirCroquis !== false &&
+      (Boolean(registro.croquisFijadoDataUrl) || Boolean(registro.croquisElementos?.length));
+    if (incluirCroquis) documentacion.push('[✓] Anexo II — Croquis ilustrativo');
+    if (registro.elevacionIncluirOtros) documentacion.push('[✓] ' + (registro.elevacionOtrosDetalle || 'Otra documentación complementaria (se adjunta por separado)'));
+    const profesional = global.AUTOPERITIA_PERFIL && typeof global.AUTOPERITIA_PERFIL === 'object'
+      ? [global.AUTOPERITIA_PERFIL.hierarchy,
+          global.AUTOPERITIA_PERFIL.legajo ? 'Legajo Nº ' + global.AUTOPERITIA_PERFIL.legajo : '',
+          global.AUTOPERITIA_PERFIL.displayName].filter(Boolean).join(', ')
+      : '';
+    const letras = {1:'UNA (01)',2:'DOS (02)',3:'TRES (03)',4:'CUATRO (04)',5:'CINCO (05)',6:'SEIS (06)',7:'SIETE (07)',8:'OCHO (08)',9:'NUEVE (09)',10:'DIEZ (10)',11:'ONCE (11)',12:'DOCE (12)'};
+    return [
+      'Sección Investigación Científica Vial',
+      'Informe Técnico Nº ' + num + '/' + anio,
+      '',
+      'Ciudad Autónoma de Buenos Aires, ' + dia + ' de ' + mes + ' de ' + anioNota + '.',
+      '',
+      'A la Fiscalía Flagrancia ' + fisc,
+      'S................/................D.',
+      '',
+      'Tengo el agrado de dirigirme a Ud., en relación al Sumario N° ' + sum + '/' + anio +
+        ', instruidas por la CV ' + cv + ', caratulado ' + carat +
+        ', con el fin de remitir el trabajo realizado' + (profesional ? ' por ' + profesional : '') +
+        ', numerario de esta Sección Investigación Científica Vial,',
+      '',
+      resumen,
+      '',
+      'Documentación que se eleva:',
+      documentacion.join('\n'),
+      '',
+      'En tal sentido se adjunta un Informe Técnico, el cual consta de ' +
+        (letras[fojas] || String(fojas) + ' (' + String(fojas).padStart(2, '0') + ')') +
+        ' fojas útiles. Sin otro particular, saludo a Ud. muy atte.-'
+    ].join('\n');
+  }
+
+  async function crearPDFElevacion(registro, anio) {
+    if (typeof global.html2pdf !== 'function') {
+      throw new Error('No está disponible el motor PDF para la nota de elevación.');
+    }
+    const texto = construirTextoNotaElevacion(registro, anio);
+    const encabezado = typeof global.generarHeaderHTML === 'function'
+      ? global.generarHeaderHTML()
+      : '<b>POLICÍA DE LA CIUDAD</b><br><b>SUPERINTENDENCIA POLICÍA CIENTÍFICA</b><br><b>DIVISIÓN INGENIERÍA VIAL</b><br><i>SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL</i>';
+    const contenedor = document.createElement('div');
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;padding:0;';
+    const cabecera = document.createElement('div');
+    cabecera.style.cssText = 'text-align:center;font-size:12pt;line-height:1.5;margin-bottom:14pt;';
+    cabecera.innerHTML = encabezado;
+    contenedor.appendChild(cabecera);
+    texto.split('\n').forEach((linea, indice) => {
+      if (!linea.trim()) { const espacio=document.createElement('div'); espacio.style.height='5pt'; contenedor.appendChild(espacio); return; }
+      const p=document.createElement('p');
+      p.textContent=linea;
+      p.style.cssText = 'margin:0 0 7pt;line-height:1.5;text-align:' +
+        (indice === 1 ? 'left;font-weight:bold' :
+         linea.startsWith('Ciudad Autónoma de Buenos Aires,') ? 'right' :
+         linea.startsWith('A la Fiscalía') || linea.startsWith('S...') || linea.startsWith('Documentación que se eleva:') ? 'left;font-weight:bold' :
+         linea.startsWith('VEHÍCULO') || linea.startsWith('LUGAR DEL RELEVAMIENTO') ? 'left;margin-left:18pt' : 'justify;text-indent:1.25cm') + ';';
+      contenedor.appendChild(p);
+    });
+    document.body.appendChild(contenedor);
+    try {
+      const blob = await global.html2pdf().set({
+        margin:[25,25,20,25], filename:'Nota_Elevacion.pdf',
+        image:{type:'jpeg',quality:0.98},
+        html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
+        pagebreak:{mode:['css','legacy']}
+      }).from(contenedor).outputPdf('blob');
+      await validarPDF(blob, 'índice fotográfico');
+      return blob;
+      validarPDF(blob, 'nota de elevación');
+      return blob;
+    } finally { contenedor.remove(); }
+  }
+
+  async function validarPDF(blob, etiqueta) {
+    if (!(blob instanceof Blob) || blob.size < 500) {
+      throw new Error('El PDF del ' + etiqueta + ' se generó vacío o incompleto. Se canceló el ZIP para evitar una carpeta defectuosa.');
+    }
+    const bytes = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...bytes) !== '%PDF-') {
+      throw new Error('El archivo del ' + etiqueta + ' no tiene una cabecera PDF válida. Se canceló el ZIP.');
+    }
+  }
+
   async function crearPDFInforme(registro) {
     if (typeof global.html2pdf !== 'function') {
       throw new Error('No está disponible el motor PDF. ' + (global.AUTOPERITIA_PDF_ERROR || 'No se pudo cargar html2pdf desde los servidores disponibles.'));
@@ -190,7 +301,7 @@
     const texto = String(registro.textoFinal || '');
     if (!texto.trim()) throw new Error('La pericia no contiene un informe técnico para convertir a PDF.');
     const contenedor = document.createElement('div');
-    contenedor.style.cssText = 'position:fixed;left:-100000px;top:0;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;';
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:170mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;';
     contenedor.innerHTML = global.construirHTMLCuerpoInforme(texto);
     document.body.appendChild(contenedor);
     try {
@@ -202,7 +313,9 @@
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'] }
       };
-      return await global.html2pdf().set(opciones).from(contenedor).outputPdf('blob');
+      const blob = await global.html2pdf().set(opciones).from(contenedor).outputPdf('blob');
+      await validarPDF(blob, 'informe técnico');
+      return blob;
     } finally {
       contenedor.remove();
     }
@@ -238,7 +351,7 @@
       'SECCIÓN INVESTIGACIÓN CIENTÍFICA VIAL'
     ];
     const contenedor = document.createElement('div');
-    contenedor.style.cssText = 'position:fixed;left:-100000px;top:0;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;';
+    contenedor.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;';
     const paginas = [];
     for (let i = 0; i < fotos.length; i += 2) {
       const pagina = document.createElement('section');
@@ -368,6 +481,8 @@
     const pdfInforme = await crearPDFInforme(registro);
     informar('Generando índice fotográfico PDF…');
     const pdfIndice = await crearPDFIndice(fotosIndice);
+    informar('Generando nota de elevación PDF…');
+    const pdfElevacion = await crearPDFElevacion(registro, anio);
     const datos = {
       aplicacion: 'AutoPeritIA',
       tipo: 'archivo-pericial-completo',
@@ -394,8 +509,9 @@
     const datosBlob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json;charset=utf-8' });
     archivos.push(
       { nombre: 'DATOS_PERICIA.json', blob: datosBlob },
-      { nombre: 'Informe/Informe_Tecnico.pdf', blob: pdfInforme },
-      { nombre: 'Indice_Fotografico.pdf', blob: pdfIndice }
+      { nombre: 'Informe/Informe_Tecnico_COP-' + cop + '.pdf', blob: pdfInforme },
+      { nombre: 'Nota_Elevacion_COP-' + cop + '.pdf', blob: pdfElevacion },
+      { nombre: 'Indice_Fotografico_COP-' + cop + '.pdf', blob: pdfIndice }
     );
     for (const archivo of archivos) {
       if (archivo.crc32 == null) archivo.crc32 = calcularCRC32(new Uint8Array(await archivo.blob.arrayBuffer()));
