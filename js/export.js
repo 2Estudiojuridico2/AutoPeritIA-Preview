@@ -96,7 +96,7 @@ function actualizarNotaElevacion() {
         perfilProfesional.legajo ? 'Legajo Nº ' + perfilProfesional.legajo : '',
         perfilProfesional.displayName
       ].map(valor => String(valor || '').trim()).filter(Boolean).join(', ')
-    : 'Oficial Mayor, Legajo Nº 11500, Lionel Nicolás ZURITA';
+    : 'personal técnico actuante';
 
   const nota = `Sección Investigación Científica Vial
 Informe Técnico Nº ${num}/2026
