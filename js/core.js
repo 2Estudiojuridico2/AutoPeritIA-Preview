@@ -479,13 +479,27 @@ function toggleDictado() {
   }
 }
 
+function actualizarCampoFiscaliaLibre() {
+  const selector = document.getElementById('fiscalia');
+  const contenedor = document.getElementById('fiscaliaLibreWrap');
+  const campo = document.getElementById('fiscaliaLibre');
+  const libre = selector?.value === 'LIBRE';
+  if (contenedor) contenedor.hidden = !libre;
+  if (campo) campo.required = Boolean(libre);
+}
+function obtenerOrganismoInterviniente() {
+  const valor = document.getElementById('fiscalia')?.value || 'OESTE';
+  if (valor === 'LIBRE') return document.getElementById('fiscaliaLibre')?.value?.trim() || '[Completar]';
+  return 'Fiscalía de Flagrancia ' + valor.charAt(0).toUpperCase() + valor.slice(1).toLowerCase();
+}
+
 function construirEncabezadoAdministrativoInforme(fechaEscrito) {
   const leer = id => document.getElementById(id)?.value ?? '';
   const numInforme = leer('numInforme').trim() || '[Completar]';
   const sumario = leer('sumario').trim() || '[Completar]';
   const comisariaRaw = leer('comisaria').trim() || '[Completar]';
   const caratula = leer('caratula').trim() || '[Completar]';
-  const fiscaliaRaw = leer('fiscalia').trim() || '[Completar]';
+  const fiscaliaRaw = obtenerOrganismoInterviniente();
   // El encabezado administrativo no incorpora el sello aclaratorio;
   // ese bloque se agrega únicamente al pie del informe durante la exportación.
   const fechaModelo = String(fechaEscrito || '').replace(/^(\d{1,2}) de /, '$1 ');
@@ -494,9 +508,7 @@ function construirEncabezadoAdministrativoInforme(fechaEscrito) {
     ? comisariaRaw
     : 'CV ' + comisariaRaw;
 
-  const fiscalia = /^Fiscalía/i.test(fiscaliaRaw)
-    ? fiscaliaRaw
-    : 'Fiscalía de Flagrancia ' + fiscaliaRaw.charAt(0).toUpperCase() + fiscaliaRaw.slice(1).toLowerCase();
+  const fiscalia = fiscaliaRaw;
 
   const rodados = vehiculosList.map((vehiculo, indice) => {
     const tipo = String(vehiculo.tipo || '').trim();
@@ -791,7 +803,7 @@ DATOS ADMINISTRATIVOS LITERALES — NO MODIFICAR, NORMALIZAR, COMPLETAR NI REESC
 - Número de Informe Técnico: ${document.getElementById('numInforme').value || '[Completar]'}
 - Referencia de Sumario: ${document.getElementById('sumario').value || '[Completar]'}
 - Comisaría Vecinal: ${document.getElementById('comisaria').value || '[Completar]'}
-- Fiscalía: UFLA ${document.getElementById('fiscalia').value}
+- Organismo interviniente: ${obtenerOrganismoInterviniente()}
 - Carátula: ${document.getElementById('caratula').value || '[Completar]'}
 Conservá exactamente cada número, guion, sigla, nombre propio, patente, fecha, denominación y texto tal como fue suministrado. No agregues el año "/2026" ni cambies el formato de un número. Si un dato está vacío, no inventes un valor.
 
@@ -799,7 +811,7 @@ Fecha del informe: ${fechaEscrito}
 N° Informe Técnico: ${document.getElementById('numInforme').value || '[Completar]'}
 Sumario: ${document.getElementById('sumario').value || '[Completar]'}
 Comisaría Vecinal: ${document.getElementById('comisaria').value || '[Completar]'}
-Fiscalía: UFLA ${document.getElementById('fiscalia').value}
+Organismo interviniente: ${obtenerOrganismoInterviniente()}
 Carátula: ${document.getElementById('caratula').value || '[Completar]'}
 Hora de arribo: ${document.getElementById('horaArribo').value || '[Completar]'}
 Consigna policial: ${document.getElementById('consigna').value || '[Completar]'}
