@@ -1132,9 +1132,8 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     establecerValor('elevacionOtrosDetalle', r.elevacionOtrosDetalle);
     ['elevacionIncluirFotos','elevacionIncluirCroquis','elevacionIncluirOtros'].forEach(id => {
       const campo = document.getElementById(id);
-      if (campo) campo.checked = r[id] === true;
+      if (campo) campo.checked = (id === 'elevacionIncluirFotos' || id === 'elevacionIncluirCroquis') ? r[id] !== false : r[id] === true;
     });
-    if (typeof actualizarNotaElevacion === 'function') actualizarNotaElevacion();
     establecerTextoInformePlano(r.textoFinal ?? '');
     textoEditadoManualmente = false;
 
@@ -1144,6 +1143,7 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     // deben recibir únicamente el croquis de la pericia que acaba de abrirse.
     window.elementosCroquisAnexoII = JSON.parse(JSON.stringify(elementosCroquis));
     window.croquisFijadoDataUrl = r.croquisFijadoDataUrl || null;
+    if (typeof actualizarNotaElevacion === 'function') actualizarNotaElevacion();
 
     establecerValor('croquisCondicion', r.croquisCondicion);
     establecerValor('croquisCooperacion', r.croquisCooperacion);
