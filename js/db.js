@@ -838,6 +838,7 @@ async function guardarEnBD(silencioso = false) {
     sumario: leerValor('sumario'),
     comisaria: leerValor('comisaria'),
     fiscalia: leerValor('fiscalia'),
+    fiscaliaLibre: leerValor('fiscaliaLibre'),
     caratula: leerValor('caratula'),
     horaArribo: leerValor('horaArribo'),
     fechaInformeInput: leerValor('fechaInformeInput'),
@@ -1102,6 +1103,8 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     establecerValor('sumario', r.sumario);
     establecerValor('comisaria', r.comisaria);
     establecerValor('fiscalia', r.fiscalia ?? 'OESTE');
+    establecerValor('fiscaliaLibre', r.fiscaliaLibre);
+    if (typeof actualizarCampoFiscaliaLibre === 'function') actualizarCampoFiscaliaLibre();
     establecerValor('caratula', r.caratula);
     establecerValor('horaArribo', r.horaArribo);
 
@@ -1294,6 +1297,9 @@ async function nuevoInforme() {
   // Restablecer valores administrativos predeterminados.
   const fiscalia = document.getElementById('fiscalia');
   if (fiscalia) fiscalia.value = 'OESTE';
+  const fiscaliaLibre = document.getElementById('fiscaliaLibre');
+  if (fiscaliaLibre) fiscaliaLibre.value = '';
+  if (typeof actualizarCampoFiscaliaLibre === 'function') actualizarCampoFiscaliaLibre();
   const caratula = document.getElementById('caratula');
   if (caratula) caratula.value = 'LESIONES CULPOSAS';
 
