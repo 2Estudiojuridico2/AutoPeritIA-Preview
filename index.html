@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/styles.css?v=20261220-css-consolidado-v1" />
   <link rel="stylesheet" href="./css/mobile-field.css?v=20261225-native-camera-sequence-v2" />
   <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261224-infinite-canvas-v1" />
-  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261227-integral-workspace-v1" />
+  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261227-integral-workspace-v2" />
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
@@ -45,7 +45,7 @@
     El informe conserva su propia hoja A4 vertical, márgenes y formato institucional.
   </div>
 
-  <div class="tabs">
+  <div class="tabs" role="navigation" aria-label="Navegación principal">
     <button type="button" class="tab-btn active" aria-keyshortcuts="Control+Alt+I" title="Atajo: Ctrl + Alt + I" onclick="cambiarTab('editor', this)">📝 1. <u>I</u>nforme Técnico</button>
     <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+F" title="Atajo: Ctrl + Alt + F" onclick="cambiarTab('anexo', this)">📷 2. Anexo I <u>F</u>otos (<span id="fotoCount">0</span>)</button>
     <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+C" title="Atajo: Ctrl + Alt + C" onclick="cambiarTab('croquis', this)">🗺️ 3. Anexo II <u>C</u>roquis</button>
