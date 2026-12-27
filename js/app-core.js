@@ -36,9 +36,22 @@ function getTemplates() {
   try {
     const raw = localStorage.getItem('pericias_caba_templates_v6');
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? { ...DEFAULT_TEMPLATES, ...parsed } : DEFAULT_TEMPLATES;
+    const perfil = window.AUTOPERITIA_PERFIL && typeof window.AUTOPERITIA_PERFIL === 'object'
+      ? window.AUTOPERITIA_PERFIL
+      : null;
+    const manual = typeof perfil?.professionalSignature === 'string'
+      ? perfil.professionalSignature.trim().replace(/con especialización en/gi, 'con especialidad en')
+      : '';
+    const legajoRaw = String(perfil?.legajo || '').trim();
+    const legajo = legajoRaw ? (/\bLP\b/i.test(legajoRaw) ? legajoRaw.replace(/\bLP\b/i, 'LP') : 'LP ' + legajoRaw) : '';
+    const primera = [String(perfil?.hierarchy || '').trim(), legajo, String(perfil?.displayName || '').trim()].filter(Boolean).join(' ');
+    const titulo = String(perfil?.professionalTitle || '').trim();
+    const especialidad = String(perfil?.specialization || '').trim();
+    const segunda = titulo && especialidad ? titulo + ' con especialidad en ' + especialidad : (titulo || (especialidad ? 'Especialidad en ' + especialidad : ''));
+    const firma = perfil ? (manual || [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\n')) : '';
+    return { ...DEFAULT_TEMPLATES, ...(parsed && typeof parsed === 'object' ? parsed : {}), firma };
   } catch (_) {
-    return DEFAULT_TEMPLATES;
+    return { ...DEFAULT_TEMPLATES, firma: '' };
   }
 }
 
