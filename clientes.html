@@ -477,7 +477,6 @@
     $('accountLegajo').value = currentProfile.legajo || '';
     $('accountProfessionalTitle').value = currentProfile.professionalTitle || '';
     $('accountSpecialization').value = currentProfile.specialization || '';
-    $('accountSignature').value = currentProfile.professionalSignature || '';
     if (!acceptedCurrentTerms) $('accountState').textContent += ' Para habilitar el entorno, aceptá las condiciones vigentes.';
     $('accountSummary').textContent = (currentProfile.displayName || user.email) + ' · ' + user.email;
     const labels = {pending:'Pendiente de aprobación',approved:'Cuenta aprobada',suspended:'Cuenta suspendida',rejected:'Solicitud rechazada'};
