@@ -59,7 +59,7 @@ test('el centro de trabajo presenta accesos funcionales y comunica el modo local
 test('el Laboratorio de IA abre en una vista independiente fuera de la navegación', () => {
   assert.match(html, /class="tab-btn ai-lab-launcher"[^>]*aria-haspopup="dialog"/);
   assert.match(html, /<dialog class="ai-lab-dialog" id="aiLabDialog"/);
-  assert.match(html, /id="aiLabPanel"/);
+  assert.match(html, /id="aiSidebarPanel"/);
   assert.doesNotMatch(html, /Accesos rápidos de pestañas:|Ctrl \\+ Alt \\+ [IFCETB]/);
   assert.match(html, /Laboratorio de IA/);
   assert.match(html, /Multimodelo/);
