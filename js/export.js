@@ -864,14 +864,14 @@ function envolverEnMHTML(htmlBody, imagenesArr = []) {
       });
     }
   }
-  let mhtml = `MIME-Version: 1.0\\r\\nContent-Type: multipart/related; boundary="${boundary}"\\r\\n\\r\\n`;
-  mhtml += `--${boundary}\\r\\nContent-Type: text/html; charset="utf-8"\\r\\nContent-Transfer-Encoding: 8bit\\r\\n\\r\\n${htmlBody}\\r\\n\\r\\n`;
+  let mhtml = \`MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="\${boundary}"\r\n\r\n\`;
+  mhtml += \`--\${boundary}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: 8bit\r\n\r\n\${htmlBody}\r\n\r\n\`;
   imagenes.forEach(imgObj => {
-    const base64Clean = imgObj.dataUrl.replace(/^data:image\\/\\w+;base64,/, '');
-    const lineas76 = base64Clean.match(/.{1,76}/g).join('\\r\\n');
-    mhtml += `--${boundary}\\r\\nContent-Location: ${imgObj.location}\\r\\nContent-Transfer-Encoding: base64\\r\\nContent-Type: ${imgObj.mime}\\r\\n\\r\\n${lineas76}\\r\\n\\r\\n`;
+    const base64Clean = imgObj.dataUrl.replace(/^data:image\/\w+;base64,/, '');
+    const lineas76 = base64Clean.match(/.{1,76}/g).join('\r\n');
+    mhtml += \`--\${boundary}\r\nContent-Location: \${imgObj.location}\r\nContent-Transfer-Encoding: base64\r\nContent-Type: \${imgObj.mime}\r\n\r\n\${lineas76}\r\n\r\n\`;
   });
-  mhtml += `--${boundary}--`;
+  mhtml += \`--\${boundary}--\`;
   return mhtml;
 }
 
