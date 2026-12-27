@@ -109,7 +109,7 @@
     <article class="panel" id="registerCard">
       <h2>Crear una cuenta</h2>
       <form id="registerForm">
-        <label for="regName">Nombre y apellido</label><input id="regName" required minlength="2" maxlength="100" autocomplete="name">
+        <label for="regName">Apellido y nombres completos (en ese orden)</label><input id="regName" required minlength="2" maxlength="100" autocomplete="name">
         <label for="regUsername">Nombre de usuario único</label><input id="regUsername" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}" autocomplete="username">
         <p class="hint">3 a 24 caracteres: letras sin acentos, números, punto, guion o guion bajo.</p>
         <label for="regEmail">Correo electrónico</label><input id="regEmail" type="email" required autocomplete="email">
@@ -136,7 +136,7 @@
     <div class="account"><div><h2>Completar perfil de acceso</h2><div id="profileEmail" class="user"></div></div><button id="logoutProfile" class="secondary">Cerrar sesión</button></div>
     <p class="hint">El correo ya está verificado. Elegí tu nombre de usuario y completá el perfil. La cuenta quedará pendiente de aprobación.</p>
     <form id="profileForm">
-      <label for="profileName">Nombre y apellido</label><input id="profileName" required minlength="2" maxlength="100">
+      <label for="profileName">Apellido y nombres completos (en ese orden)</label><input id="profileName" required minlength="2" maxlength="100">
       <label for="profileUsername">Nombre de usuario único</label><input id="profileUsername" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}">
       <label for="profileIdentifierType">Identificador adicional (opcional)</label><select id="profileIdentifierType"><option value="">No informar</option><option value="dni">DNI</option><option value="lp">LP</option><option value="nick">Nick</option></select>
       <label for="profileIdentifierValue">Número o valor (opcional)</label><input id="profileIdentifierValue" maxlength="80">
@@ -146,7 +146,7 @@
         <div><label for="profileLegajo">Legajo (si corresponde)</label><input id="profileLegajo" maxlength="40" placeholder="Número de legajo"></div>
         <div><label for="profileProfessionalTitle">Título profesional</label><input id="profileProfessionalTitle" maxlength="140" placeholder="Ej.: Técnico Superior en Criminalística"></div>
         <div><label for="profileSpecialization">Especialización</label><input id="profileSpecialization" maxlength="160" placeholder="Ej.: Accidentología Vial"></div>
-        <div class="wide"><label for="profileSignature">Firma profesional / texto identificatorio</label><input id="profileSignature" maxlength="240" placeholder="Texto que identificará al profesional en el informe"></div>
+        <div class="wide hint">El sello profesional se genera automáticamente con estos datos y conserva el formato institucional aprobado.</div>
       </div>
       <button type="submit">Enviar perfil para aprobación</button>
     </form>
@@ -166,7 +166,7 @@
         <div><label for="accountLegajo">Legajo (si corresponde)</label><input id="accountLegajo" maxlength="40"></div>
         <div><label for="accountProfessionalTitle">Título profesional</label><input id="accountProfessionalTitle" maxlength="140"></div>
         <div><label for="accountSpecialization">Especialización</label><input id="accountSpecialization" maxlength="160"></div>
-        <div class="wide"><label for="accountSignature">Firma profesional / texto identificatorio</label><input id="accountSignature" maxlength="240"></div>
+        <div class="wide hint">El sello profesional se genera automáticamente con estos datos y conserva el formato institucional aprobado.</div>
       </div>
       <button type="submit">Guardar datos profesionales</button>
     </form>
@@ -223,7 +223,6 @@
       legajo: $(prefix + 'Legajo').value.trim(),
       professionalTitle: $(prefix + 'ProfessionalTitle').value.trim(),
       specialization: $(prefix + 'Specialization').value.trim(),
-      professionalSignature: $(prefix + 'Signature').value.trim()
     };
   }
 
