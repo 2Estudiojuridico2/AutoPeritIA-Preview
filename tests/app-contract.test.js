@@ -68,8 +68,8 @@ test('el Laboratorio de IA abre en una vista independiente fuera de la navegaciÃ
   assert.match(html, /onclick="guardarApiKey\\(\\)"/);
   assert.match(html, /onclick="probarConexionIA\\(\\)"/);
   const workspaceStyles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
-  assert.match(workspaceStyles, /\\.ai-lab-dialog::backdrop/);
-  assert.match(workspaceStyles, /\\.ai-lab-dialog > \\.ai-lab-screen > \\.ai-settings-content/);
+  assert.ok(workspaceStyles.includes('.ai-lab-dialog::backdrop'));
+  assert.ok(workspaceStyles.includes('.ai-lab-dialog > .ai-lab-screen > .ai-settings-content'));
   assert.match(fs.readFileSync('css/styles.css', 'utf8'), /\\.ai-settings-content \\.api-bar/);
 });
 test('el portal de usuarios estÃ¡ enlazado desde el centro de trabajo y permite volver', () => {
