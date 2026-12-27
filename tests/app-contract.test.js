@@ -57,8 +57,11 @@ test('el centro de trabajo presenta accesos funcionales y comunica el modo local
 });
 
 test('la configuración del asistente IA permanece accesible y plegada fuera del flujo principal', () => {
-  assert.match(html, /<details class="ai-settings">/);
-  assert.match(html, /Laboratorio de IA · Multimodelo|Configuración opcional del asistente IA|Asistente de IA · Configuración/);
+  assert.match(html, /<details class="ai-settings ai-sidebar-menu" id="aiSidebarMenu">/);
+  assert.match(html, /id="aiSidebarPanel"/);
+  assert.doesNotMatch(html, /Accesos rápidos de pestañas:|Ctrl \+ Alt \+ [IFCETB]/);
+  assert.match(html, /Laboratorio de IA/);
+  assert.match(html, /Multimodelo/);
   assert.match(html, /id="apiKeyInput"/);
   assert.match(html, /id="modeloSelect"/);
   assert.match(html, /onclick="guardarApiKey\(\)"/);
