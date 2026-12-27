@@ -274,9 +274,7 @@
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
         pagebreak:{mode:['css','legacy']}
       }).from(contenedor).outputPdf('blob');
-      await validarPDF(blob, 'índice fotográfico');
-      return blob;
-      validarPDF(blob, 'nota de elevación');
+      await validarPDF(blob, 'nota de elevación');
       return blob;
     } finally { contenedor.remove(); }
   }
@@ -402,6 +400,8 @@
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'], before: '.pagina-indice-fotografico:not(:first-child)' }
       }).from(contenedor).outputPdf('blob');
+      await validarPDF(blob, 'índice fotográfico');
+      return blob;
     } finally {
       contenedor.remove();
     }
@@ -527,7 +527,7 @@
     enlace.click();
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    informar('ZIP generado: ' + fotos.length + ' originales verificados, 2 PDF y JSON completo · ' + (zip.size / 1024 / 1024).toFixed(2) + ' MB.');
+    informar('ZIP generado: ' + fotos.length + ' originales verificados, 3 PDF y JSON completo · ' + (zip.size / 1024 / 1024).toFixed(2) + ' MB.');
     return { nombre: nombreZIP, cantidad: fotos.length, bytes: zip.size };
   }
 
