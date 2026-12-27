@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/styles.css?v=20261220-css-consolidado-v1" />
   <link rel="stylesheet" href="./css/mobile-field.css?v=20261225-native-camera-sequence-v2" />
   <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261224-infinite-canvas-v1" />
-  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261227-integral-workspace-v3" />
+  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261227-ai-lab-screen-v1" />
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
@@ -60,12 +60,15 @@
         <button type="button" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base de datos y sincronización</button>
       </div>
     </details>
-    <details class="ai-settings ai-sidebar-menu" id="aiSidebarMenu">
-      <summary aria-controls="aiSidebarPanel">
-        <span>✨ Laboratorio de IA</span>
-        <small>Multimodelo</small>
-        <span class="ai-sidebar-chevron" aria-hidden="true">▾</span>
-      </summary>
+    <button type="button" class="tab-btn ai-lab-launcher" id="aiLabLauncher" aria-haspopup="dialog" aria-controls="aiLabDialog" onclick="document.getElementById('aiLabDialog').showModal()">✨ Laboratorio de IA <small>Multimodelo</small> ↗</button>
+  </div>
+
+  <dialog class="ai-lab-dialog" id="aiLabDialog" aria-labelledby="aiLabTitle">
+    <section class="ai-lab-screen">
+      <header class="ai-lab-screen-head">
+        <div><span class="ai-lab-kicker">AUTOPERITIA · CONFIGURACIÓN</span><h2 id="aiLabTitle">✨ Laboratorio de IA · Multimodelo</h2><p>Configuración independiente de proveedores y modelos.</p></div>
+        <button type="button" class="ai-lab-close" aria-label="Cerrar Laboratorio de IA" onclick="document.getElementById('aiLabDialog').close()">✕ Cerrar</button>
+      </header>
       <div class="ai-settings-content" id="aiSidebarPanel">
 
       <div class="ai-provider-grid">
@@ -94,8 +97,8 @@
       <p class="ai-security-note"><strong>Uso de credencial individual:</strong> cada operador debe ingresar su propia API Key, obtenida directamente del proveedor. AutoPeritIA no proporciona ni centraliza claves. La clave permanece en la memoria de esta sesión y se envía desde el navegador directamente al proveedor seleccionado; no se guarda en Firestore, almacenamiento local ni respaldos. Este esquema implica que la credencial puede ser visible para quien tenga acceso al dispositivo, al perfil del navegador, a sus herramientas de desarrollo o al tráfico de red del equipo. Utilizá únicamente un dispositivo y perfil confiables, no compartas la sesión y cerrala al terminar. Los textos necesarios para la tarea se transmiten directamente al proveedor; no se envían fotografías, croquis, coordenadas GPS ni metadatos visuales. La API de Gemini se integra mediante Interactions API con almacenamiento de interacción desactivado (<code>store: false</code>). Revisá las políticas y condiciones del proveedor y no transmitas información reservada o sensible sin autorización institucional.</p>
     
       </div>
-    </details>
-  </div>
+    </section>
+  </dialog>
 
 <section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 4 · Informe técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:25%"></span></div></section>
 <section class="estado-trabajo" aria-label="Estado operativo de AutoPeritIA">
