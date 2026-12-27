@@ -60,6 +60,41 @@
         <button type="button" class="tab-btn" aria-keyshortcuts="Control+Alt+B" title="Atajo: Ctrl + Alt + B" onclick="cambiarTab('basedatos', this)">🗄️ Base de datos y sincronización</button>
       </div>
     </details>
+    <details class="ai-settings ai-sidebar-menu" id="aiSidebarMenu">
+      <summary aria-controls="aiSidebarPanel" aria-expanded="false">
+        <span>✨ Laboratorio de IA</span>
+        <small>Multimodelo</small>
+        <span class="ai-sidebar-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="ai-settings-content" id="aiSidebarPanel">
+
+      <div class="ai-provider-grid">
+        <label for="aiProviderSelect">Proveedor
+          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="cancelarGeneracionInformeIA(); window.AutoPeritIAAI?.updateModels?.()">
+            <option value="google">Google · Gemini</option>
+            <option value="openai">OpenAI · ChatGPT</option>
+          </select>
+        </label>
+        <label for="modeloSelect">Modelo
+          <select id="modeloSelect" aria-label="Modelo de inteligencia artificial" onchange="cancelarGeneracionInformeIA()"></select>
+        </label>
+        <label class="ai-key-field" for="apiKeyInput">Clave API individual del proveedor
+          <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="Pegá tu clave API individual">
+        </label>
+      </div>
+      <p class="ai-text-only-note" style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <strong>Modo de redacción exclusivamente textual.</strong>
+        La IA recibe los datos escritos del relevamiento para mejorar su redacción. No se transmiten fotografías del Anexo I, imágenes del croquis del Anexo II, coordenadas GPS ni metadatos visuales. La ubicación textual consignada en el campo «Lugar del relevamiento» sí se utiliza como dato escrito. Los anexos y la maquetación del informe se conservan y procesan localmente.
+      </p>
+      <div class="api-bar ai-actions">
+        <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
+        <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
+        <span class="api-status" id="apiStatus" aria-live="polite"></span>
+      </div>
+      <p class="ai-security-note"><strong>Uso de credencial individual:</strong> cada operador debe ingresar su propia API Key, obtenida directamente del proveedor. AutoPeritIA no proporciona ni centraliza claves. La clave permanece en la memoria de esta sesión y se envía desde el navegador directamente al proveedor seleccionado; no se guarda en Firestore, almacenamiento local ni respaldos. Este esquema implica que la credencial puede ser visible para quien tenga acceso al dispositivo, al perfil del navegador, a sus herramientas de desarrollo o al tráfico de red del equipo. Utilizá únicamente un dispositivo y perfil confiables, no compartas la sesión y cerrala al terminar. Los textos necesarios para la tarea se transmiten directamente al proveedor; no se envían fotografías, croquis, coordenadas GPS ni metadatos visuales. La API de Gemini se integra mediante Interactions API con almacenamiento de interacción desactivado (<code>store: false</code>). Revisá las políticas y condiciones del proveedor y no transmitas información reservada o sensible sin autorización institucional.</p>
+    
+      </div>
+    </details>
   </div>
 
 <section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 4 · Informe técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:25%"></span></div></section>
@@ -135,40 +170,7 @@
 })();
 </script>
 
-  <div class="notice-box" role="note" style="margin:8px 0; font-size:0.82rem;">Accesos rápidos de pestañas: <strong>Ctrl + Alt + I</strong> Informe · <strong>Ctrl + Alt + F</strong> Fotos · <strong>Ctrl + Alt + C</strong> Croquis · <strong>Ctrl + Alt + E</strong> Elevación · <strong>Ctrl + Alt + T</strong> Textos · <strong>Ctrl + Alt + B</strong> Base / Sync. (Fuera de campos de escritura).</div>
 
-  <details class="ai-settings">
-    <summary>
-      <span>✨ Laboratorio de IA · Multimodelo</span>
-      <small>Google Gemini · OpenAI · configuración independiente</small>
-    </summary>
-    <div class="ai-settings-content">
-      <div class="ai-provider-grid">
-        <label for="aiProviderSelect">Proveedor
-          <select id="aiProviderSelect" aria-label="Proveedor de inteligencia artificial" onchange="cancelarGeneracionInformeIA(); window.AutoPeritIAAI?.updateModels?.()">
-            <option value="google">Google · Gemini</option>
-            <option value="openai">OpenAI · ChatGPT</option>
-          </select>
-        </label>
-        <label for="modeloSelect">Modelo
-          <select id="modeloSelect" aria-label="Modelo de inteligencia artificial" onchange="cancelarGeneracionInformeIA()"></select>
-        </label>
-        <label class="ai-key-field" for="apiKeyInput">Clave API individual del proveedor
-          <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="Pegá tu clave API individual">
-        </label>
-      </div>
-      <p class="ai-text-only-note" style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:8px;">
-        <strong>Modo de redacción exclusivamente textual.</strong>
-        La IA recibe los datos escritos del relevamiento para mejorar su redacción. No se transmiten fotografías del Anexo I, imágenes del croquis del Anexo II, coordenadas GPS ni metadatos visuales. La ubicación textual consignada en el campo «Lugar del relevamiento» sí se utiliza como dato escrito. Los anexos y la maquetación del informe se conservan y procesan localmente.
-      </p>
-      <div class="api-bar ai-actions">
-        <button type="button" onclick="guardarApiKey()">✓ Aplicar configuración a esta sesión</button>
-        <button type="button" onclick="probarConexionIA()">🔌 Probar conexión</button>
-        <span class="api-status" id="apiStatus" aria-live="polite"></span>
-      </div>
-      <p class="ai-security-note"><strong>Uso de credencial individual:</strong> cada operador debe ingresar su propia API Key, obtenida directamente del proveedor. AutoPeritIA no proporciona ni centraliza claves. La clave permanece en la memoria de esta sesión y se envía desde el navegador directamente al proveedor seleccionado; no se guarda en Firestore, almacenamiento local ni respaldos. Este esquema implica que la credencial puede ser visible para quien tenga acceso al dispositivo, al perfil del navegador, a sus herramientas de desarrollo o al tráfico de red del equipo. Utilizá únicamente un dispositivo y perfil confiables, no compartas la sesión y cerrala al terminar. Los textos necesarios para la tarea se transmiten directamente al proveedor; no se envían fotografías, croquis, coordenadas GPS ni metadatos visuales. La API de Gemini se integra mediante Interactions API con almacenamiento de interacción desactivado (<code>store: false</code>). Revisá las políticas y condiciones del proveedor y no transmitas información reservada o sensible sin autorización institucional.</p>
-    </div>
-  </details>
 
   <!-- PESTAÑA 1: EDITOR PRINCIPAL -->
   <div id="tab-editor" class="grid">
