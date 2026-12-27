@@ -307,20 +307,27 @@
     return salida;
   }
 
-  async function crearArchivoFotografico() {
-    const estado = document.getElementById('estadoArchivoFotografico');
+  async function crearArchivoFotografico(idPericia = null, estadoExterno = null) {
+    const estado = estadoExterno || document.getElementById('estadoArchivoFotografico');
     const informar = mensaje => { if (estado) estado.textContent = mensaje; };
     if (typeof db === 'undefined' || !db) throw new Error('La base local todavía no está disponible.');
-    if (typeof guardarEnBD !== 'function') throw new Error('No está disponible el guardado de la pericia.');
-    informar('Confirmando el último guardado…');
-    const guardado = await guardarEnBD(true);
-    if (!guardado || typeof informeActualId === 'undefined' || informeActualId == null) {
-      throw new Error('Primero completá y guardá la pericia. No se creó ningún archivo.');
+
+    // Desde el editor se confirma el guardado actual. Desde la Base de Datos
+    // se exporta directamente el ID elegido, sin alterar la pericia abierta.
+    let idObjetivo = idPericia;
+    if (idObjetivo == null) {
+      if (typeof guardarEnBD !== 'function') throw new Error('No está disponible el guardado de la pericia.');
+      informar('Confirmando el último guardado…');
+      const guardado = await guardarEnBD(true);
+      if (!guardado || typeof informeActualId === 'undefined' || informeActualId == null) {
+        throw new Error('Primero completá y guardá la pericia. No se creó ningún archivo.');
+      }
+      idObjetivo = informeActualId;
     }
     if (!global.crypto?.subtle) throw new Error('Se requiere HTTPS para verificar la integridad de las fotografías.');
 
     informar('Recuperando registro y originales…');
-    const { registro, adjuntos } = await leerRegistroYAdjuntos(informeActualId);
+    const { registro, adjuntos } = await leerRegistroYAdjuntos(idObjetivo);
     const registroHidratado = global.AutoPeritIAAdjuntosLocales
       ? await global.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, registro, { incluirOriginales: false })
       : registro;
@@ -408,17 +415,18 @@
     return { nombre: nombreZIP, cantidad: fotos.length, bytes: zip.size };
   }
 
-  global.crearArchivoFotograficoPericial = async function () {
-    const boton = document.getElementById('btnCrearArchivoFotografico');
+  global.crearArchivoFotograficoPericial = async function (idPericia = null, estadoExterno = null, botonExterno = null) {
+    const boton = botonExterno || (idPericia == null ? document.getElementById('btnCrearArchivoFotografico') : null);
     if (boton?.disabled) return;
     if (boton) boton.disabled = true;
+    const estado = estadoExterno || document.getElementById('estadoArchivoFotografico');
     try {
-      await crearArchivoFotografico();
+      await crearArchivoFotografico(idPericia, estado);
     } catch (error) {
       console.error('No se pudo crear el Archivo Fotográfico Pericial:', error);
-      const estado = document.getElementById('estadoArchivoFotografico');
-      if (estado) estado.textContent = 'No se generó el archivo: ' + String(error?.message || error);
-      alert('No se pudo crear el Archivo Fotográfico Pericial.\n\n' + String(error?.message || error));
+      const mensaje = 'No se generó el archivo: ' + String(error?.message || error);
+      if (estado) estado.textContent = mensaje;
+      alert('No se pudo crear el Archivo Fotográfico Pericial.\\n\\n' + String(error?.message || error));
     } finally {
       if (boton) boton.disabled = false;
     }
