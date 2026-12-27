@@ -93,6 +93,21 @@ body {
   border-color: var(--ap-line);
 }
 .tabs .mobile-tools-menu-items { display: grid; gap: 5px; padding: 5px 0 0 9px; }
+
+/* Laboratorio de IA: acceso persistente desde la barra lateral */
+.tabs > .ai-sidebar-menu { position: relative; width: 100%; margin-top: 3px; border: 1px solid rgba(66,200,245,.28); border-radius: 11px; background: rgba(8,25,42,.72); }
+.tabs > .ai-sidebar-menu > summary { display:flex; align-items:center; gap:7px; min-height:46px; padding:10px 11px; color:#eaf7ff; cursor:pointer; list-style:none; font-size:.82rem; font-weight:750; }
+.tabs > .ai-sidebar-menu > summary::-webkit-details-marker { display:none; }
+.tabs > .ai-sidebar-menu > summary > span:first-child { flex:1; }
+.tabs > .ai-sidebar-menu > summary small { color:#8edfff; font-size:.68rem; white-space:nowrap; }
+.ai-sidebar-chevron { color:var(--ap-cyan); transition:transform .16s ease; }
+.ai-sidebar-menu[open] > summary { background:rgba(66,200,245,.11); border-radius:10px; }
+.ai-sidebar-menu[open] .ai-sidebar-chevron { transform:rotate(180deg); }
+.ai-sidebar-menu > .ai-settings-content { position:fixed; z-index:260; top:154px; left:248px; width:min(560px,calc(100vw - 264px)); max-height:calc(100dvh - 170px); overflow:auto; overscroll-behavior:contain; padding:16px; border:1px solid rgba(66,200,245,.34); border-radius:14px; background:linear-gradient(150deg,#10263d,#091827); box-shadow:0 20px 55px rgba(0,0,0,.48); }
+.ai-sidebar-menu .ai-provider-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ai-sidebar-menu .ai-key-field { grid-column:1/-1; }
+.ai-sidebar-menu .ai-security-note { font-size:.76rem; line-height:1.55; }
+
 .workflow-progress, .estado-trabajo {
   border-color: var(--ap-line);
   background: linear-gradient(115deg, rgba(17,39,62,.95), rgba(11,28,47,.95));
@@ -174,6 +189,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .tabs ~ #tab-editor.grid { width: calc(100% - 244px); }
 }
 @media (min-width: 761px) and (max-width: 1239px) {
+  .ai-sidebar-menu > .ai-settings-content { top:112px; left:8px; width:min(620px,calc(100vw - 16px)); max-height:calc(100dvh - 126px); }
+
   .tabs {
     position: sticky;
     top: 8px;
@@ -194,6 +211,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   }
 }
 @media (max-width: 760px) {
+  .tabs > .ai-sidebar-menu { flex:0 0 auto; width:auto; min-width:max-content; margin-top:0; }
+  .tabs > .ai-sidebar-menu > summary { min-height:42px; padding:8px 10px; }
+  .ai-sidebar-menu > .ai-settings-content { top:108px; left:8px; width:calc(100vw - 16px); max-height:calc(100dvh - 120px); padding:12px; }
+  .ai-sidebar-menu .ai-provider-grid { grid-template-columns:minmax(0,1fr); }
+  .ai-sidebar-menu .ai-key-field { grid-column:auto; }
+
   .container > header { padding: 11px 12px; }
   .app-brand-mark { width:48px; height:48px; flex-basis:48px; }
   .app-header-brand { gap:9px; }
