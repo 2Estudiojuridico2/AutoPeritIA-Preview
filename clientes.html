@@ -146,6 +146,7 @@
         <div><label for="profileLegajo">Legajo (si corresponde)</label><input id="profileLegajo" maxlength="40" placeholder="Número de legajo"></div>
         <div><label for="profileProfessionalTitle">Título profesional</label><input id="profileProfessionalTitle" maxlength="140" placeholder="Ej.: Técnico Superior en Criminalística"></div>
         <div><label for="profileSpecialization">Especialización</label><input id="profileSpecialization" maxlength="160" placeholder="Ej.: Accidentología Vial"></div>
+        <div class="wide"><label for="profileProfessionalName">Apellido y nombres para el sello profesional</label><input id="profileProfessionalName" maxlength="120" placeholder="Ej.: ZURITA LIONEL NICOLÁS" required></div>
         <div class="wide hint">El sello profesional se genera automáticamente con estos datos y conserva el formato institucional aprobado.</div>
       </div>
       <button type="submit">Enviar perfil para aprobación</button>
@@ -166,6 +167,7 @@
         <div><label for="accountLegajo">Legajo (si corresponde)</label><input id="accountLegajo" maxlength="40"></div>
         <div><label for="accountProfessionalTitle">Título profesional</label><input id="accountProfessionalTitle" maxlength="140"></div>
         <div><label for="accountSpecialization">Especialización</label><input id="accountSpecialization" maxlength="160"></div>
+        <div class="wide"><label for="accountProfessionalName">Apellido y nombres para el sello profesional</label><input id="accountProfessionalName" maxlength="120" required placeholder="Ej.: ZURITA LIONEL NICOLÁS"></div>
         <div class="wide hint">El sello profesional se genera automáticamente con estos datos y conserva el formato institucional aprobado.</div>
       </div>
       <button type="submit">Guardar datos profesionales</button>
@@ -223,6 +225,7 @@
       legajo: $(prefix + 'Legajo').value.trim(),
       professionalTitle: $(prefix + 'ProfessionalTitle').value.trim(),
       specialization: $(prefix + 'Specialization').value.trim(),
+      professionalName: $(prefix + 'ProfessionalName').value.trim(),
     };
   }
 
@@ -477,6 +480,7 @@
     $('accountLegajo').value = currentProfile.legajo || '';
     $('accountProfessionalTitle').value = currentProfile.professionalTitle || '';
     $('accountSpecialization').value = currentProfile.specialization || '';
+    $('accountProfessionalName').value = currentProfile.professionalName || '';
     if (!acceptedCurrentTerms) $('accountState').textContent += ' Para habilitar el entorno, aceptá las condiciones vigentes.';
     $('accountSummary').textContent = (currentProfile.displayName || user.email) + ' · ' + user.email;
     const labels = {pending:'Pendiente de aprobación',approved:'Cuenta aprobada',suspended:'Cuenta suspendida',rejected:'Solicitud rechazada'};
@@ -762,6 +766,7 @@
         addFact('Legajo',data.legajo);
         addFact('Título profesional',data.professionalTitle);
         addFact('Especialización',data.specialization);
+        addFact('Apellido y nombres del sello',data.professionalName);
         addFact('Firma profesional',data.professionalSignature);
         addFact('Aceptación de condiciones',data.termsVersion || 'Pendiente');
         addFact('Estado',data.status || 'pending');
