@@ -139,7 +139,9 @@ function obtenerFirmaPericia(registro) {
     'numInforme', 'sumario', 'comisaria', 'fiscalia', 'caratula', 'horaArribo',
     'fechaInformeInput', 'usarFechaSistema', 'consigna', 'lugarHecho',
     'ocularCalzada', 'ocularLuz', 'ocularEscena', 'ocularDetalle',
-    'notasExtra', 'textoFinal', 'croquisCondicion', 'croquisCooperacion',
+    'notasExtra', 'elevDia', 'elevMes', 'elevAnio', 'cantFojas',
+    'elevacionResumenVehiculos', 'elevacionIncluirFotos', 'elevacionIncluirCroquis',
+    'elevacionIncluirOtros', 'elevacionOtrosDetalle', 'textoFinal', 'croquisCondicion', 'croquisCooperacion',
     'croquisActuante', 'croquisOrientacion', 'croquisPapel'
   ].map(campo => String(registro?.[campo] ?? ''));
 
@@ -854,6 +856,15 @@ async function guardarEnBD(silencioso = false) {
     ocularDetalle: leerValor('ocularDetalle'),
     vehiculosList: typeof vehiculosList !== 'undefined' && Array.isArray(vehiculosList) ? vehiculosList : [],
     notasExtra: leerValor('notasExtra'),
+    elevDia: leerValor('elevDia'),
+    elevMes: leerValor('elevMes'),
+    elevAnio: leerValor('elevAnio'),
+    cantFojas: leerValor('cantFojas'),
+    elevacionResumenVehiculos: leerValor('elevacionResumenVehiculos'),
+    elevacionIncluirFotos: document.getElementById('elevacionIncluirFotos')?.checked !== false,
+    elevacionIncluirCroquis: document.getElementById('elevacionIncluirCroquis')?.checked !== false,
+    elevacionIncluirOtros: Boolean(document.getElementById('elevacionIncluirOtros')?.checked),
+    elevacionOtrosDetalle: leerValor('elevacionOtrosDetalle'),
     textoFinal: obtenerTextoInformePlano(),
     fotos: typeof fotosAnexo !== 'undefined' && Array.isArray(fotosAnexo) ? fotosAnexo : [],
     croquisElementos: typeof elementosCroquis !== 'undefined' && Array.isArray(elementosCroquis) ? elementosCroquis : [],
@@ -1113,6 +1124,17 @@ async function cargarDesdeBD(id, mantenerTab = false) {
     renderizarVehiculos();
 
     establecerValor('notasExtra', r.notasExtra);
+    establecerValor('elevDia', r.elevDia);
+    establecerValor('elevMes', r.elevMes);
+    establecerValor('elevAnio', r.elevAnio || new Date().getFullYear());
+    establecerValor('cantFojas', r.cantFojas || '2');
+    establecerValor('elevacionResumenVehiculos', r.elevacionResumenVehiculos);
+    establecerValor('elevacionOtrosDetalle', r.elevacionOtrosDetalle);
+    ['elevacionIncluirFotos','elevacionIncluirCroquis','elevacionIncluirOtros'].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.checked = r[id] === true;
+    });
+    if (typeof actualizarNotaElevacion === 'function') actualizarNotaElevacion();
     establecerTextoInformePlano(r.textoFinal ?? '');
     textoEditadoManualmente = false;
 
