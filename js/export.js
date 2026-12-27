@@ -98,7 +98,7 @@ function actualizarNotaElevacion() {
       ].map(valor => String(valor || '').trim()).filter(Boolean).join(', ')
     : 'personal técnico actuante';
 
-  const destinatario = document.getElementById('fiscalia')?.value === 'LIBRE' ? fisc : 'Fiscalía Flagrancia ' + fisc;
+  const destinatario = document.getElementById('fiscalia')?.value === 'LIBRE' ? fisc : 'Fiscalía Flagrancia ' + document.getElementById('fiscalia').value;
   const nota = `Sección Investigación Científica Vial
 Informe Técnico Nº ${num}/2026
 
