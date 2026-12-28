@@ -158,7 +158,7 @@ function renderizarVehiculos() {
         </div>
         <div>
           <label>Dominio Colocado</label>
-          <input type="text" value="${escapeAttr(v.dominio)}" placeholder="Ej: LSS546" oninput="actualizarCampoVehiculo(${idx}, 'dominio', this.value, true)">
+          <input type="text" value="${escapeAttr(v.dominio)}" placeholder="Ej: LSS546" oninput="actualizarCampoVehiculo(${idx}, 'dominio', this.value, true, this)">
         </div>
       </div>
       <div>
@@ -179,9 +179,13 @@ function renderizarVehiculos() {
   sincronizarResumenVehiculos();
 }
 
-function actualizarCampoVehiculo(idx, campo, valor, actualizaResumen) {
+function actualizarCampoVehiculo(idx, campo, valor, actualizaResumen, campoElemento = null) {
   if (!vehiculosList[idx]) return;
-  if (campo === 'dominio') valor = String(valor ?? '').toLocaleUpperCase('es-AR');
+  if (campo === 'dominio') {
+    valor = String(valor ?? '').toLocaleUpperCase('es-AR');
+    // Reflejar la normalización también en el control visible, no solo en memoria.
+    if (campoElemento && campoElemento.value !== valor) campoElemento.value = valor;
+  }
   vehiculosList[idx][campo] = valor;
   if (actualizaResumen) {
     sincronizarResumenVehiculos();
