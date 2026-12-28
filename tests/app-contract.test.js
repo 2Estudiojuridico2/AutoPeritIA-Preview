@@ -1585,6 +1585,13 @@ test('el corrector inteligente permite cancelar y limita la espera sin alterar e
   assert.match(adapter, /async function generate\(\{ provider, model, apiKey, systemPrompt, userPrompt, signal \}\)/);
 });
 
+test('la exportación reconoce títulos en texto plano y Markdown con puntuación final', () => {
+  const exporter = fs.readFileSync('js/export.js', 'utf8');
+  assert.match(exporter, /const tituloPresentacion = l[\\s\\S]*?replace\\(\/\\^\\\\\\*\\\\\\\\\\*\\\\\\(\\.\\*\\?\\)\\\\\\*\\\\\\\\\\*:\\?\\$\//);
+  assert.match(exporter, /tituloNormalizado = tituloPresentacion\\.toLocaleUpperCase/);
+  assert.match(exporter, /font-weight:bold;[^\n]*escapeHTML\\(tituloPresentacion\\)/);
+});
+
 test('la vista previa A4 se adapta al ancho móvil sin cambiar la salida física de exportación', () => {
   const mobile = fs.readFileSync('css/mobile-field.css', 'utf8');
   const exporter = fs.readFileSync('js/export.js', 'utf8');
