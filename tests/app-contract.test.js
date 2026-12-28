@@ -70,7 +70,7 @@ test('el Laboratorio de IA abre en una vista independiente fuera de la navegaciÃ
   const workspaceStyles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
   assert.ok(workspaceStyles.includes('.ai-lab-dialog::backdrop'));
   assert.ok(workspaceStyles.includes('.ai-lab-dialog > .ai-lab-screen > .ai-settings-content'));
-  assert.match(fs.readFileSync('css/styles.css', 'utf8'), /\\.ai-settings-content \\.api-bar/);
+  assert.match(html, /class="api-bar ai-actions"/);
 });
 test('el organismo interviniente conserva las opciones UFLA y permite una denominaciÃ³n libre persistente', () => {
   assert.match(html, /<option value="OESTE">UFLA OESTE<\/option>/);
