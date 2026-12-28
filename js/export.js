@@ -672,12 +672,15 @@ function construirHTMLCuerpoInforme(textoInforme) {
     const esDestinatario = l === 'Sr. jefe' || l === 'División ingeniería Vial' ||
       l === 'Ciudad Autónoma de Buenos Aires' || l === 'S/D' ||
       l.startsWith('AL SEÑOR JEFE') || l.startsWith('S...');
-    const tituloNormalizado = l
+    // Aceptar encabezados en texto plano, Markdown o con dos puntos finales.
+    // Primero se retira el formato y luego la puntuación para no dejar ** visibles.
+    const tituloPresentacion = l
       .replace(/^#{1,6}\s*/, '')
-      .replace(/^\*\*(.*)\*\*$/, '$1')
+      .replace(/^\*\*(.*?)\*\*:?$/, '$1')
+      .replace(/^__(.*?)__:?$/, '$1')
       .replace(/:\s*$/, '')
-      .trim()
-      .toLocaleUpperCase('es-AR');
+      .trim();
+    const tituloNormalizado = tituloPresentacion.toLocaleUpperCase('es-AR');
     const titulosPrincipales = new Set([
       'OBJETOS DE LA INSPECCIÓN',
       'ELEMENTOS OFRECIDOS PARA ESTUDIO',
@@ -700,9 +703,9 @@ function construirHTMLCuerpoInforme(textoInforme) {
     } else if (esDestinatario) {
       html += `<p style="text-align:left; font-weight:normal; text-indent:0; margin:0 0 2pt; line-height:1.15;">${escapeHTML(l)}</p>`;
     } else if (esTitulo) {
-      html += `<p style="text-align:left; font-weight:bold; text-indent:0; margin-top:12pt; margin-bottom:6pt; text-transform:uppercase;">${escapeHTML(l)}</p>`;
+      html += `<p style="text-align:left; font-weight:bold; text-indent:0; margin-top:12pt; margin-bottom:6pt; text-transform:uppercase;">${escapeHTML(tituloPresentacion)}</p>`;
     } else if (esSubtitulo) {
-      html += `<p style="text-align:left; font-weight:bold; text-decoration:underline; text-indent:0; margin-top:8pt; margin-bottom:4pt;">${escapeHTML(l)}</p>`;
+      html += `<p style="text-align:left; font-weight:bold; text-decoration:underline; text-indent:0; margin-top:8pt; margin-bottom:4pt;">${escapeHTML(tituloPresentacion)}</p>`;
     } else if (identificacionVehiculo) {
       html += `<p style="text-align:justify; text-indent:0; margin-left:18pt; margin-bottom:6pt; line-height:1.5;">${escapeHTML(identificacionVehiculo[1])}<b>${escapeHTML(identificacionVehiculo[2])}:</b> ${escapeHTML(identificacionVehiculo[3])}</p>`;
     } else if (apartadoVehiculo) {
