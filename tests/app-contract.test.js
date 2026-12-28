@@ -29,6 +29,14 @@ const declaredFunctions = new Set([
   ...[...activeCode.matchAll(/\b(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)/g)].map(match => match[1])
 ]);
 
+test('el dominio se normaliza visualmente y en el modelo al ingresar', () => {
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  assert.match(core, /actualizarCampoVehiculo\(\$\{idx\}, 'dominio', this\.value, true, this\)/);
+  assert.match(core, /function actualizarCampoVehiculo\(idx, campo, valor, actualizaResumen, campoElemento = null\)/);
+  assert.match(core, /toLocaleUpperCase\('es-AR'\)/);
+  assert.match(core, /campoElemento\.value = valor/);
+});
+
 test('todos los módulos locales cargados por index.html existen', () => {
   assert.ok(localModules.length > 0, 'No se encontraron módulos locales activos.');
   assert.match(gateSource, /\.\/js\/dispositivos\.js\?v=/);
