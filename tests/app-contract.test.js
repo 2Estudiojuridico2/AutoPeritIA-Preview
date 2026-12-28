@@ -48,7 +48,7 @@ test('el centro de trabajo presenta accesos funcionales y comunica el modo local
   assert.match(html, /onclick="nuevoInforme\(\)"/);
   assert.match(html, /onclick="cambiarTab\('anexo', document\.querySelectorAll\('\.tab-btn'\)\[1\]\)"/);
   assert.match(html, /onclick="cambiarTab\('croquis', document\.querySelectorAll\('\.tab-btn'\)\[2\]\)"/);
-  assert.match(html, /onclick="cambiarTab\('basedatos', document\.querySelectorAll\('\.tab-btn'\)\[5\]\)"/);
+  assert.match(html, /cambiarTab\('basedatos', document\.querySelector\('\.tabs \.tab-btn\[onclick\*=/);
   assert.match(html, /Modo local primero/);
   assert.match(html, /jerarquÃ­a, nombre, LP y dependencia del personal interviniente/);
   assert.match(styles, /\.workspace-dashboard/);
@@ -65,8 +65,8 @@ test('el Laboratorio de IA abre en una vista independiente fuera de la navegaciÃ
   assert.match(html, /Multimodelo/);
   assert.match(html, /id="apiKeyInput"/);
   assert.match(html, /id="modeloSelect"/);
-  assert.match(html, /onclick="guardarApiKey\\(\\)"/);
-  assert.match(html, /onclick="probarConexionIA\\(\\)"/);
+  assert.match(html, /onclick="guardarApiKey\(\)"/);
+  assert.match(html, /onclick="probarConexionIA\(\)"/);
   const workspaceStyles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
   assert.ok(workspaceStyles.includes('.ai-lab-dialog::backdrop'));
   assert.ok(workspaceStyles.includes('.ai-lab-dialog > .ai-lab-screen > .ai-settings-content'));
