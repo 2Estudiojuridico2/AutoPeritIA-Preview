@@ -2098,6 +2098,7 @@ async function importarBackupJSON(event) {
                 String(item.id) + '. Se canceló la importación completa.');
             }
             const firma = paqueteOriginal.firma || obtenerFirmaPericia(item);
+            item._firmaPericiaCompleta = firma;
 
             const copiaConflicto = existentes.find(registro =>
               String(registro.idConflictoOrigen ?? '') === String(item.id) &&
@@ -2132,7 +2133,7 @@ async function importarBackupJSON(event) {
 
             const mismoId = existentes.find(registro => String(registro.id) === String(item.id));
             if (mismoId) {
-              const copia = crearCopiaConflictoPericia(item, item.id);
+              const copia = crearCopiaConflictoPericia(item, item.id, firma);
               const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
               programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
               existentes.push(copia);
@@ -2147,7 +2148,7 @@ async function importarBackupJSON(event) {
             if (mismaClaveNatural) {
               const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen
                 ? item
-                : crearCopiaConflictoPericia(item, item.id);
+                : crearCopiaConflictoPericia(item, item.id, firma);
               if (String(copia.id) !== String(item.id)) {
                 const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
                 programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
