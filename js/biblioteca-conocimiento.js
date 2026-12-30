@@ -86,7 +86,12 @@
   function recuperar(texto, tarea = 'redaccion') {
     const query = normalizar(texto);
     const terms = new Set(query.split(/[^a-z0-9]+/).filter(token => token.length > 3));
-    const ranked = obtenerTodas().filter(item => item.status === 'validado').map(item => {
+    const categoriesAllowed = tarea === 'consulta'
+      ? ['normativa','jurisprudencia','procedimiento','plazos','bibliografia']
+      : ['glosario','formalismo','razonamiento'];
+    const ranked = obtenerTodas().filter(item =>
+      item.status === 'validado' && categoriesAllowed.includes(item.category)
+    ).map(item => {
       const haystack = normalizar([item.title, item.summary, ...(item.tags || [])].join(' '));
       let score = 0;
       terms.forEach(term => { if (haystack.includes(term)) score += item.title.toLowerCase().includes(term) ? 4 : 1; });
