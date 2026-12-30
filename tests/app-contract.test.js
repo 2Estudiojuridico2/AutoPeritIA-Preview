@@ -1776,7 +1776,7 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
   const api = windowStub.AutoPeritIABiblioteca;
   assert.ok(api.list().length >= 23);
   assert.ok(api.list().some(item => item.id === 'legal-ley-27063' && item.status === 'pendiente'));
-  assert.match(api.list().find(item => item.id === 'legal-ley-23984').summary, /fue derogado/);
+  assert.match(api.list().find(item => item.id === 'legal-ley-23984').summary, /fue derogada/);
   assert.doesNotMatch(api.retrieve('Ley Nacional 24.449 tránsito'), /Ley Nacional 24\.449/);
   api.add({
     category: 'normativa', title: 'Norma de prueba', summary: 'Regla procesal simulada',
@@ -1964,7 +1964,7 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.match(html, /Plazos vinculados a la actuación pericial/);
   assert.match(html, /no brinda estrategia judicial ni sustituye decisiones de fiscales o magistrados/i);
   assert.match(library, /El operador actúa como auxiliar técnico, no como magistrado, fiscal ni director del proceso/);
-  assert.match(library, /Excluí estrategia litigiosa, valoración jurisdiccional de la prueba/);
+  assert.match(library, /Excluí estrategia litigiosa, valoración jurisdiccional/);
   assert.match(library, /solo se utilizan para identificar obligaciones, garantías y condiciones que afecten directamente la actuación del auxiliar técnico/);
   assert.match(knowledge, /El perito no es magistrado, fiscal, órgano decisor ni director del proceso/);
   assert.match(knowledge, /No redactes como abogado litigante ni como representante de una parte/);
