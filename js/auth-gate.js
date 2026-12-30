@@ -5,7 +5,7 @@ import { firebaseConfig, recaptchaSiteKey, firebaseConfigEstaCompleta } from './
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
-import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, addDoc, collection, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 
 const TERMS_VERSION = '2026-12-22-v3';
 const APP_SCRIPTS = [
@@ -14,7 +14,8 @@ const APP_SCRIPTS = [
   { src: './js/ai-accidentologia-knowledge.js?v=20261222-irureta-knowledge-v1' },
   { src: './js/corrector.js?v=20261222-byok-v2' },
   { src: './js/core.js?v=20261230-tools-v1' },
-  { src: './js/modelos-periciales.js?v=20261230-modelos-v4' },
+  { src: './js/modelos-periciales.js?v=20261230-modelos-v5' },
+  { src: './js/modelos-importador.js?v=20261230-importador-v1' },
   { src: './js/herramientas-periciales.js?v=20261230-tools-v2' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
   { src: './js/croquis-vectorial.js?v=20261224-infinite-canvas-v1' },
@@ -128,6 +129,27 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
       : 'PericiasVialesCABA_DB_' + uidSeguro;
     window.AUTOPERITIA_STORAGE_PREFIX = isAdmin ? '' : 'autoperitia_user_' + uidSeguro + '_';
     window.autoperitiaStorageKey = key => window.AUTOPERITIA_STORAGE_PREFIX + String(key);
+
+    // Biblioteca de modelos en el espacio privado de la cuenta autenticada.
+    // Firestore aplica canUseAccount(uid) a tenants/{uid}/settings/*.
+    window.autoperitiaModelCloud = Object.freeze({
+      leer: async () => {
+        const snapshot = await getDoc(doc(db, 'tenants', uidSeguro, 'settings', 'personalModels'));
+        if (!snapshot.exists()) return [];
+        const datos = snapshot.data();
+        if (datos.schemaVersion !== 1 || !Array.isArray(datos.models)) {
+          throw new Error('El formato de la biblioteca en la nube no es compatible.');
+        }
+        return datos.models;
+      },
+      guardar: async models => {
+        await setDoc(doc(db, 'tenants', uidSeguro, 'settings', 'personalModels'), {
+          schemaVersion: 1,
+          models,
+          updatedAt: serverTimestamp()
+        });
+      }
+    });
 
     // Motor vectorial opcional: si el CDN no responde, el resto de AutoPeritIA
     // debe iniciar normalmente y el croquis anterior permanece disponible.
