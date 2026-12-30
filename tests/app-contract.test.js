@@ -1669,6 +1669,7 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   assert.match(html, /id="selectorModeloPersonal"/);
   assert.match(html, /id="guardarModeloPersonal"/);
+  assert.match(html, /id="nuevoModeloPersonal"/);
   assert.match(html, /id="selectorVersionModeloPersonal"/);
   assert.match(html, /id="restaurarVersionModeloPersonal"/);
   assert.match(html, /id="importarModeloPersonal"/);
