@@ -290,7 +290,7 @@ async function iniciarNuevaPericiaDesdeMisPericias() {
 
 
 function cambiarTab(tab, btnEl) {
-  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias'].forEach(t => {
+  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias', 'herramientas'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
   });
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
