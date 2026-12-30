@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v5/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v6/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /item\.status === 'validado'/);
@@ -1890,4 +1890,17 @@ test('la hoja de estilos mantiene reglas adaptativas para escritorio, tablet y m
   assert.match(base, /@media \(max-width: 720px\)/);
   assert.match(mobile, /max-width:420px/);
   assert.match(mobile, /max-width:760px/);
+});
+
+
+test('la biblioteca personal permite editar, versionar y eliminar fichas propias', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  assert.match(html, /id="cancelarEdicionFichaBiblioteca"/);
+  assert.match(library, /function actualizarFicha\(id, item\)/);
+  assert.match(library, /function eliminarFicha\(id\)/);
+  assert.match(library, /function cargarEdicion\(id\)/);
+  assert.match(library, /history: \[\.\.\.\(Array\.isArray\(old\.history\)/);
+  assert.match(library, /slice\(-10\)/);
+  assert.match(library, /item\.scope === 'personal'/);
 });
