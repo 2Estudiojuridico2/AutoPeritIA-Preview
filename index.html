@@ -707,14 +707,40 @@
         <button type="button" class="btn-voice" id="activarModeloPersonal">Activar seleccionado</button>
         <button type="button" class="btn-success" id="exportarModeloPersonal" disabled>Exportar modelo (.json)</button>
         <label class="btn-voice modelo-import-label" for="importarModeloPersonal">Importar modelo (.json)<input type="file" id="importarModeloPersonal" accept=".json,application/json" hidden></label>
+        <button type="button" class="btn-primary" id="sincronizarModelosPersonales">☁ Sincronizar mis modelos</button>
       </div>
+      <p id="estadoUltimaSyncModelos" class="modelo-personal-sync-meta">La sincronización usa el espacio privado de tu cuenta y combina versiones sin borrar cambios locales.</p>
       <div class="modelos-version-controls">
         <label for="selectorVersionModeloPersonal">Historial de versiones</label>
         <select id="selectorVersionModeloPersonal"><option value="">Sin versiones</option></select>
         <button type="button" class="btn-voice" id="restaurarVersionModeloPersonal" disabled>Restaurar versión seleccionada</button>
       </div>
       <p id="estadoModeloPersonal" class="modelo-personal-status" role="status" aria-live="polite">Cargando modelos de esta cuenta…</p>
-      <p class="modelo-personal-note"><strong>Privacidad y alcance:</strong> los modelos se guardan localmente bajo el identificador de esta cuenta. No se comparten con otros operadores ni se sincronizan todavía entre dispositivos. La importación/exportación utiliza el formato JSON propio de AutoPeritIA; la lectura automática de documentos DOCX/PDF se incorporará en una etapa posterior.</p>
+      <p class="modelo-personal-note"><strong>Privacidad y alcance:</strong> los modelos se guardan en el espacio privado de esta cuenta, en el dispositivo y en Firebase al sincronizar. No se comparten con otros operadores. Los documentos DOCX/PDF se procesan en el navegador; no se suben a Firebase ni se adjuntan a informes.</p>
+    </section>
+    <section class="modelo-document-import" aria-labelledby="importadorModeloTitle">
+      <div class="modelo-document-head">
+        <div><span class="workspace-eyebrow">IMPORTACIÓN ASISTIDA · PROCESAMIENTO LOCAL</span>
+          <h3 id="importadorModeloTitle">Crear un modelo desde Word o PDF</h3>
+          <p>Extrae texto, propone una distribución entre encabezado, objetos y remisión, y te permite revisar cada apartado antes de guardarlo.</p></div>
+        <label class="btn-primary modelo-document-file" for="archivoModeloDocumento">Seleccionar DOCX / PDF
+          <input type="file" id="archivoModeloDocumento" accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" hidden>
+        </label>
+      </div>
+      <p id="estadoImportadorModelo" class="modelo-personal-status" role="status" aria-live="polite">Admite DOCX y PDF con texto seleccionable. Los PDF escaneados requieren OCR previo.</p>
+      <div id="resultadoImportadorModelo" class="modelo-import-result" hidden>
+        <p id="nombreArchivoModelo" class="modelo-personal-sync-meta"></p>
+        <label for="nombreModeloDocumento">Nombre del modelo personal</label>
+        <input type="text" id="nombreModeloDocumento" maxlength="100" placeholder="Nombre del modelo">
+        <div class="modelo-import-fields">
+          <div><label for="importTplEncabezado">Encabezado institucional</label><textarea id="importTplEncabezado" rows="4" maxlength="10000"></textarea></div>
+          <div><label for="importTplObjetos">Objetos / desarrollo de inspección</label><textarea id="importTplObjetos" rows="7" maxlength="10000"></textarea></div>
+          <div><label for="importTplRemision">Texto de remisión / elevación</label><textarea id="importTplRemision" rows="5" maxlength="10000"></textarea></div>
+        </div>
+        <details class="modelo-import-preview"><summary>Ver texto extraído del documento</summary><pre id="vistaTextoExtraidoModelo"></pre></details>
+        <button type="button" class="btn-success" id="crearModeloDesdeDocumento" disabled>Crear y activar modelo personal</button>
+      </div>
+      <p class="modelo-personal-note"><strong>Alcance:</strong> la importación convierte texto en los tres campos configurables de AutoPeritIA. No copia automáticamente diseño de página, márgenes, tablas, imágenes, firmas ni estilos del documento; el informe final conserva el formato institucional A4 vigente.</p>
     </section>
     <h2>
       <span>Configuración del modelo activo</span>
