@@ -1,0 +1,174 @@
+/* Biblioteca de conocimiento AutoPeritIA.
+ * La base institucional inicial contiene criterios de redacción y glosario técnico
+ * de elaboración propia. No incorpora normas ni plazos jurídicos sin fuente validada.
+ * Las entradas personales permanecen en el almacenamiento local aislado por cuenta.
+ */
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'autoperitia_biblioteca_conocimiento_v1';
+  const MAX_ENTRIES = 300;
+  const MAX_TEXT = 12000;
+  const CATEGORIES = Object.freeze([
+    { value: 'glosario', label: 'Glosario técnico-jurídico' },
+    { value: 'formalismo', label: 'Formalismo institucional' },
+    { value: 'razonamiento', label: 'Razonamiento técnico-pericial' },
+    { value: 'normativa', label: 'Normativa jurídica' },
+    { value: 'jurisprudencia', label: 'Jurisprudencia' },
+    { value: 'procedimiento', label: 'Procedimientos y actuaciones' },
+    { value: 'plazos', label: 'Plazos procesales' },
+    { value: 'bibliografia', label: 'Bibliografía y doctrina' },
+    { value: 'modelo', label: 'Modelos documentales' }
+  ]);
+
+  const SEED = [
+    { id:'tech-deformacion-estructural', category:'glosario', title:'Deformación estructural', summary:'Alteración geométrica que afecta componentes portantes o resistentes de una estructura vehicular. Su calificación requiere identificar el componente y describir lo efectivamente observado.', tags:['daños','estructura','vehículos'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-deformacion-plastica', category:'glosario', title:'Deformación plástica', summary:'Cambio permanente de forma que subsiste luego de retirar la carga que lo produjo. No debe utilizarse como sinónimo de rotura.', tags:['daños','materiales','deformación'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-deformacion-elastica', category:'glosario', title:'Deformación elástica', summary:'Cambio de forma que tiende a revertirse al cesar la carga, dentro del comportamiento elástico del material. No afirmarla sin elementos que permitan sostenerla.', tags:['materiales','deformación'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-abrasion', category:'glosario', title:'Abrasión', summary:'Desgaste o remoción superficial de material por fricción o contacto relativo con otra superficie. Describir extensión, ubicación y aspecto solo cuando se hayan observado.', tags:['daños','superficie','roce'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-hundimiento', category:'glosario', title:'Hundimiento', summary:'Depresión o desplazamiento hacia el interior de una superficie o componente. No presupone por sí mismo dirección de fuerza, mecanismo de producción ni secuencia de contactos.', tags:['daños','deformación','carrocería'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-rotura', category:'glosario', title:'Rotura', summary:'Interrupción de continuidad o fractura de un componente. Diferenciarla de desprendimiento, fisura, abrasión y deformación.', tags:['daños','componentes','fractura'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-desprendimiento', category:'glosario', title:'Desprendimiento', summary:'Separación total o parcial de un elemento respecto de su posición o unión original. No inferir el momento ni la causa de la separación sin sustento.', tags:['daños','fragmentos','componentes'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-transferencia', category:'glosario', title:'Transferencia de material', summary:'Presencia de material sobre una superficie distinta de aquella a la que pertenecía. Su identificación y eventual correspondencia requieren examen suficiente; no atribuir origen por apariencia aislada.', tags:['vestigios','material','contacto'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-huella-frenado', category:'glosario', title:'Huella de frenado', summary:'Vestigio superficial que puede asociarse a una acción de frenado. Su clasificación exige valorar morfología, continuidad, ubicación y condiciones de observación; no confundir con derrape o arrastre.', tags:['vestigios','calzada','frenado'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-derrape', category:'glosario', title:'Derrape', summary:'Desplazamiento lateral o pérdida de adherencia direccional que debe describirse con apoyo en vestigios y referencias disponibles. No inferirlo de una marca inespecífica.', tags:['vestigios','trayectoria','calzada'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-posicion-final', category:'glosario', title:'Posición final', summary:'Ubicación y orientación en que se encuentra una unidad al momento de la constatación. Por sí sola no demuestra trayectoria previa, sentido de desplazamiento ni dinámica del hecho.', tags:['vehículos','escena','orientación'], source:'Criterio técnico de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'tech-vestigio', category:'glosario', title:'Vestigio', summary:'Indicio material observable relacionado potencialmente con el hecho investigado. Describir naturaleza, ubicación, dimensiones y estado solo en la medida en que hayan sido constatados.', tags:['escena','indicios','observación'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'formalismo-fuentes', category:'formalismo', title:'Separación entre constatación e interpretación', summary:'Distinguir expresamente los datos observados, medidos, documentados, referidos por terceros y las inferencias técnicas. No presentar una interpretación como constatación directa.', tags:['redacción','metodología','certeza'], source:'Criterio editorial institucional AutoPeritIA', status:'validado', scope:'institucional' },
+    { id:'formalismo-alcance', category:'formalismo', title:'Expresión del alcance y las limitaciones', summary:'Diferenciar “no informado”, “no consignado”, “no evaluado”, “no se pudo verificar” y “se constató ausencia”. No extender una conclusión más allá del objeto, método y elementos examinados.', tags:['redacción','limitaciones','alcance'], source:'Criterio editorial institucional AutoPeritIA', status:'validado', scope:'institucional' },
+    { id:'formalismo-concision', category:'formalismo', title:'Cohesión y economía expresiva', summary:'Ordenar cada párrafo mediante identificación del elemento, ubicación y característica constatada. Evitar repeticiones, fórmulas vacías y conectores que sugieran causalidad o secuencia no acreditadas.', tags:['estilo','cohesión','claridad'], source:'Criterio editorial institucional AutoPeritIA', status:'validado', scope:'institucional' },
+    { id:'razonamiento-secuencia', category:'razonamiento', title:'Secuencia del razonamiento pericial', summary:'Organizar el análisis en objeto del examen, elementos disponibles, observaciones, características técnicas, análisis, limitaciones y conclusiones. La conclusión debe derivar de premisas expresas y verificables.', tags:['método','análisis','conclusión'], source:'Marco metodológico orientativo de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'razonamiento-no-inferencia', category:'razonamiento', title:'Límite inferencial', summary:'Los daños materiales, una posición final o un vestigio aislado no determinan por sí solos velocidad, dirección de fuerza, secuencia de contactos, causalidad ni atribución de roles. Requerir evidencia y método específicos.', tags:['inferencia','daños','dinámica'], source:'Criterio de rigor técnico-pericial de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'razonamiento-correspondencia', category:'razonamiento', title:'Correspondencia entre elementos', summary:'Una correspondencia entre daños, piezas o vestigios requiere comparar características observables suficientes y explicitar las limitaciones. La semejanza genérica no acredita identidad ni contacto entre elementos.', tags:['comparación','daños','correspondencia'], source:'Criterio de rigor técnico-pericial de elaboración propia', status:'validado', scope:'institucional' }
+  ];
+
+  const storageKey = () => typeof window.autoperitiaStorageKey === 'function'
+    ? window.autoperitiaStorageKey(STORAGE_KEY) : STORAGE_KEY;
+
+  function leerPersonales() {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey()) || '[]');
+      return Array.isArray(value) ? value.filter(validarEntrada) : [];
+    } catch (_) { return []; }
+  }
+
+  function validarEntrada(item) {
+    return Boolean(item && typeof item.id === 'string' &&
+      CATEGORIES.some(category => category.value === item.category) &&
+      typeof item.title === 'string' && item.title.trim() &&
+      typeof item.summary === 'string' && item.summary.length <= MAX_TEXT &&
+      typeof item.source === 'string' && item.source.trim() &&
+      ['validado','pendiente','historico','derogado'].includes(item.status));
+  }
+
+  function obtenerTodas() {
+    return [...SEED, ...leerPersonales()];
+  }
+
+  function normalizar(text) {
+    return String(text || '').toLocaleLowerCase('es-AR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function recuperar(texto, tarea = 'redaccion') {
+    const query = normalizar(texto);
+    const terms = new Set(query.split(/[^a-z0-9]+/).filter(token => token.length > 3));
+    const ranked = obtenerTodas().filter(item => item.status === 'validado').map(item => {
+      const haystack = normalizar([item.title, item.summary, ...(item.tags || [])].join(' '));
+      let score = 0;
+      terms.forEach(term => { if (haystack.includes(term)) score += item.title.toLowerCase().includes(term) ? 4 : 1; });
+      if (tarea === 'redaccion' && ['glosario','formalismo','razonamiento'].includes(item.category)) score += 2;
+      return { item, score };
+    }).filter(row => row.score > 0).sort((a,b) => b.score - a.score).slice(0, 9);
+
+    const entries = ranked.map(({item}) =>
+      '[' + item.category.toUpperCase() + '] ' + item.title + ': ' + item.summary +
+      ' Fuente: ' + item.source + '.'
+    );
+    return [
+      'BIBLIOTECA DE CONOCIMIENTO RECUPERADA (solo contenido con estado validado):',
+      ...(entries.length ? entries : ['No se recuperaron fichas específicas para este texto. Aplicá únicamente las reglas generales y los datos expresamente aportados.']),
+      'REGLAS DE USO: la biblioteca orienta vocabulario y método, pero nunca constituye evidencia del caso. No incorpores definiciones ni doctrina al informe salvo que el profesional lo solicite. No agregues hechos, mediciones, causas, secuencias, velocidades, trayectorias ni conclusiones no sustentadas.',
+      'Las categorías normativa, jurisprudencia, procedimiento y plazos requieren fuente primaria, jurisdicción, vigencia y fecha de verificación. Si esos datos no están disponibles en una ficha validada, no afirmes su contenido ni calcules vencimientos.'
+    ].join('\n');
+  }
+
+  function agregar(item) {
+    const entry = {
+      id: 'personal-' + (window.crypto?.randomUUID?.() || Date.now().toString(36)),
+      category: item.category,
+      title: String(item.title || '').trim().slice(0, 180),
+      summary: String(item.summary || '').trim().slice(0, MAX_TEXT),
+      tags: String(item.tags || '').split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 20),
+      source: String(item.source || '').trim().slice(0, 500),
+      jurisdiction: String(item.jurisdiction || '').trim().slice(0, 120),
+      verifiedAt: String(item.verifiedAt || '').trim(),
+      status: item.status || 'pendiente',
+      scope: 'personal'
+    };
+    if (!validarEntrada(entry)) throw new Error('Completá categoría, título, contenido, fuente y estado válido.');
+    const current = leerPersonales();
+    if (current.length >= MAX_ENTRIES) throw new Error('La biblioteca personal alcanzó el límite de ' + MAX_ENTRIES + ' fichas.');
+    current.push(entry);
+    localStorage.setItem(storageKey(), JSON.stringify(current));
+    return entry;
+  }
+
+  function renderizar() {
+    const list = document.getElementById('bibliotecaConocimientoLista');
+    const status = document.getElementById('bibliotecaConocimientoEstado');
+    if (!list) return;
+    const q = normalizar(document.getElementById('buscarBibliotecaConocimiento')?.value || '');
+    const category = document.getElementById('filtroBibliotecaCategoria')?.value || '';
+    const rows = obtenerTodas().filter(item =>
+      (!category || item.category === category) &&
+      (!q || normalizar([item.title,item.summary,item.source,item.jurisdiction,...(item.tags||[])].join(' ')).includes(q))
+    );
+    list.replaceChildren();
+    rows.forEach(item => {
+      const card = document.createElement('article');
+      card.className = 'knowledge-entry';
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const meta = document.createElement('small');
+      const label = CATEGORIES.find(value => value.value === item.category)?.label || item.category;
+      meta.textContent = label + ' · ' + item.status + ' · ' + (item.scope === 'institucional' ? 'Base común' : 'Personal');
+      const body = document.createElement('p');
+      body.textContent = item.summary;
+      const source = document.createElement('small');
+      source.textContent = 'Fuente: ' + item.source + (item.jurisdiction ? ' · Jurisdicción: ' + item.jurisdiction : '') + (item.verifiedAt ? ' · Verificada: ' + item.verifiedAt : '');
+      card.append(title, meta, body, source);
+      list.appendChild(card);
+    });
+    if (status) status.textContent = rows.length + ' fichas visibles · ' + SEED.length + ' institucionales iniciales · ' + leerPersonales().length + ' personales';
+  }
+
+  function inicializar() {
+    ['buscarBibliotecaConocimiento','filtroBibliotecaCategoria'].forEach(id =>
+      document.getElementById(id)?.addEventListener('input', renderizar));
+    document.getElementById('formNuevaFichaBiblioteca')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = Object.fromEntries(new FormData(form).entries());
+      const status = document.getElementById('estadoNuevaFichaBiblioteca');
+      try {
+        agregar(data);
+        form.reset();
+        if (status) status.textContent = 'Ficha guardada en la biblioteca personal como pendiente de revisión.';
+        renderizar();
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    });
+    renderizar();
+  }
+
+  window.AutoPeritIABiblioteca = Object.freeze({
+    categories: CATEGORIES,
+    list: obtenerTodas,
+    retrieve: recuperar,
+    add: agregar,
+    render: renderizar
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicializar, { once:true });
+  else inicializar();
+})();
