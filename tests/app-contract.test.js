@@ -1638,7 +1638,7 @@ test('Mis pericias es una vista independiente y amplía la búsqueda sin alterar
   assert.match(db, /r\.ocularDetalle/);
   assert.ok(db.includes('v?.dominio'));
   assert.match(db, /listaMisPericias/);
-  assert.match(auth, /20261230-mispericias-tab-v2/);
+  assert.match(auth, /20261230-tools-v1/);
   assert.match(auth, /20261230-mispericias-search-v2/);
 });
 
@@ -1659,5 +1659,5 @@ test('Herramientas profesionales ofrece cálculo de escala, conversión, checkli
   assert.match(tools, /actualizarConversorUnidades/);
   assert.match(tools, /actualizarControlCalidad/);
   assert.match(tools, /filtrarBibliotecaTecnica/);
-  assert.match(auth, /herramientas-periciales\.js\?v=20261230-tools-v1/);
+  assert.match(auth, /herramientas-periciales\.js\?v=20261230-tools-v2/);
 });
