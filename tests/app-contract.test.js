@@ -479,7 +479,7 @@ test('toda importacion consulta y respeta tombstones dentro de la transaccion In
     'La importación debe preservar como conflicto un COP repetido con otro sumario.');
   assert.ok(importar.includes('const copia = item.idConflictoOrigen != null && item.firmaConflictoOrigen'),
     'Una copia de conflicto ya identificada debe conservar su identidad original al restaurarse.');
-  assert.ok(importar.includes('const copia = crearCopiaConflictoPericia(item, item.id)'),
+  assert.ok(importar.includes('crearCopiaConflictoPericia(item, item.id, firma)'),
     'Una colisión nueva debe conservarse como copia de conflicto y no como alta normal.');
 });
 
