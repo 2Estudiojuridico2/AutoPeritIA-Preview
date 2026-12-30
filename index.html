@@ -52,15 +52,20 @@
     <button type="button" id="navInforme" class="tab-btn active" onclick="cambiarTab('editor', this)">📝 Informe técnico</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('anexo', this)">📷 Registro fotográfico (<span id="fotoCount">0</span>)</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('elevacion', this)">📨 Documentación y cierre</button>
-    <button type="button" id="navBibliotecaConocimiento" class="tab-btn" onclick="cambiarTab('biblioteca', this)">📚 Biblioteca jurídica y pericial</button>
-    <button type="button" id="navBaseSync" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
-    <button type="button" id="navMisPericias" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
-    <button type="button" id="navHerramientas" class="tab-btn" onclick="cambiarTab('herramientas', this)">🧰 Herramientas profesionales</button>
-    <details class="mobile-tools-menu">
-      <summary>🧰 Más herramientas</summary>
+    <details class="mobile-tools-menu management-menu">
+      <summary>🗂️ Gestión y recursos</summary>
       <div class="mobile-tools-menu-items">
+        <button type="button" id="navBibliotecaConocimiento" class="tab-btn" onclick="cambiarTab('biblioteca', this)">📚 Biblioteca jurídica y pericial</button>
+        <button type="button" id="navMisPericias" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
+        <button type="button" id="navBaseSync" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
+        <button type="button" id="navHerramientas" class="tab-btn" onclick="cambiarTab('herramientas', this)">🧰 Herramientas profesionales</button>
         <button type="button" class="tab-btn" onclick="cambiarTab('plantillas', this)">⚙️ Mis modelos / Textos genéricos</button>
-        <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial · módulo independiente</button>
+      </div>
+    </details>
+    <details class="mobile-tools-menu independent-modules-menu">
+      <summary>🧩 Módulos independientes</summary>
+      <div class="mobile-tools-menu-items">
+        <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial · fuera del flujo principal</button>
       </div>
     </details>
     <button type="button" class="tab-btn ai-lab-launcher" id="aiLabLauncher" aria-haspopup="dialog" aria-controls="aiLabDialog" onclick="document.getElementById('aiLabDialog').showModal()">✨ Laboratorio de IA <small>Multimodelo</small> ↗</button>
