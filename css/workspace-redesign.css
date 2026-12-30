@@ -503,3 +503,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .knowledge-document-import label { display:grid; gap:6px; color:#c6d8e8; font-size:.8rem; font-weight:700; }
 .knowledge-document-import small { color:#9bb8cb; font-size:.74rem; line-height:1.45; }
 .knowledge-document-import input[type="file"] { max-width:100%; color:#c6d8e8; font-size:.78rem; }
+
+.knowledge-entry-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+.knowledge-entry-actions button { min-height:32px; padding:6px 9px; border:1px solid var(--ap-line); border-radius:7px; background:rgba(28,52,75,.82); color:#cbe7f5; font-size:.72rem; font-weight:700; cursor:pointer; }
+.knowledge-entry-actions button:last-child { color:#f5c4c4; }
