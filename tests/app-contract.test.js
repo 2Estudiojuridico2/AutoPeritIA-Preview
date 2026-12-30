@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v7/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v8/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /item\.status === 'validado'/);
@@ -1904,6 +1904,7 @@ test('la biblioteca personal permite editar, versionar y eliminar fichas propias
   assert.match(library, /function actualizarFicha\(id, item\)/);
   assert.match(library, /function eliminarFicha\(id\)/);
   assert.match(library, /function cargarEdicion\(id\)/);
+  assert.match(library, /form\.elements\.status\.value = entry\.status === 'validado' \? 'pendiente' : entry\.status/);
   assert.match(library, /history: \[\.\.\.\(Array\.isArray\(old\.history\)/);
   assert.match(library, /slice\(-10\)/);
   assert.match(library, /requiereVerificacion/);
