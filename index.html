@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/styles.css?v=20261220-css-consolidado-v1" />
   <link rel="stylesheet" href="./css/mobile-field.css?v=20261225-native-camera-sequence-v2" />
   <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261224-infinite-canvas-v1" />
-  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261230-models-v3" />
+  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261230-knowledge-v1" />
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
@@ -51,8 +51,8 @@
   <div class="tabs" role="navigation" aria-label="Navegación principal">
     <button type="button" id="navInforme" class="tab-btn active" onclick="cambiarTab('editor', this)">📝 Informe técnico</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('anexo', this)">📷 Registro fotográfico (<span id="fotoCount">0</span>)</button>
-    <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('elevacion', this)">📨 Documentación y cierre</button>
+    <button type="button" id="navBibliotecaConocimiento" class="tab-btn" onclick="cambiarTab('biblioteca', this)">📚 Biblioteca jurídica y pericial</button>
     <button type="button" id="navBaseSync" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
     <button type="button" id="navMisPericias" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
     <button type="button" id="navHerramientas" class="tab-btn" onclick="cambiarTab('herramientas', this)">🧰 Herramientas profesionales</button>
@@ -60,6 +60,7 @@
       <summary>🧰 Más herramientas</summary>
       <div class="mobile-tools-menu-items">
         <button type="button" class="tab-btn" onclick="cambiarTab('plantillas', this)">⚙️ Mis modelos / Textos genéricos</button>
+        <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial · módulo independiente</button>
       </div>
     </details>
     <button type="button" class="tab-btn ai-lab-launcher" id="aiLabLauncher" aria-haspopup="dialog" aria-controls="aiLabDialog" onclick="document.getElementById('aiLabDialog').showModal()">✨ Laboratorio de IA <small>Multimodelo</small> ↗</button>
@@ -102,7 +103,7 @@
     </section>
   </dialog>
 
-<section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 4 · Informe técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:25%"></span></div></section>
+<section class="workflow-progress" aria-label="Progreso de la pericia"><div class="workflow-progress-head"><strong id="workflowStepTitle">Etapa 1 de 3 · Informe técnico</strong><span id="workflowStepHint">Completá los datos y el relevamiento</span></div><div class="workflow-progress-track"><span id="workflowProgressBar" style="width:33.333%"></span></div></section>
 <section class="estado-trabajo" aria-label="Estado operativo de AutoPeritIA">
   <div class="estado-trabajo-item">
     <span class="estado-trabajo-dot" id="estadoConexionDot" aria-hidden="true"></span>
@@ -136,9 +137,9 @@
       <span><strong>Registro fotográfico</strong><small>Capturar, clasificar y preparar el Anexo I</small></span>
       <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
     </button>
-    <button type="button" class="workspace-shortcut" onclick="cambiarTab('croquis', document.querySelectorAll('.tab-btn')[2])">
-      <span class="workspace-shortcut-icon">🗺️</span>
-      <span><strong>Croquis vial</strong><small>Ubicación, vehículos, vestigios y cotas</small></span>
+    <button type="button" class="workspace-shortcut" onclick="cambiarTab('biblioteca', document.getElementById('navBibliotecaConocimiento'))">
+      <span class="workspace-shortcut-icon">📚</span>
+      <span><strong>Biblioteca de conocimiento</strong><small>Glosario, formalismo y fundamentos periciales</small></span>
       <span class="workspace-shortcut-arrow" aria-hidden="true">→</span>
     </button>
     <button type="button" class="workspace-shortcut" onclick="cambiarTab('basedatos', document.querySelector('.tabs .tab-btn[onclick*=\"basedatos\"]'))">
@@ -834,6 +835,65 @@
     </div>
   </section>
 
+  <!-- BIBLIOTECA JURÍDICA Y TÉCNICO-PERICIAL -->
+  <section id="tab-biblioteca" class="card hidden knowledge-library-workspace" aria-labelledby="bibliotecaConocimientoTitle">
+    <div class="knowledge-library-head">
+      <div>
+        <span class="workspace-eyebrow">CENTRO DE CONOCIMIENTO · FUENTES TRAZABLES</span>
+        <h2 id="bibliotecaConocimientoTitle">Biblioteca jurídica y técnico-pericial</h2>
+        <p>Base inicial de glosario, formalismo y razonamiento pericial. Las fichas personales quedan aisladas por operador y no se incorporan al motor IA hasta ser validadas.</p>
+      </div>
+      <span class="knowledge-library-tag">Conocimiento versionable</span>
+    </div>
+    <div class="knowledge-library-notice" role="note">
+      <strong>Control de fuentes:</strong> las normas, jurisprudencia y plazos requieren jurisdicción, fuente primaria, vigencia y fecha de verificación. No se incorporan reglas jurídicas como vigentes por el solo hecho de cargar un texto.
+    </div>
+    <div class="knowledge-library-filters">
+      <label for="buscarBibliotecaConocimiento">Buscar en la biblioteca
+        <input type="search" id="buscarBibliotecaConocimiento" placeholder="Término, concepto, fuente o jurisdicción…">
+      </label>
+      <label for="filtroBibliotecaCategoria">Categoría
+        <select id="filtroBibliotecaCategoria">
+          <option value="">Todas las categorías</option>
+          <option value="glosario">Glosario técnico-jurídico</option>
+          <option value="formalismo">Formalismo institucional</option>
+          <option value="razonamiento">Razonamiento técnico-pericial</option>
+          <option value="normativa">Normativa jurídica</option>
+          <option value="jurisprudencia">Jurisprudencia</option>
+          <option value="procedimiento">Procedimientos y actuaciones</option>
+          <option value="plazos">Plazos procesales</option>
+          <option value="bibliografia">Bibliografía y doctrina</option>
+          <option value="modelo">Modelos documentales</option>
+        </select>
+      </label>
+    </div>
+    <p id="bibliotecaConocimientoEstado" class="biblioteca-count" aria-live="polite">Cargando fichas…</p>
+    <div id="bibliotecaConocimientoLista" class="knowledge-library-list" aria-live="polite"></div>
+    <details class="knowledge-add-panel">
+      <summary>＋ Incorporar una ficha a mi biblioteca personal</summary>
+      <form id="formNuevaFichaBiblioteca" class="knowledge-add-form">
+        <label>Categoría
+          <select name="category" required>
+            <option value="glosario">Glosario técnico-jurídico</option><option value="formalismo">Formalismo institucional</option><option value="razonamiento">Razonamiento técnico-pericial</option><option value="normativa">Normativa jurídica</option><option value="jurisprudencia">Jurisprudencia</option><option value="procedimiento">Procedimientos y actuaciones</option><option value="plazos">Plazos procesales</option><option value="bibliografia">Bibliografía y doctrina</option><option value="modelo">Modelos documentales</option>
+          </select>
+        </label>
+        <label>Título <input name="title" required maxlength="180" placeholder="Nombre de la norma, concepto o criterio"></label>
+        <label>Contenido / síntesis <textarea name="summary" required maxlength="12000" rows="4" placeholder="Síntesis propia, alcance, condiciones y límites de aplicación"></textarea></label>
+        <label>Etiquetas <input name="tags" placeholder="Ej.: CABA, tránsito, daños, plazo"></label>
+        <label>Fuente identificable <input name="source" required maxlength="500" placeholder="Organismo, publicación, documento y/o enlace oficial"></label>
+        <div class="knowledge-add-row">
+          <label>Jurisdicción <input name="jurisdiction" maxlength="120" placeholder="CABA, Nación, Provincia de Buenos Aires…"></label>
+          <label>Fecha de verificación <input name="verifiedAt" type="date"></label>
+          <label>Estado
+            <select name="status"><option value="pendiente" selected>Pendiente de revisión</option><option value="validado">Validado por responsable</option><option value="historico">Histórico</option><option value="derogado">Derogado</option></select>
+          </label>
+        </div>
+        <p class="knowledge-add-warning">La ficha se guarda localmente en esta cuenta. Las fichas pendientes, históricas o derogadas no se envían al motor IA como conocimiento vigente.</p>
+        <div class="knowledge-add-actions"><button type="submit" class="btn-primary">Guardar ficha personal</button><span id="estadoNuevaFichaBiblioteca" role="status" aria-live="polite"></span></div>
+      </form>
+    </details>
+  </section>
+
   <!-- ESPACIO DE TRABAJO: MIS PERICIAS -->
   <section id="tab-mispericias" class="card hidden mispericias-workspace" aria-labelledby="misPericiasTitle">
     <div class="mispericias-head">
@@ -907,6 +967,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/auth-gate.js?v=20261230-modelos-sync-v2"></script>
+<script type="module" src="./js/auth-gate.js?v=20261230-knowledge-v1"></script>
 </body>
 </html>
