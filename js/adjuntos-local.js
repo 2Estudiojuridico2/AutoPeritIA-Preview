@@ -90,18 +90,23 @@
     return valor === 'image/jpg' ? 'image/jpeg' : valor;
   }
 
-  function dataUrlABlob(dataUrl) {
+  async function dataUrlABlob(dataUrl) {
     if (typeof dataUrl !== 'string') throw new Error('El anexo no contiene una imagen válida.');
-    const normalizado = dataUrl.replace(/[\r\n]/g, '');
-    const coincidencia = normalizado.match(/^data:(image\/(?:jpe?g|png|webp));base64,([a-z0-9+/]+={0,2})$/i);
+    const normalizado = dataUrl.replace(/[\\r\\n]/g, '');
+    const coincidencia = normalizado.match(/^data:(image\\/(?:jpe?g|png|webp));base64,[a-z0-9+/]+={0,2}$/i);
     const mime = normalizarMime(coincidencia?.[1]);
     if (!coincidencia || !MIME_PERMITIDOS.test(mime)) {
       throw new Error('El anexo contiene un Data URL inválido o un formato no admitido.');
     }
-    const binario = atob(coincidencia[2]);
-    const bytes = new Uint8Array(binario.length);
-    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
-    return new Blob([bytes], { type: mime });
+    // El decodificador nativo evita las copias binarias adicionales que generaban
+    // atob() + Uint8Array durante la importación de fotografías grandes.
+    const respuesta = await fetch(normalizado);
+    if (!respuesta.ok) throw new Error('No se pudo decodificar el anexo fotográfico.');
+    const blob = await respuesta.blob();
+    if (normalizarMime(blob.type) !== mime || !blob.size) {
+      throw new Error('El anexo fotográfico está vacío o su formato no coincide.');
+    }
+    return blob;
   }
 
   function leerBlobComo(blob, tipo) {
@@ -131,7 +136,7 @@
     const clave = claveAdjunto(idPericia, rol, idElemento);
     const cache = cacheAdjuntosMemoria.get(clave);
     if (cache && cache.origen === dataUrl) return cache.adjunto;
-    const blob = dataUrl instanceof Blob ? dataUrl : dataUrlABlob(dataUrl);
+    const blob = dataUrl instanceof Blob ? dataUrl : await dataUrlABlob(dataUrl);
     const mime = normalizarMime(blob.type);
     if (!MIME_PERMITIDOS.test(mime)) {
       throw new Error('El anexo tiene un formato no admitido. Utilizá JPG, PNG o WEBP.');
