@@ -2126,6 +2126,7 @@ function importarBackupJSON(event) {
           '. Eliminados por sincronización: ' + eliminadosPorSincronizacion +
           '. Recreados con identidad nueva: ' + registrosRecreadosPorEliminacion +
           '. No se sobrescribieron expedientes de identidad distinta.');
+        if (typeof event.onComplete === 'function') event.onComplete({ ok: true, importados, actualizados, conflictos, eliminadosPorSincronizacion });
         event.target.value = '';
       };
       tx.onerror = () => {
@@ -2134,8 +2135,9 @@ function importarBackupJSON(event) {
       tx.onabort = () => {
         paquetesImportacion.clear();
         console.error('Importación cancelada:', errorTransaccion || tx.error);
-        alert('No se confirmó la importación. ' +
-          (errorTransaccion?.message || 'La base local revirtió la transacción completa.'));
+        const mensaje = errorTransaccion?.message || 'La base local revirtió la transacción completa.';
+        alert('No se confirmó la importación. ' + mensaje);
+        if (typeof event.onComplete === 'function') event.onComplete({ ok: false, error: mensaje });
         event.target.value = '';
       };
     } catch (err) {
@@ -2145,7 +2147,9 @@ function importarBackupJSON(event) {
     }
   };
   reader.onerror = () => {
-    alert('No se pudo leer el archivo de respaldo.');
+    const mensaje = 'No se pudo leer el archivo de respaldo.';
+    alert(mensaje);
+    if (typeof event.onComplete === 'function') event.onComplete({ ok: false, error: mensaje });
     event.target.value = '';
   };
   reader.readAsText(file);
