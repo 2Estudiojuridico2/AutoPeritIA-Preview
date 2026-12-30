@@ -992,7 +992,7 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
 
   await ejecutarImportacion();
   assert.equal(registros.length, 2,
-    'Reimportar el mismo contenido no debe crear una segunda copia de conflicto.');
+    'Reimportar el mismo contenido no debe crear una segunda copia de conflicto. Estado: ' + JSON.stringify(registros));
   assert.match(alertas.at(-1), /0 conflictos conservados/);
 
   const mismoCopOtroSumario = {
