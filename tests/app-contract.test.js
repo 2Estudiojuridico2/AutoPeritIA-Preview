@@ -55,8 +55,8 @@ test('el centro de trabajo presenta accesos funcionales y comunica el modo local
   assert.match(html, /onclick="cambiarTab\('editor', document\.querySelectorAll\('\.tab-btn'\)\[0\]\)"/);
   assert.match(html, /onclick="nuevoInforme\(\)"/);
   assert.match(html, /onclick="cambiarTab\('anexo', document\.querySelectorAll\('\.tab-btn'\)\[1\]\)"/);
-  assert.match(html, /onclick="cambiarTab\('croquis', document\.querySelectorAll\('\.tab-btn'\)\[2\]\)"/);
-  assert.match(html, /cambiarTab\('basedatos', document\.querySelector\('\.tabs \.tab-btn\[onclick\*=/);
+  assert.match(html, /onclick="cambiarTab\('biblioteca', document\.getElementById\('navBibliotecaConocimiento'\)\)"/);
+  assert.match(html, /cambiarTab\('mispericias', document\.getElementById\('navMisPericias'\)\)/);
   assert.match(html, /Modo local primero/);
   assert.match(html, /jerarquía, nombre, LP y dependencia del personal interviniente/);
   assert.match(styles, /\.workspace-dashboard/);
