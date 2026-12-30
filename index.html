@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/styles.css?v=20261220-css-consolidado-v1" />
   <link rel="stylesheet" href="./css/mobile-field.css?v=20261225-native-camera-sequence-v2" />
   <link rel="stylesheet" href="./css/croquis-vectorial.css?v=20261224-infinite-canvas-v1" />
-  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261230-models-v1" />
+  <link rel="stylesheet" href="./css/workspace-redesign.css?v=20261230-models-v2" />
   <style>
     /* Evita el pull-to-refresh accidental en navegadores móviles sin bloquear el scroll normal. */
     html, body { overscroll-behavior-y: none; }
@@ -702,7 +702,8 @@
         <div><label for="nombreModeloPersonal">Nombre para un modelo nuevo</label><input type="text" id="nombreModeloPersonal" maxlength="100" placeholder="Ej.: Informe técnico · formato propio"></div>
       </div>
       <div class="modelos-personales-actions">
-        <button type="button" class="btn-primary" id="guardarModeloPersonal">＋ Guardar como modelo / nueva versión</button>
+        <button type="button" class="btn-voice" id="nuevoModeloPersonal">＋ Nuevo modelo</button>
+        <button type="button" class="btn-primary" id="guardarModeloPersonal">Guardar modelo / nueva versión</button>
         <button type="button" class="btn-voice" id="activarModeloPersonal">Activar seleccionado</button>
         <button type="button" class="btn-success" id="exportarModeloPersonal" disabled>Exportar modelo (.json)</button>
         <label class="btn-voice modelo-import-label" for="importarModeloPersonal">Importar modelo (.json)<input type="file" id="importarModeloPersonal" accept=".json,application/json" hidden></label>
