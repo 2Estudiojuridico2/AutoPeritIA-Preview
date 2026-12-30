@@ -223,7 +223,7 @@
       for (const clave of claves) {
         const local = await leerRegistroPorId(clave);
         if (!local) continue;
-        let registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, local);
+        let registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, local, { incluirOriginales: true });
         registro = { ...registro }; delete registro._integridad;
         registro.identidadRegistro = registro.identidadRegistro || (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
         registro._integridad = { version: 1, algoritmo: 'SHA-256',
@@ -251,7 +251,7 @@
       } else throw new Error('Tipo de paquete desconocido.');
       const archivo = new File([JSON.stringify(sobre)], 'AutoPeritIA_transferencia_parcial.json', { type: 'application/json' });
       await new Promise((resolve, reject) => {
-        const ev = { target: { files: [archivo], value: '' } };
+        const ev = { target: { files: [archivo], value: '' }, silent: true };
         ev.onComplete = r => r?.ok ? resolve(r) : reject(new Error(r?.error || 'La PC no confirmó el guardado.'));
         importarBackupJSON(ev);
       });
