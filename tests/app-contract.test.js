@@ -1746,7 +1746,7 @@ test('el flujo principal tiene tres etapas y conserva el croquis como módulo in
   const html = fs.readFileSync('index.html', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   assert.match(html, /Etapa 1 de 3 · Informe técnico/);
-  assert.match(html, /cambiarTab\('croquis', this\).*módulo independiente/);
+  assert.match(html, /cambiarTab\('croquis', this\).*fuera del flujo principal/);
   assert.match(core, /const orden = \['editor', 'anexo', 'elevacion'\]/);
   assert.doesNotMatch(core, /croquis: \['Croquis vectorial'/);
   assert.match(core, /'croquis', 'elevacion'/);
