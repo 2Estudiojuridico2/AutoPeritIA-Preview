@@ -38,11 +38,11 @@ Alcance: Preview exclusivamente. Producción no se modifica. El croquis se manti
 
 ## 2. Hallazgos de auditoría estática inicial
 
-- Se identificaron nueve vistas con identificadores únicos en el HTML; no se observaron IDs duplicados en el inventario inicial.
+- Se identificaron nueve vistas, 237 IDs HTML y 118 handlers inline en el inventario estático. No se observaron IDs duplicados ni referencias de handler sin función detectable en los módulos JavaScript revisados.
 - La interfaz contiene numerosos controles y handlers inline. Su refactorización debe ser gradual: los IDs y las funciones públicas se consideran contratos hasta verificar sus dependencias.
 - La navegación anterior mezclaba etapas del trabajo con herramientas, almacenamiento y configuración.
 - La barra lateral y los estilos responsive ya existen, pero requieren pruebas visuales reales en PC, tablet y móvil; la inspección de código no certifica por sí sola la usabilidad.
-- La biblioteca técnica inicial estaba embebida dentro de Herramientas profesionales. La nueva Biblioteca de conocimiento la amplía con categorías, procedencia, jurisdicción, fecha de verificación y estado.
+- La biblioteca técnica inicial estaba embebida dentro de Herramientas profesionales. La nueva Biblioteca de conocimiento la amplía con categorías, procedencia, jurisdicción, fecha de verificación y estado. Admite importación local PDF/DOCX, alta manual y consulta IA limitada a fichas validadas.
 - El croquis queda accesible como módulo independiente y no integra el porcentaje de avance del flujo principal.
 
 ## 3. Flujo principal vigente
@@ -82,7 +82,7 @@ Las fichas personales se almacenan bajo la clave aislada por operador. El motor 
 1. Completar auditoría de dependencias de cada botón y ventana; verificar handlers y estados de apertura/cierre.
 2. Consolidar la navegación secundaria en grupos de gestión, recursos y configuración sin romper selectores existentes.
 3. Reorganizar visualmente los formularios del informe, fotos y documentación con paneles contextuales y acciones coherentes.
-4. Incorporar importación documental a la biblioteca (PDF/DOCX/TXT), extracción local, vista previa y registro de fuente; no subir archivos a proveedores IA automáticamente.
+4. Ampliar la importación documental a TXT y mejorar la vista previa, citas por página y registro de fuente; no subir archivos a proveedores IA automáticamente.
 5. Completar gestión de fichas: editar, versionar, revisar, desactivar y exportar.
 6. Construir catálogo jurídico con fuentes oficiales por jurisdicción y vigencia; no activar plazos hasta modelar reglas de cómputo y excepciones.
 7. Mejorar recuperación IA por categoría/tarea y mostrar las fuentes usadas en una vista de auditoría, sin insertar doctrina en el informe salvo solicitud.
