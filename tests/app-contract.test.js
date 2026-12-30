@@ -1641,3 +1641,23 @@ test('Mis pericias es una vista independiente y amplía la búsqueda sin alterar
   assert.match(auth, /20261230-mispericias-tab-v2/);
   assert.match(auth, /20261230-mispericias-search-v2/);
 });
+
+
+test('Herramientas profesionales ofrece cálculo de escala, conversión, checklist y biblioteca local', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  const tools = fs.readFileSync('js/herramientas-periciales.js', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(html, /id="tab-herramientas"/);
+  assert.match(html, /id="escalaDenominador"/);
+  assert.match(html, /id="medidaPlanoCm"/);
+  assert.match(html, /id="medidaRealM"/);
+  assert.match(html, /data-control-calidad/);
+  assert.match(html, /data-termino-tecnico/);
+  assert.match(core, /'mispericias', 'herramientas'/);
+  assert.match(tools, /plan \* escala \/ 100/);
+  assert.match(tools, /actualizarConversorUnidades/);
+  assert.match(tools, /actualizarControlCalidad/);
+  assert.match(tools, /filtrarBibliotecaTecnica/);
+  assert.match(auth, /herramientas-periciales\.js\?v=20261230-tools-v1/);
+});
