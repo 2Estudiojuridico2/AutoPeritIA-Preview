@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v12/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v13/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /categoriesAllowed = tarea === 'consulta'/);
@@ -1741,6 +1741,15 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   assert.match(html, /value="pendiente" selected/);
   assert.match(html, /Marco normativo de la función pericial/);
   assert.match(html, /Plazos vinculados a la actuación pericial/);
+  for (const id of [
+    'tech-calzada','tech-carril','tech-banquina','tech-interseccion',
+    'tech-sentido-circulacion','tech-orientacion-vehicular','tech-posicion-relativa',
+    'tech-punto-referencia','tech-marca-arrastre','tech-marca-roce','tech-rayado',
+    'tech-fisura','tech-fragmentacion','tech-pliegue','tech-intrusion',
+    'tech-desalineacion','tech-medicion','tech-registro-fotografico',
+    'razonamiento-trazabilidad','razonamiento-medicion','razonamiento-limitacion',
+    'razonamiento-reproducibilidad'
+  ]) assert.ok(library.includes("id:'" + id + "'"), 'Falta ficha base: ' + id);
 });
 
 test('el flujo principal tiene tres etapas y conserva el croquis como módulo independiente', () => {
