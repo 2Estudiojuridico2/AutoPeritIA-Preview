@@ -266,21 +266,19 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // Beta feedback: each approved operator may submit reports only for their own account.
-    // Reports are readable by active administrators; users cannot alter or delete submitted reports.
+    // Beta feedback: envío voluntario y sin identificadores de cuenta.
+    // Solo operadores aprobados pueden crear reportes; únicamente administradores pueden leerlos.
     match /betaReports/{reportId} {
       allow create: if canUseAccount(request.auth.uid)
         && request.resource.data.keys().hasOnly([
-          'uid', 'username', 'displayName', 'category', 'severity', 'module',
+          'privacyConsent', 'category', 'severity', 'module',
           'description', 'appVersion', 'deviceClass', 'browserFamily', 'status', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'username', 'displayName', 'category', 'severity', 'module',
+          'privacyConsent', 'category', 'severity', 'module',
           'description', 'appVersion', 'deviceClass', 'browserFamily', 'status', 'createdAt'
         ])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.username == get(userPath(request.auth.uid)).data.username
-        && request.resource.data.displayName == get(userPath(request.auth.uid)).data.displayName
+        && request.resource.data.privacyConsent == true
         && request.resource.data.category in ['funcionamiento', 'datos', 'fotografias', 'croquis', 'sincronizacion', 'ia', 'interfaz', 'otro']
         && request.resource.data.severity in ['baja', 'media', 'alta', 'bloqueante']
         && request.resource.data.module is string
