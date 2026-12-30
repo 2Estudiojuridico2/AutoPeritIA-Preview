@@ -1782,9 +1782,13 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
   assert.doesNotMatch(api.retrieve('Norma de prueba'), /Norma de prueba/);
   api.add({
     category: 'normativa', title: 'Norma validada de prueba', summary: 'Regla procesal simulada',
-    source: 'Fuente oficial simulada', jurisdiction: 'CABA', verifiedAt: '2026-12-30', status: 'validado'
+    source: 'https://example.invalid/fuente-oficial', jurisdiction: 'CABA', verifiedAt: '2026-12-30', status: 'validado'
   });
   assert.match(api.retrieve('Norma validada de prueba'), /Norma validada de prueba/);
+  assert.throws(() => api.add({
+    category: 'plazos', title: 'Plazo sin fuente', summary: 'Regla sin respaldo',
+    source: 'Referencia sin URL', jurisdiction: 'CABA', status: 'validado'
+  }), /fuente|categoría|contenido/i);
   const ficha = api.add({
     category: 'glosario', title: 'Ficha versionable', summary: 'Primera versión',
     source: 'Fuente técnica', status: 'pendiente'
