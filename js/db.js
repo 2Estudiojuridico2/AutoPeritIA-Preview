@@ -318,45 +318,51 @@ async function calcularHuellaJSONSHA256(valor) {
   if (typeof TextEncoder === 'undefined') throw new Error('TextEncoder no está disponible para verificar la integridad.');
   const hash=crearSHA256Incremental();
   const encoder=new TextEncoder();
-  let bytesProcesados=0;
-  const emitir=texto=>{
+  let bytesDesdeCesion=0;
+  const emitir=async texto=>{
     const tamano=16384;
     for(let inicio=0;inicio<texto.length;){
       let fin=Math.min(texto.length,inicio+tamano);
       const ultimo=texto.charCodeAt(fin-1);
       if(fin<texto.length && ultimo>=0xD800 && ultimo<=0xDBFF) fin--;
-      hash.update(encoder.encode(texto.slice(inicio,fin)));
-      bytesProcesados+=fin-inicio;
+      const bytes=encoder.encode(texto.slice(inicio,fin));
+      hash.update(bytes);
+      bytesDesdeCesion+=bytes.length;
       inicio=fin;
+      // Ceder periódicamente al navegador para que la importación no congele
+      // la interfaz mientras verifica un expediente fotográfico voluminoso.
+      if(bytesDesdeCesion>=1048576){
+        bytesDesdeCesion=0;
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
     }
   };
   const recorrer=async dato=>{
-    if(dato===null){emitir('null');return;}
+    if(dato===null){await emitir('null');return;}
     const tipo=typeof dato;
     if(tipo==='string'){
-      const serializado=JSON.stringify(dato);
-      emitir(serializado);
+      await emitir(JSON.stringify(dato));
       return;
     }
     if(tipo==='number'||tipo==='boolean'){
-      emitir(JSON.stringify(dato));
+      await emitir(JSON.stringify(dato));
       return;
     }
     if(Array.isArray(dato)){
-      emitir('[');
-      for(let i=0;i<dato.length;i++){if(i)emitir(',');await recorrer(dato[i]);}
-      emitir(']');
+      await emitir('[');
+      for(let i=0;i<dato.length;i++){if(i)await emitir(',');await recorrer(dato[i]);}
+      await emitir(']');
       return;
     }
     if(tipo==='object'){
-      emitir('{');
+      await emitir('{');
       const claves=Object.keys(dato);
       for(let i=0;i<claves.length;i++){
-        if(i)emitir(',');
-        emitir(JSON.stringify(claves[i]));emitir(':');
+        if(i)await emitir(',');
+        await emitir(JSON.stringify(claves[i]));await emitir(':');
         await recorrer(dato[claves[i]]);
       }
-      emitir('}');
+      await emitir('}');
       return;
     }
     throw new Error('El registro contiene un valor no representable en JSON; no se puede verificar su integridad.');
