@@ -64,6 +64,7 @@ Campos:
 - Fuente identificable.
 - Jurisdicción.
 - Fecha de verificación.
+- Para plazos: artículo, duración, unidad, evento inicial, regla de cómputo, suspensiones y excepciones.
 - Estado: pendiente, validado, histórico o derogado.
 - Alcance: institucional o personal.
 
