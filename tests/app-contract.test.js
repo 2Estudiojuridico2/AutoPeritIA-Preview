@@ -962,7 +962,9 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
     Date, Math, JSON, String, Number, Array, Set, Object, encodeURIComponent,
     IDBKeyRange: { only: value => ({ value }) }, queueMicrotask
   };
+  const readerStart = dbSource.indexOf('async function leerJSONDesdeArchivo(file)');
   const codigo = dbSource.slice(helperStart, helperEnd) +
+    dbSource.slice(readerStart, importStart) +
     dbSource.slice(importStart) +
     '\nglobalThis.__importar = importarBackupJSON;';
   vm.runInNewContext(codigo, sandbox);
@@ -2021,7 +2023,7 @@ test('la importación de fotografías decodifica Data URL sin copias atob/Uint8A
   assert.match(attachments, /await respuesta\.blob\(\)/);
   assert.match(attachments, /await dataUrlABlob\(dataUrl\)/);
   assert.doesNotMatch(attachments, /const binario = atob\(/);
-  assert.match(auth, /adjuntos-local\.js\?v=20261230-memory-decode-v1/);
+  assert.match(auth, /adjuntos-local\.js\?v=20261230-memory-decode-v3/);
 });
 
 
@@ -2030,8 +2032,8 @@ test('el lector JSON nativo conserva el array individual y rechaza archivos dañ
   const inicio = source.indexOf('async function leerJSONDesdeArchivo(file)');
   const fin = source.indexOf('async function importarBackupJSON(event)', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el lector JSON.');
-  const sandbox = { Response, Blob, FileReader, JSON, Promise, Error };
-  vm.runInNewContext(source.slice(inicio, fin) + '\\nglobalThis.__leer = leerJSONDesdeArchivo;', sandbox);
+  const sandbox = { Response, Blob, JSON, Promise, Error };
+  vm.runInNewContext(source.slice(inicio, fin) + '\nglobalThis.__leer = leerJSONDesdeArchivo;', sandbox);
   const contenido = '[{"id":1,"texto":"comilla \\" interna","fotos":[{"dataUrl":"data:image/jpeg;base64,AAAA"}]}]';
   const archivo = new Blob([contenido], { type: 'application/json' });
   const resultado = await sandbox.__leer(archivo);
