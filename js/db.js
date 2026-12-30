@@ -1884,7 +1884,11 @@ function importarBackupJSON(event) {
       // entre la preparación del respaldo y la escritura efectiva en IndexedDB.
       const tx = db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite");
       const store = tx.objectStore("informes");
-      const reqExistentes = store.getAll();
+      // Recorrer los registros existentes uno por vez y conservar solo metadatos
+      // necesarios para identidad/conflictos. getAll() copiaba a RAM todos los
+      // informes históricos, incluidos Data URL de fotografías de bases legadas,
+      // aunque se importara un único JSON desde el celular.
+      const reqExistentes = store.openCursor();
       let existentes = null;
       let eliminacionesLocales = null;
       let consultasCompletas = false;
@@ -2092,8 +2096,26 @@ function importarBackupJSON(event) {
         }
       };
 
-      reqExistentes.onsuccess = () => {
-        existentes = reqExistentes.result || [];
+      existentes = [];
+      reqExistentes.onsuccess = evento => {
+        const cursor = evento.target.result;
+        if (cursor) {
+          const registro = cursor.value || {};
+          existentes.push({
+            id: registro.id,
+            identidadRegistro: registro.identidadRegistro,
+            idConflictoOrigen: registro.idConflictoOrigen,
+            firmaConflictoOrigen: registro.firmaConflictoOrigen,
+            numInforme: registro.numInforme,
+            sumario: registro.sumario,
+            fechaInformeInput: registro.fechaInformeInput,
+            anioNumeracionCOP: registro.anioNumeracionCOP,
+            periodoNumeracionCOP: registro.periodoNumeracionCOP,
+            actualizadoEn: registro.actualizadoEn
+          });
+          cursor.continue();
+          return;
+        }
         aplicarImportacion();
       };
       reqExistentes.onerror = () => {
