@@ -4,6 +4,7 @@
 
   const numero = valor => {
     const limpio = String(valor ?? '').trim().replace(',', '.');
+    if (!limpio) return NaN;
     const resultado = Number(limpio);
     return Number.isFinite(resultado) ? resultado : NaN;
   };
