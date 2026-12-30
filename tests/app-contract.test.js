@@ -692,7 +692,7 @@ test('la restauración valida sellos SHA-256 y mantiene compatibilidad heredada'
     window: { crypto: webcrypto },
     localStorage: { getItem: () => '1' },
     Date, Math, JSON, String, Array, Set, encodeURIComponent,
-    TextEncoder, Uint8Array
+    TextEncoder, Uint8Array, setTimeout
   };
   const api = [
     'obtenerClaveNaturalPericia',
