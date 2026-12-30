@@ -73,7 +73,7 @@ Las fichas personales se almacenan bajo la clave aislada por operador. El motor 
 ## 5. Límites de conocimiento y seguridad
 
 - Las fichas iniciales institucionales son criterios técnicos/editoriales de elaboración propia y glosario orientativo.
-- Se incorporaron referencias oficiales iniciales a Ley 24.449, Ley CABA 2.148, Ley CABA 2.303 y Ley Nacional 23.984. Permanecen en estado pendiente y no se recuperan para el prompt IA. La Ley 2.303 tiene referencias de arts. 136 a 143 para revisión profesional. No se activan normas, jurisprudencia ni plazos como contenido vigente hasta completar verificación de fuente primaria, jurisdicción, texto consolidado, reformas y fecha de corte.
+- Se incorporaron referencias oficiales iniciales a Ley 24.449, Ley CABA 2.148, Ley CABA 2.303, Ley Nacional 23.984 (régimen residual/transitorio) y Ley 27.063 (CPPF). Permanecen en estado pendiente y no se recuperan para el prompt IA. La Ley 2.303 tiene referencias de arts. 136 a 143 para revisión profesional. La Ley 23.984 figura como derogada con posible continuidad transitoria por art. 5 de la Ley 27.063; el CPPF tiene implementación progresiva por jurisdicción. No se activan normas, jurisprudencia ni plazos como contenido vigente hasta completar verificación de fuente primaria, jurisdicción, texto consolidado, reformas y fecha de corte.
 - Una ficha de biblioteca no constituye evidencia del caso.
 - La IA no puede inferir daños, mediciones, velocidades, trayectorias, causalidad, secuencia ni atribución de roles a partir de conocimiento general.
 - Los documentos y fichas personales no se comparten entre operadores por defecto.
