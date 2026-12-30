@@ -284,7 +284,7 @@ function guardarApiKey() {
 }
 
 function cambiarTab(tab, btnEl) {
-  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos'].forEach(t => {
+  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
   });
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -301,7 +301,8 @@ function cambiarTab(tab, btnEl) {
     }
   });
 }
-  if (tab === 'basedatos') renderizarBD();
+  if (tab === 'basedatos') renderizarBD('basedatos');
+  if (tab === 'mispericias') renderizarBD('mispericias');
   if (tab === 'elevacion') actualizarNotaElevacion();
 
   const etapas = {
