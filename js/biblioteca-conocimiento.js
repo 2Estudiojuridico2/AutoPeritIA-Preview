@@ -39,8 +39,13 @@
     { id:'formalismo-concision', category:'formalismo', title:'Cohesión y economía expresiva', summary:'Ordenar cada párrafo mediante identificación del elemento, ubicación y característica constatada. Evitar repeticiones, fórmulas vacías y conectores que sugieran causalidad o secuencia no acreditadas.', tags:['estilo','cohesión','claridad'], source:'Criterio editorial institucional AutoPeritIA', status:'validado', scope:'institucional' },
     { id:'razonamiento-secuencia', category:'razonamiento', title:'Secuencia del razonamiento pericial', summary:'Organizar el análisis en objeto del examen, elementos disponibles, observaciones, características técnicas, análisis, limitaciones y conclusiones. La conclusión debe derivar de premisas expresas y verificables.', tags:['método','análisis','conclusión'], source:'Marco metodológico orientativo de elaboración propia', status:'validado', scope:'institucional' },
     { id:'razonamiento-no-inferencia', category:'razonamiento', title:'Límite inferencial', summary:'Los daños materiales, una posición final o un vestigio aislado no determinan por sí solos velocidad, dirección de fuerza, secuencia de contactos, causalidad ni atribución de roles. Requerir evidencia y método específicos.', tags:['inferencia','daños','dinámica'], source:'Criterio de rigor técnico-pericial de elaboración propia', status:'validado', scope:'institucional' },
-    { id:'razonamiento-correspondencia', category:'razonamiento', title:'Correspondencia entre elementos', summary:'Una correspondencia entre daños, piezas o vestigios requiere comparar características observables suficientes y explicitar las limitaciones. La semejanza genérica no acredita identidad ni contacto entre elementos.', tags:['comparación','daños','correspondencia'], source:'Criterio de rigor técnico-pericial de elaboración propia', status:'validado', scope:'institucional' }
-  ];
+    { id:'razonamiento-correspondencia', category:'razonamiento', title:'Correspondencia entre elementos', summary:'Una correspondencia entre daños, piezas o vestigios requiere comparar características observables suficientes y explicitar las limitaciones. La semejanza genérica no acredita identidad ni contacto entre elementos.', tags:['comparación','daños','correspondencia'], source:'Criterio de rigor técnico-pericial de elaboración propia', status:'validado', scope:'institucional' },
+    { id:'legal-ley-24449', category:'normativa', title:'Ley Nacional 24.449 — Tránsito', summary:'Marco nacional de tránsito y seguridad vial. Su ámbito de aplicación, adhesiones y relación con la normativa local deben analizarse según la jurisdicción concreta. No asumir aplicación automática e íntegra a todo supuesto en CABA.', tags:['tránsito','seguridad vial','normativa nacional'], source:'https://www.argentina.gob.ar/normativa/nacional/ley-24449-818/actualizacion', jurisdiction:'Nación / jurisdicciones adheridas', status:'pendiente', scope:'institucional' },
+    { id:'legal-ley-2148', category:'normativa', title:'Ley CABA 2.148 — Código de Tránsito y Transporte', summary:'Aprueba el Código de Tránsito y Transporte de la Ciudad Autónoma de Buenos Aires. El Boletín Oficial informa texto actualizado con fecha de actualización 28/07/2025 y consolidación por Ley 6.764. Verificar reformas posteriores antes de aplicarlo como vigente.', tags:['CABA','tránsito','transporte','normativa local'], source:'https://boletinoficial.buenosaires.gob.ar/normativaba/norma/95322', jurisdiction:'Ciudad Autónoma de Buenos Aires', status:'pendiente', scope:'institucional' },
+    { id:'legal-ley-2303', category:'procedimiento', title:'Ley CABA 2.303 — Código Procesal Penal', summary:'Código Procesal Penal de CABA. La compilación JURISTECA informa modificaciones posteriores, incluidas las Leyes 6.905 y 6.925 publicadas en enero de 2026. Para actividad pericial, revisar especialmente arts. 136 a 143: oportunidad, designación, intervención de partes, plazo fijado por Fiscalía, conservación, contenido del dictamen y deber de reserva. No convertir el plazo de tres días para proponer perito de parte en un plazo general de presentación del informe.', tags:['CABA','proceso penal','peritos','dictamen','plazos'], source:'https://juristeca.jusbaires.gob.ar/compilacion-normativa-juristeca/ley-2303/', jurisdiction:'Ciudad Autónoma de Buenos Aires', status:'pendiente', scope:'institucional' },
+    { id:'legal-ley-23984', category:'procedimiento', title:'Ley Nacional 23.984 — Código Procesal Penal de la Nación', summary:'Código Procesal Penal de la Nación con disposiciones sobre peritos, entre ellas arts. 253 a 267. Su aplicación debe verificarse según jurisdicción y régimen procesal vigente; no utilizarlo por defecto en actuaciones de CABA ni confundir sus plazos con los del CPP CABA o el CPPF.', tags:['Nación','proceso penal','peritos','dictamen','plazos'], source:'https://www.argentina.gob.ar/normativa/nacional/ley-23984-383/actualizacion', jurisdiction:'Nación — aplicación sujeta a régimen procesal de cada jurisdicción', status:'pendiente', scope:'institucional' }
+
+  ];  ];
 
   const storageKey = () => typeof window.autoperitiaStorageKey === 'function'
     ? window.autoperitiaStorageKey(STORAGE_KEY) : STORAGE_KEY;
@@ -135,7 +140,18 @@
       const body = document.createElement('p');
       body.textContent = item.summary;
       const source = document.createElement('small');
-      source.textContent = 'Fuente: ' + item.source + (item.jurisdiction ? ' · Jurisdicción: ' + item.jurisdiction : '') + (item.verifiedAt ? ' · Verificada: ' + item.verifiedAt : '');
+      source.append('Fuente: ');
+      if (/^https:\/\//i.test(item.source)) {
+        const link = document.createElement('a');
+        link.href = item.source;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Consultar fuente oficial';
+        source.appendChild(link);
+      } else {
+        source.append(document.createTextNode(item.source));
+      }
+      source.append(document.createTextNode((item.jurisdiction ? ' · Jurisdicción: ' + item.jurisdiction : '') + (item.verifiedAt ? ' · Verificada: ' + item.verifiedAt : '')));
       card.append(title, meta, body, source);
       list.appendChild(card);
     });
