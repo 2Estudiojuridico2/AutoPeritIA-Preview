@@ -1675,10 +1675,10 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   assert.match(html, /id="importarModeloPersonal"/);
   assert.match(models, /autoperitia_modelos_periciales_v1/);
   assert.match(models, /window\.autoperitiaStorageKey/);
-  assert.match(models, /MAX_VERSIONES\s*=\s*20/);
+  assert.match(models, /MAX_VERSIONES\\s*=\\s*10/);
   assert.match(models, /restaurarVersionModeloPersonal/);
   assert.match(models, /AutoPeritIA\.ModeloPericialPersonal/);
-  assert.match(auth, /modelos-periciales\.js\?v=20261230-modelos-v2/);
+  assert.match(auth, /modelos-periciales\\.js\\?v=20261230-modelos-v3/);
 });
 
 
