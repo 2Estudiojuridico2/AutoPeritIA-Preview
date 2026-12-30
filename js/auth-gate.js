@@ -5,7 +5,7 @@ import { firebaseConfig, recaptchaSiteKey, firebaseConfigEstaCompleta } from './
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js';
-import { getFirestore, doc, getDoc, addDoc, collection, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, addDoc, collection, setDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 
 const TERMS_VERSION = '2026-12-22-v3';
 const APP_SCRIPTS = [
@@ -147,6 +147,23 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
           schemaVersion: 1,
           models,
           updatedAt: serverTimestamp()
+        });
+      },
+      fusionar: async fusionar => {
+        const referencia = doc(db, 'tenants', uidSeguro, 'settings', 'personalModels');
+        return runTransaction(db, async transaccion => {
+          const snapshot = await transaccion.get(referencia);
+          const datos = snapshot.exists() ? snapshot.data() : { schemaVersion: 1, models: [] };
+          if (datos.schemaVersion !== 1 || !Array.isArray(datos.models)) {
+            throw new Error('El formato de la biblioteca en la nube no es compatible.');
+          }
+          const modelos = fusionar(datos.models);
+          transaccion.set(referencia, {
+            schemaVersion: 1,
+            models: modelos,
+            updatedAt: serverTimestamp()
+          });
+          return modelos;
         });
       }
     });
