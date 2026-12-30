@@ -177,6 +177,7 @@
       if (modelo.versiones.length > MAX_VERSIONES) modelo.versiones = modelo.versiones.slice(-MAX_VERSIONES);
       modelo.actualizadoEn = ahora;
       if (!guardarModelos(modelos)) return;
+      aplicarPlantillas(plantillas);
       alert('Se guardó la versión ' + modelo.versiones[modelo.versiones.length - 1].numero + ' de «' + modelo.nombre + '».');
       return;
     }
@@ -200,6 +201,7 @@
     modelos.push(modelo);
     if (!guardarModelos(modelos)) return;
     localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
+    aplicarPlantillas(plantillas);
     renderizarModelosPersonales();
     alert('Modelo personal creado y activado. Solo está disponible en esta cuenta y en este dispositivo.');
   }
