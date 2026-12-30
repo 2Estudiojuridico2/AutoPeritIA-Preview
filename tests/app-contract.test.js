@@ -1341,6 +1341,17 @@ test('la preparación Blob convierte imágenes, conserva huellas y no persiste D
     fotos: [{ id: 'foto-1', dataUrl: imagen, dataUrlOriginal: imagen }],
     croquisFijadoDataUrl: imagen
   };
+  const registroTemporal = {
+    id: 'pericia-liberacion',
+    fotos: [{ id: 'foto-liberacion', dataUrl: imagen, dataUrlOriginal: imagen }],
+    croquisFijadoDataUrl: imagen
+  };
+  await api.prepararRegistroParaPersistencia(registroTemporal, { liberarDataUrlOrigen: true });
+  assert.equal(registroTemporal.fotos[0].dataUrl, undefined);
+  assert.equal(registroTemporal.fotos[0].dataUrlOriginal, undefined);
+  assert.equal(registroTemporal.croquisFijadoDataUrl, undefined,
+    'La importación debe liberar las cadenas Base64 ya convertidas a Blob.');
+
   const preparado = await api.prepararRegistroParaPersistencia(registroOriginal);
   const preparadoRepetido = await api.prepararRegistroParaPersistencia(registroOriginal);
   assert.strictEqual(preparadoRepetido.adjuntos[0].blob, preparado.adjuntos[0].blob,
