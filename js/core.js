@@ -314,10 +314,9 @@ function cambiarTab(tab, btnEl) {
   const etapas = {
     editor: ['Informe técnico', 'Completá los datos y el relevamiento'],
     anexo: ['Registro fotográfico', 'Cargá y clasificá las imágenes del relevamiento'],
-    croquis: ['Croquis vectorial', 'Representá el escenario y los elementos relevados'],
     elevacion: ['Documentación y cierre', 'Revisá la nota de elevación y los documentos de remisión']
   };
-  const orden = ['editor', 'anexo', 'croquis', 'elevacion'];
+  const orden = ['editor', 'anexo', 'elevacion'];
   const indice = orden.indexOf(tab);
   const progreso = document.querySelector('.workflow-progress');
   if (progreso) progreso.hidden = indice < 0;
@@ -870,7 +869,11 @@ ${document.getElementById('notasExtra').value || 'Ninguna.'}
     try {
       texto = await window.AutoPeritIAAI.generate({
         ...aiConfig,
-        systemPrompt: [SYSTEM_PROMPT, window.AutoPeritIAAccidentologiaKnowledge?.getReportPrompt?.() || ''].filter(Boolean).join('\n\n'),
+        systemPrompt: [
+          SYSTEM_PROMPT,
+          window.AutoPeritIAAccidentologiaKnowledge?.getReportPrompt?.() || '',
+          window.AutoPeritIABiblioteca?.retrieve?.(datosUsuario, 'redaccion') || ''
+        ].filter(Boolean).join('\n\n'),
         userPrompt: datosUsuario,
         signal: controlador.signal
       });
