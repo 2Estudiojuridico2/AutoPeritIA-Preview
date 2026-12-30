@@ -159,7 +159,11 @@
 
   async function prepararRegistroParaPersistencia(registro) {
     if (!registro || registro.id == null) throw new Error('No se puede preparar un registro sin identificador.');
-    const preparado = clonarRegistro(registro);
+    // Copia superficial: las Data URL pueden ocupar cientos de MB. Clonar
+    // recursivamente el registro duplicaba todas las cadenas Base64 antes de
+    // convertirlas a Blob. Los únicos objetos que se modifican aquí (fotos y
+    // referencias) se copian individualmente durante el recorrido.
+    const preparado = { ...registro };
     const referenciasPrevias = Number(preparado.versionAlmacenamientoAdjuntos) === 1
       ? (preparado.referenciasAdjuntos || {})
       : {};
