@@ -85,21 +85,8 @@
   function sugerirAsignacion(texto) {
     const lineas = normalizarTexto(texto).split('\n');
     const bloques = { encabezado: [], objetos: [], remision: [] };
-    let actual = '';
-    let detectados = 0;
-    lineas.forEach(linea => {
-      const categoria = clasificarEncabezado(linea);
-      if (categoria) {
-        actual = categoria;
-        detectados++;
-        bloques[actual].push(linea);
-      } else if (actual) {
-        bloques[actual].push(linea);
-      } else {
-        bloques.objetos.push(linea);
-      }
-    });
-    if (!detectados) {
+    const primeraSeccion = lineas.findIndex(linea => Boolean(clasificarEncabezado(linea)));
+    if (primeraSeccion < 0) {
       return {
         encabezado: '',
         objetos: lineas.join('\n').slice(0, 10000),
@@ -107,6 +94,17 @@
         advertencia: 'No se reconocieron títulos de sección con suficiente certeza. El texto completo se ubicó provisionalmente en «Objetos / desarrollo» para que lo distribuyas manualmente.'
       };
     }
+    bloques.encabezado.push(...lineas.slice(0, primeraSeccion));
+    let actual = 'encabezado';
+    let detectados = 0;
+    lineas.slice(primeraSeccion).forEach(linea => {
+      const categoria = clasificarEncabezado(linea);
+      if (categoria) {
+        actual = categoria;
+        detectados++;
+      }
+      bloques[actual].push(linea);
+    });
     return {
       encabezado: bloques.encabezado.join('\n').trim().slice(0, 10000),
       objetos: bloques.objetos.join('\n').trim().slice(0, 10000),
