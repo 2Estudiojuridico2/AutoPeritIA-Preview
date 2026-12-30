@@ -5,9 +5,6 @@
   let peer = null;
   let canal = null;
   let transferenciaEntrante = null;
-  const TAMANO_FRAGMENTO_TRANSFERENCIA = 12 * 1024;
-  const MAX_FRAGMENTOS_TRANSFERENCIA = 8192;
-  const MAX_BYTES_TRANSFERENCIA = TAMANO_FRAGMENTO_TRANSFERENCIA * MAX_FRAGMENTOS_TRANSFERENCIA;
 
   function estado(texto, error) {
     const nodo = document.getElementById('estadoVinculacionPeritIA');
