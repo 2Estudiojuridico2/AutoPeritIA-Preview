@@ -1774,7 +1774,9 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
   };
   vm.runInNewContext(source, sandbox);
   const api = windowStub.AutoPeritIABiblioteca;
-  assert.ok(api.list().length >= 22);
+  assert.ok(api.list().length >= 23);
+  assert.ok(api.list().some(item => item.id === 'legal-ley-27063' && item.status === 'pendiente'));
+  assert.match(api.list().find(item => item.id === 'legal-ley-23984').summary, /fue derogado/);
   assert.doesNotMatch(api.retrieve('Ley Nacional 24.449 tránsito'), /Ley Nacional 24\.449/);
   api.add({
     category: 'normativa', title: 'Norma de prueba', summary: 'Regla procesal simulada',
