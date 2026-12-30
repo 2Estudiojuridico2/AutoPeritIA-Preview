@@ -182,7 +182,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
       catch (_) { logout.disabled = false; }
     });
     document.body.appendChild(logout);
-    instalarReporteBeta(profile, uidSeguro);
+    instalarReporteBeta();
   } catch (error) {
     console.error('No se pudo iniciar AutoPeritIA:', error);
     mostrarPantallaAcceso('No se pudo iniciar el entorno', 'Un componente no pudo cargarse. Actualizá la página; tus datos locales no fueron modificados.', true);
@@ -192,7 +192,7 @@ async function iniciarAplicacion(profile, uid, isAdmin) {
 }
 
 
-function instalarReporteBeta(profile, uid) {
+function instalarReporteBeta() {
   if (document.getElementById('autoperitiaBetaReportButton')) return;
   const button = document.createElement('button');
   button.id = 'autoperitiaBetaReportButton';
@@ -205,7 +205,7 @@ function instalarReporteBeta(profile, uid) {
   dialog.innerHTML = `
     <form id="autoperitiaBetaReportForm">
       <h2 style="margin:0 0 8px;font-size:1.25rem">Reporte de prueba beta</h2>
-      <p style="color:#bfd0e2;margin:0 0 14px">Describí qué estabas haciendo y qué ocurrió. No incluyas datos personales, API Keys ni información identificatoria de una pericia real.</p>
+      <p style="color:#bfd0e2;margin:0 0 14px">El envío es voluntario. Solo se remiten la categoría del problema, el módulo, la gravedad y datos técnicos del navegador/dispositivo. No se adjuntan tu UID, usuario, nombre, informes, fotos, croquis, COP, sumarios, dominios ni ubicaciones. No incluyas esos datos en la descripción.</p>
       <label style="display:block;margin:10px 0 5px" for="betaReportCategory">Área afectada</label>
       <select id="betaReportCategory" required style="width:100%;padding:10px;border-radius:8px">
         <option value="funcionamiento">Funcionamiento general</option><option value="datos">Guardado o datos</option><option value="fotografias">Fotografías y adjuntos</option><option value="croquis">Croquis</option><option value="sincronizacion">Respaldo o sincronización</option><option value="ia">Inteligencia artificial</option><option value="interfaz">Pantalla o navegación</option><option value="otro">Otro</option>
@@ -215,7 +215,8 @@ function instalarReporteBeta(profile, uid) {
         <option value="baja">Baja — detalle menor</option><option value="media" selected>Media — dificulta una tarea</option><option value="alta">Alta — impide completar una tarea</option><option value="bloqueante">Bloqueante — impide continuar o pone datos en riesgo</option>
       </select>
       <label style="display:block;margin:10px 0 5px" for="betaReportDescription">¿Qué ocurrió? ¿Qué pasos lo provocaron?</label>
-      <textarea id="betaReportDescription" required minlength="15" maxlength="2500" rows="6" style="width:100%;padding:10px;border-radius:8px;resize:vertical" placeholder="1. Qué estabas haciendo…&#10;2. Qué esperabas que ocurriera…&#10;3. Qué ocurrió realmente…"></textarea>
+      <textarea id="betaReportDescription" required minlength="15" maxlength="2500" rows="6" style="width:100%;padding:10px;border-radius:8px;resize:vertical" placeholder="Describí el comportamiento técnico sin identificar una actuación ni a personas…"></textarea>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0;color:#d9e9f7"><input type="checkbox" id="betaReportPrivacyConsent" required style="margin-top:3px"> Autorizo el envío voluntario de este reporte técnico y declaro que no contiene datos personales ni información de una pericia real.</label>
       <p id="betaReportStatus" role="status" aria-live="polite" style="min-height:22px;color:#b9d8ee"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
         <button type="button" id="betaReportCancel" style="padding:10px 14px;border-radius:8px">Cancelar</button>
@@ -233,6 +234,7 @@ function instalarReporteBeta(profile, uid) {
     const submit = dialog.querySelector('#betaReportSubmit');
     const description = dialog.querySelector('#betaReportDescription').value.trim();
     if (description.length < 15) { status.textContent = 'Describí el problema con al menos 15 caracteres.'; return; }
+    if (!dialog.querySelector('#betaReportPrivacyConsent')?.checked) { status.textContent = 'Necesitás autorizar expresamente el envío del reporte técnico.'; return; }
     submit.disabled = true;
     status.textContent = 'Enviando reporte…';
     const ua = navigator.userAgent || '';
@@ -241,9 +243,7 @@ function instalarReporteBeta(profile, uid) {
     const visibleTab = [...document.querySelectorAll('[id^="tab-"]')].find(element => !element.classList.contains('hidden'));
     try {
       await addDoc(collection(db, 'betaReports'), {
-        uid,
-        username: String(profile.username || '').slice(0, 24),
-        displayName: String(profile.displayName || '').slice(0, 100),
+        privacyConsent: true,
         category: dialog.querySelector('#betaReportCategory').value,
         severity: dialog.querySelector('#betaReportSeverity').value,
         module: String(visibleTab?.id || 'general').slice(0, 80),
