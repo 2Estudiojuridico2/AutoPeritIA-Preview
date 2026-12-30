@@ -1797,3 +1797,19 @@ test('la navegación agrupa gestión y conserva módulos independientes sin expo
   assert.match(html, /id="navHerramientas"/);
   assert.match(html, /cambiarTab\('croquis', this\).*fuera del flujo principal/);
 });
+
+
+test('el informe y las fotografías agrupan las opciones secundarias sin retirar sus acciones', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  assert.match(html, /<details class="contextual-options">\s*<summary>＋ Notas adicionales y dictado de campo/);
+  assert.match(html, /id="notasExtra"/);
+  assert.match(html, /<summary>Más exportaciones y anexos/);
+  assert.match(html, /descargarWordSoloAnexo\(\)/);
+  assert.match(html, /descargarWordSoloCroquis\(\)/);
+  assert.match(html, /<details class="contextual-options photo-layout-settings">/);
+  assert.match(html, /id="fotosPorPagina"/);
+  assert.match(html, /id="altoFotoMM"/);
+  assert.match(html, /id="columnasFoto"/);
+  assert.match(styles, /\.contextual-options/);
+});
