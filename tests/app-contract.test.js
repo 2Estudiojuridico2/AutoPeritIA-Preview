@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v11/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v12/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /categoriesAllowed = tarea === 'consulta'/);
@@ -1950,4 +1950,25 @@ test('las fichas de plazos exigen disposición, duración, evento inicial y regl
   assert.match(library, /item\.category === 'plazos' && item\.status === 'validado'/);
   assert.match(library, /item\.computation/);
   assert.match(html, /Regla de cómputo, suspensiones y excepciones/);
+});
+
+
+test('la biblioteca y el motor IA se limitan a la función técnico-científica pericial', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  const knowledge = fs.readFileSync('js/ai-accidentologia-knowledge.js', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(html, /Biblioteca técnico-pericial y marco jurídico aplicable/);
+  assert.match(html, /Marco normativo de la función pericial/);
+  assert.match(html, /Jurisprudencia sobre función pericial/);
+  assert.match(html, /Plazos vinculados a la actuación pericial/);
+  assert.match(html, /no brinda estrategia judicial ni sustituye decisiones de fiscales o magistrados/i);
+  assert.match(library, /El operador actúa como auxiliar técnico, no como magistrado, fiscal ni director del proceso/);
+  assert.match(library, /Excluí estrategia litigiosa, valoración jurisdiccional de la prueba/);
+  assert.match(library, /solo se utilizan para identificar obligaciones, garantías y condiciones que afecten directamente la actuación del auxiliar técnico/);
+  assert.match(knowledge, /El perito no es magistrado, fiscal, órgano decisor ni director del proceso/);
+  assert.match(knowledge, /No redactes como abogado litigante ni como representante de una parte/);
+  assert.match(knowledge, /designación, convocatoria, acceso, examen, preservación de elementos/);
+  assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
+  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v12'));
 });
