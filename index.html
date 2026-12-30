@@ -707,12 +707,17 @@
         <button type="button" class="btn-success" id="exportarModeloPersonal" disabled>Exportar modelo (.json)</button>
         <label class="btn-voice modelo-import-label" for="importarModeloPersonal">Importar modelo (.json)<input type="file" id="importarModeloPersonal" accept=".json,application/json" hidden></label>
       </div>
+      <div class="modelos-version-controls">
+        <label for="selectorVersionModeloPersonal">Historial de versiones</label>
+        <select id="selectorVersionModeloPersonal"><option value="">Sin versiones</option></select>
+        <button type="button" class="btn-voice" id="restaurarVersionModeloPersonal" disabled>Restaurar versión seleccionada</button>
+      </div>
       <p id="estadoModeloPersonal" class="modelo-personal-status" role="status" aria-live="polite">Cargando modelos de esta cuenta…</p>
       <p class="modelo-personal-note"><strong>Privacidad y alcance:</strong> los modelos se guardan localmente bajo el identificador de esta cuenta. No se comparten con otros operadores ni se sincronizan todavía entre dispositivos. La importación/exportación utiliza el formato JSON propio de AutoPeritIA; la lectura automática de documentos DOCX/PDF se incorporará en una etapa posterior.</p>
     </section>
     <h2>
       <span>Configuración del modelo activo</span>
-      <button type="button" class="btn-success" style="flex:0 0 auto;" onclick="guardarModeloPersonalActualDesdeEditor()">💾 Guardar modelo / versión</button>
+      <button type="button" class="btn-success" style="flex:0 0 auto;" onclick="window.AutoPeritIAModelos?.guardar()">💾 Guardar modelo / versión</button>
     </h2>
     <div>
       <label>Encabezado Institucional:</label>
