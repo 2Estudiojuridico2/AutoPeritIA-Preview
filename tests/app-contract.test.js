@@ -1679,3 +1679,21 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   assert.match(models, /AutoPeritIA\.ModeloPericialPersonal/);
   assert.match(auth, /modelos-periciales\.js\?v=20261230-modelos-v2/);
 });
+
+
+test('el feedback beta es voluntario y no transmite identificadores personales', () => {
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  const rules = fs.readFileSync('firebase/firestore.rules', 'utf8');
+  const inicio = auth.indexOf('function instalarReporteBeta()');
+  const fin = auth.indexOf('async function validarCuenta', inicio);
+  assert.ok(inicio >= 0 && fin > inicio);
+  const flujo = auth.slice(inicio, fin);
+  assert.match(flujo, /betaReportPrivacyConsent/);
+  assert.match(flujo, /privacyConsent:\s*true/);
+  assert.doesNotMatch(flujo, /username:/);
+  assert.doesNotMatch(flujo, /displayName:/);
+  assert.doesNotMatch(flujo, /\n\s*uid,/);
+  assert.match(rules, /Beta feedback: envío voluntario y sin identificadores de cuenta/);
+  assert.match(rules, /request\.resource\.data\.privacyConsent == true/);
+  assert.doesNotMatch(rules.slice(rules.indexOf('match \/betaReports'), rules.indexOf('// Plans and quotas')), /'uid'|'username'|'displayName'/);
+});
