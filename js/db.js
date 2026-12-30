@@ -1812,7 +1812,7 @@ async function leerJSONDesdeArchivo(file) {
 
   const procesarTexto = texto => {
     if (!inicioDetectado) {
-      const primerNoBlanco = texto.search(/\\S/);
+      const primerNoBlanco = texto.search(/\S/);
       if (primerNoBlanco < 0) {
         textoEnvolvente += texto;
         return;
@@ -1838,11 +1838,11 @@ async function leerJSONDesdeArchivo(file) {
     for (let i = 0; i < texto.length; i++) {
       const caracter = texto[i];
       if (arrayCerrado) {
-        if (!/\\s/.test(caracter)) throw new Error('El JSON contiene contenido después del array de pericias.');
+        if (!/\s/.test(caracter)) throw new Error('El JSON contiene contenido después del array de pericias.');
         continue;
       }
       if (!elementoActivo) {
-        if (/\\s/.test(caracter)) continue;
+        if (/\s/.test(caracter)) continue;
         if (caracter === ',') {
           if (esperaElemento) throw new Error('El array JSON contiene un separador inesperado.');
           esperaElemento = true;
@@ -1867,7 +1867,7 @@ async function leerJSONDesdeArchivo(file) {
       elementoTexto += caracter;
       if (dentroCadena) {
         if (escape) escape = false;
-        else if (caracter === '\\\\') escape = true;
+        else if (caracter === '\\') escape = true;
         else if (caracter === '"') dentroCadena = false;
         continue;
       }
@@ -1917,9 +1917,9 @@ async function importarBackupJSON(event) {
   }
 
   let datos;
-    let esTransferenciaDispositivos = false;
-    let eliminacionesTransferidas = [];
-    try {
+  let esTransferenciaDispositivos = false;
+  let eliminacionesTransferidas = [];
+  try {
       datos = await leerJSONDesdeArchivo(file);
       if (!Array.isArray(datos) && datos && typeof datos === 'object' &&
           datos.aplicacion === 'AutoPeritIA' &&
