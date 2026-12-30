@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v4/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v5/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /item\.status === 'validado'/);
@@ -1827,4 +1827,20 @@ test('la consulta jurídico-documental IA se limita a fichas validadas y adviert
   assert.match(library, /No uses memoria general/);
   assert.match(library, /No calcules vencimientos sin fecha inicial/);
   assert.match(library, /signal: controller\.signal/);
+});
+
+
+test('la biblioteca permite importar PDF y DOCX localmente sin convertirlos en conocimiento validado', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  const importer = fs.readFileSync('js/modelos-importador.js', 'utf8');
+  assert.match(html, /id="archivoBibliotecaDocumento"/);
+  assert.match(html, /accept="\.pdf,\.docx/);
+  assert.match(html, /id="estadoImportacionBiblioteca"/);
+  assert.match(library, /async function importarDocumento\(event\)/);
+  assert.match(library, /AutoPeritIAImportador\?\.leerTexto/);
+  assert.match(library, /status: 'pendiente'/);
+  assert.match(importer, /async function leerTextoDocumento\(archivo\)/);
+  assert.match(importer, /leerTexto: leerTextoDocumento/);
+  assert.match(importer, /MAX_FILE_BYTES = 12 \* 1024 \* 1024/);
 });
