@@ -205,7 +205,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .tabs .mobile-tools-menu-items { position: absolute; z-index: 130; min-width: 220px; padding: 8px; border: 1px solid var(--ap-line); border-radius: 12px; background: #102238; box-shadow: 0 12px 30px #0007; }
   .tabs ~ .workflow-progress, .tabs ~ .estado-trabajo, .tabs ~ .workspace-dashboard,
   .tabs ~ .notice-box, .tabs ~ .ai-settings, .tabs ~ #tab-editor, .tabs ~ #tab-anexo,
-  .tabs ~ #tab-croquis, .tabs ~ #tab-elevacion, .tabs ~ #tab-plantillas, .tabs ~ #tab-basedatos, .tabs ~ #tab-mispericias {
+  .tabs ~ #tab-croquis, .tabs ~ #tab-elevacion, .tabs ~ #tab-plantillas, .tabs ~ #tab-basedatos, .tabs ~ #tab-mispericias, .tabs ~ #tab-herramientas {
     width: 100%;
     margin-left: 0;
   }
