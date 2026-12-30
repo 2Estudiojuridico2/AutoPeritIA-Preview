@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v3/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v4/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /item\.status === 'validado'/);
@@ -1812,4 +1812,19 @@ test('el informe y las fotografías agrupan las opciones secundarias sin retirar
   assert.match(html, /id="altoFotoMM"/);
   assert.match(html, /id="columnasFoto"/);
   assert.match(styles, /\.contextual-options/);
+});
+
+
+test('la consulta jurídico-documental IA se limita a fichas validadas y advierte privacidad', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  assert.match(html, /id="consultaBibliotecaPregunta"/);
+  assert.match(html, /id="btnConsultarBiblioteca"/);
+  assert.match(html, /id="consultaBibliotecaResultado"/);
+  assert.match(html, /No ingreses datos identificatorios, información reservada/);
+  assert.match(library, /async function consultarIA\(\)/);
+  assert.match(library, /Respondé exclusivamente con el contenido de las fichas validadas/);
+  assert.match(library, /No uses memoria general/);
+  assert.match(library, /No calcules vencimientos sin fecha inicial/);
+  assert.match(library, /signal: controller\.signal/);
 });
