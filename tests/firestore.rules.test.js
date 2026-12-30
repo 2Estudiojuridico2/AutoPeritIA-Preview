@@ -670,6 +670,11 @@ test('el acceso al tenant exige simultáneamente identidad propia, correo verifi
   }).firestore();
 
   await assertSucceeds(setDoc(doc(approved, 'tenants', 'cliente-aprobado', 'settings', 'preferencias'), { theme: 'dark' }));
+  await assertSucceeds(setDoc(doc(approved, 'tenants', 'cliente-aprobado', 'settings', 'personalModels'), {
+    schemaVersion: 1, models: [{ id: 'modelo-a', nombre: 'Modelo propio', versiones: [] }]
+  }));
+  await assertSucceeds(getDoc(doc(approved, 'tenants', 'cliente-aprobado', 'settings', 'personalModels')));
+  await assertFails(getDoc(doc(other, 'tenants', 'cliente-aprobado', 'settings', 'personalModels')));
   await assertSucceeds(setDoc(doc(approved, 'tenants', 'cliente-aprobado', 'records', 'pericia-1'), { title: 'Propia' }));
   await assertFails(getDoc(doc(unverified, 'tenants', 'cliente-aprobado', 'records', 'pericia-1')));
   await assertFails(getDoc(doc(pending, 'tenants', 'cliente-pendiente', 'settings', 'preferencias')));
