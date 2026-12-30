@@ -385,3 +385,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .herramienta-panel-wide { grid-column:auto; }
   .herramientas-local-tag { align-self:flex-start; }
 }
+
+/* Modelos periciales personales: biblioteca aislada por cuenta y control de versiones. */
+.modelos-personales-panel { margin-bottom:20px; padding:17px; border:1px solid rgba(66,200,245,.28); border-radius:13px; background:linear-gradient(130deg,rgba(16,47,72,.9),rgba(10,27,44,.96)); }
+.modelos-personales-head h2 { margin:5px 0; color:#eef8ff; font-size:1.15rem; }
+.modelos-personales-head p { margin:0; color:#a8bfd3; font-size:.82rem; line-height:1.5; }
+.modelos-personales-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:15px; }
+.modelos-personales-controls label,.modelos-version-controls label { display:block; margin-bottom:5px; color:#cbdced; font-size:.8rem; font-weight:700; }
+.modelos-personales-controls input,.modelos-personales-controls select,.modelos-version-controls select { width:100%; min-height:40px; padding:8px 10px; border:1px solid rgba(132,169,201,.34); border-radius:8px; color:#f2f8ff; background:#091a2b; }
+.modelos-personales-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.modelos-personales-actions button,.modelo-import-label { min-height:39px; padding:8px 11px; font-size:.78rem; }
+.modelo-import-label { display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(132,169,201,.34); border-radius:8px; color:#e7f3ff; background:#1b344c; cursor:pointer; }
+.modelo-import-label:hover { background:#244563; }
+.modelos-version-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,auto) auto; align-items:end; gap:9px; margin-top:13px; }
+.modelos-version-controls label { grid-column:1/-1; margin:0; }
+.modelos-version-controls button { min-height:40px; padding:8px 11px; font-size:.78rem; }
+.modelo-personal-status { margin:12px 0 0; color:#9de6ff; font-size:.8rem; }
+.modelo-personal-note { margin:10px 0 0; color:#9eb4ca; font-size:.75rem; line-height:1.55; }
+.mis-modelos-workspace > h2 { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+@media (max-width:760px) {
+  .modelos-personales-controls,.modelos-version-controls { grid-template-columns:minmax(0,1fr); }
+  .modelos-version-controls label { grid-column:auto; }
+  .modelos-personales-actions button,.modelo-import-label { flex:1 1 100%; }
+  .mis-modelos-workspace > h2 { align-items:flex-start; flex-direction:column; }
+}
