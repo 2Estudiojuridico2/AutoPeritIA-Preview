@@ -14,6 +14,7 @@ const APP_SCRIPTS = [
   { src: './js/ai-accidentologia-knowledge.js?v=20261222-irureta-knowledge-v1' },
   { src: './js/corrector.js?v=20261222-byok-v2' },
   { src: './js/core.js?v=20261230-mispericias-tab-v2' },
+  { src: './js/herramientas-periciales.js?v=20261230-tools-v1' },
   { src: './js/croquis.js?v=20261220-auditoria-robustez-v1' },
   { src: './js/croquis-vectorial.js?v=20261224-infinite-canvas-v1' },
   { src: './js/export.js?v=20261228-report-rules-v1' },
