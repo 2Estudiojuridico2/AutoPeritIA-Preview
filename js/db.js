@@ -969,67 +969,88 @@ function actualizarContadorBD() {
   };
 }
 
-function renderizarBD() {
+function renderizarBD(vista = 'basedatos') {
   if (!db) return;
+  const esMisPericias = vista === 'mispericias';
+  const idBuscador = esMisPericias ? 'buscadorMisPericias' : 'buscadorDB';
+  const idLista = esMisPericias ? 'listaMisPericias' : 'listaBD';
   const escaparTexto = valor => typeof escapeHTML === 'function'
     ? escapeHTML(valor)
     : String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const filtro = document.getElementById('buscadorDB')?.value?.toLowerCase() || '';
+  const normalizarBusqueda = valor => String(valor ?? '')
+    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es-AR').trim();
+  const filtro = normalizarBusqueda(document.getElementById(idBuscador)?.value || '');
   const tx = db.transaction(["informes"], "readonly");
   const req = tx.objectStore("informes").getAll();
   req.onsuccess = () => {
-    const lista = document.getElementById('listaBD');
+    const lista = document.getElementById(idLista);
+    if (!lista) return;
     lista.innerHTML = '';
     const extraerNumeroCOP = registro => {
-      const valor = String(registro?.numInforme ?? '').trim();
-      const coincidencia = valor.match(/\d+/);
+      const coincidencia = String(registro?.numInforme ?? '').trim().match(/\\d+/);
       if (!coincidencia) return null;
       const numero = Number(coincidencia[0]);
       return Number.isFinite(numero) ? numero : null;
     };
-    const registros = req.result.sort((a, b) => {
+    const registrosOrdenados = req.result.slice().sort((a, b) => {
       const copA = extraerNumeroCOP(a);
       const copB = extraerNumeroCOP(b);
-      // Los COP numéricos van primero, de mayor a menor; los no numéricos quedan al final.
       if (copA == null && copB != null) return 1;
       if (copA != null && copB == null) return -1;
       if (copA != null && copB != null && copA !== copB) return copB - copA;
-      return (b.actualizadoEn || b.id) - (a.actualizadoEn || a.id);
-    }).filter(r =>
-      (r.numInforme || '').toLowerCase().includes(filtro) ||
-      (r.sumario || '').toLowerCase().includes(filtro) ||
-      (r.lugarHecho || '').toLowerCase().includes(filtro) ||
-      (r.textoFinal || '').toLowerCase().includes(filtro) ||
-      (Array.isArray(r.vehiculosList) && r.vehiculosList.some(v =>
-        [v?.dominio, v?.marcaModelo].some(valor => String(valor || '').toLowerCase().includes(filtro))
-      ))
-    );
+      const fechaA = Number(a.actualizadoEn || a.fechaCreacion || a.id) || 0;
+      const fechaB = Number(b.actualizadoEn || b.fechaCreacion || b.id) || 0;
+      return fechaB - fechaA;
+    });
+    const registros = registrosOrdenados.filter(r => {
+      if (!filtro) return true;
+      const vehiculos = Array.isArray(r.vehiculosList) ? r.vehiculosList.flatMap(v => [
+        v?.dominio, v?.marcaModelo, v?.tipo, v?.danos, v?.posicionFinal
+      ]) : [];
+      const textos = [
+        r.numInforme, r.sumario, obtenerAnioNumeracionCOP(r),
+        r.fechaInformeInput, r.fechaGuardado, r.lugarHecho, r.textoFinal,
+        r.caratula, r.comisaria, r.fiscalia, r.fiscaliaLibre,
+        r.consigna, r.ocularDetalle, r.notasExtra, r.estadoSync,
+        ...vehiculos
+      ];
+      return textos.some(valor => normalizarBusqueda(valor).includes(filtro));
+    });
 
+    if (esMisPericias) {
+      const contador = document.getElementById('misPericiasCount');
+      if (contador) contador.textContent = registros.length + (registros.length === 1 ? ' actuación' : ' actuaciones') +
+        (filtro ? ' · filtradas' : '');
+    }
     if (registros.length === 0) {
-      lista.innerHTML = '<p style="color:var(--muted);">No se encontraron informes guardados.</p>';
+      lista.innerHTML = '<p class="mispericias-empty">No se encontraron actuaciones con esos criterios.</p>';
       return;
     }
 
     registros.forEach(r => {
-      const esCampo = (r.estadoSync || '').includes('campo');
+      const esCampo = normalizarBusqueda(r.estadoSync).includes('campo');
       const badgeClass = esCampo ? 'badge-campo' : 'badge-pc';
       const div = document.createElement('div');
       div.className = 'db-item';
+      const anio = obtenerAnioNumeracionCOP(r);
+      const fecha = r.fechaInformeInput || r.fechaGuardado || 'Fecha no consignada';
+      const cantidadFotos = Array.isArray(r.fotos) ? r.fotos.length : 0;
+      const cantidadMarcas = (Array.isArray(r.croquisElementos) ? r.croquisElementos.length : 0) + (r.croquisFijadoDataUrl ? 1 : 0);
       div.innerHTML = `
         <div class="db-info">
-          <strong>Informe N° ${escaparTexto(r.numInforme || 'S/N')}/2026 • Sumario: ${escaparTexto(r.sumario || 'N/A')}</strong>
+          <strong>Informe N° ${escaparTexto(r.numInforme || 'S/N')}/${escaparTexto(anio)} · Sumario: ${escaparTexto(r.sumario || 'N/A')}</strong>
           <span class="badge-estado ${badgeClass}">${escaparTexto(r.estadoSync || 'Local')}</span>
-          <p>${escaparTexto(r.fechaGuardado)} | ${escaparTexto(r.origen || 'Dispositivo')} | ${escaparTexto(r.lugarHecho || 'Sin ubicación')} | 📷 ${r.fotos?.length || 0} fotos | 🗺️ ${(r.croquisElementos?.length || 0) + (r.croquisFijadoDataUrl ? 1 : 0)} marcas</p>
+          <p>Fecha: ${escaparTexto(fecha)} · ${escaparTexto(r.origen || 'Dispositivo')} · ${escaparTexto(r.lugarHecho || 'Sin ubicación')} · 📷 ${cantidadFotos} fotos · 🗺️ ${cantidadMarcas} marcas</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-primary" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="abrir">Abrir</button>
-          <button type="button" class="btn-success" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="exportar">Exportar</button>
-          <button type="button" class="btn-success" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="archivo">📦 Descargar carpeta completa (.ZIP)</button>
-          <button type="button" class="btn-danger" style="padding:6px 12px; font-size:0.82rem; min-width:auto;" data-accion-registro="eliminar">Eliminar</button>
+        <div class="db-item-actions">
+          <button type="button" class="btn-primary" data-accion-registro="abrir">Abrir / Continuar</button>
+          <button type="button" class="btn-success" data-accion-registro="exportar">Exportar JSON</button>
+          <button type="button" class="btn-success" data-accion-registro="archivo">📦 Descargar carpeta (.ZIP)</button>
+          <button type="button" class="btn-danger" data-accion-registro="eliminar">Eliminar</button>
         </div>
       `;
       const estadoArchivo = document.createElement("small");
-      estadoArchivo.style.cssText = "display:block;width:100%;margin-top:6px;color:var(--muted);";
+      estadoArchivo.className = "db-item-status";
       estadoArchivo.setAttribute("role", "status");
       estadoArchivo.setAttribute("aria-live", "polite");
       div.querySelector(".db-info").appendChild(estadoArchivo);
@@ -1038,7 +1059,8 @@ function renderizarBD() {
       const botonArchivo = div.querySelector('[data-accion-registro="archivo"]');
       botonArchivo.addEventListener("click", () => {
         if (typeof window.crearArchivoFotograficoPericial !== "function") {
-          estadoArchivo.textContent = "El módulo de archivo pericial todavía no está disponible. Recargá la aplicación."; return;
+          estadoArchivo.textContent = "El módulo de archivo pericial todavía no está disponible. Recargá la aplicación.";
+          return;
         }
         window.crearArchivoFotograficoPericial(r.id, estadoArchivo, botonArchivo);
       });
