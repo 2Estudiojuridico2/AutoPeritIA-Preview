@@ -240,6 +240,131 @@ async function calcularHuellaSHA256(contenido) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// SHA-256 incremental: permite verificar los JSON heredados v1 sin crear una
+// segunda cadena de ~90 MB ni un ArrayBuffer del mismo tamaño en memoria.
+function crearSHA256Incremental() {
+  const constantes = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const estado = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const bloque = new Uint8Array(64);
+  const palabras = new Uint32Array(64);
+  let usados = 0;
+  let bytesTotales = 0;
+
+  const rotar = (x,n) => (x >>> n) | (x << (32-n));
+  function comprimir(datos, inicio) {
+    for (let i=0;i<16;i++) {
+      const p=inicio+i*4;
+      palabras[i]=((datos[p]<<24)|(datos[p+1]<<16)|(datos[p+2]<<8)|datos[p+3])>>>0;
+    }
+    for (let i=16;i<64;i++) {
+      const x=palabras[i-15], y=palabras[i-2];
+      const s0=rotar(x,7)^rotar(x,18)^(x>>>3);
+      const s1=rotar(y,17)^rotar(y,19)^(y>>>10);
+      palabras[i]=(palabras[i-16]+s0+palabras[i-7]+s1)>>>0;
+    }
+    let a=estado[0],b=estado[1],c=estado[2],d=estado[3],e=estado[4],f=estado[5],g=estado[6],h=estado[7];
+    for(let i=0;i<64;i++){
+      const s1=rotar(e,6)^rotar(e,11)^rotar(e,25);
+      const ch=(e&f)^(~e&g);
+      const t1=(h+s1+ch+constantes[i]+palabras[i])>>>0;
+      const s0=rotar(a,2)^rotar(a,13)^rotar(a,22);
+      const maj=(a&b)^(a&c)^(b&c);
+      const t2=(s0+maj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    estado[0]=(estado[0]+a)>>>0;estado[1]=(estado[1]+b)>>>0;
+    estado[2]=(estado[2]+c)>>>0;estado[3]=(estado[3]+d)>>>0;
+    estado[4]=(estado[4]+e)>>>0;estado[5]=(estado[5]+f)>>>0;
+    estado[6]=(estado[6]+g)>>>0;estado[7]=(estado[7]+h)>>>0;
+  }
+  function update(datos) {
+    if (!(datos instanceof Uint8Array)) throw new TypeError('SHA-256 incremental requiere Uint8Array.');
+    bytesTotales += datos.length;
+    let posicion=0;
+    if(usados){
+      const tomar=Math.min(64-usados,datos.length);
+      bloque.set(datos.subarray(0,tomar),usados);usados+=tomar;posicion+=tomar;
+      if(usados===64){comprimir(bloque,0);usados=0;}
+    }
+    while(posicion+64<=datos.length){comprimir(datos,posicion);posicion+=64;}
+    if(posicion<datos.length){bloque.set(datos.subarray(posicion),0);usados=datos.length-posicion;}
+  }
+  function digest() {
+    const bits=bytesTotales*8;
+    bloque[usados++]=0x80;
+    if(usados>56){bloque.fill(0,usados);comprimir(bloque,0);usados=0;}
+    bloque.fill(0,usados,56);
+    const alto=Math.floor(bits/0x100000000), bajo=bits>>>0;
+    bloque[56]=(alto>>>24)&255;bloque[57]=(alto>>>16)&255;bloque[58]=(alto>>>8)&255;bloque[59]=alto&255;
+    bloque[60]=(bajo>>>24)&255;bloque[61]=(bajo>>>16)&255;bloque[62]=(bajo>>>8)&255;bloque[63]=bajo&255;
+    comprimir(bloque,0);
+    return Array.from(estado, n=>n.toString(16).padStart(8,'0')).join('');
+  }
+  return { update, digest };
+}
+
+// Reproduce exactamente el orden compacto de JSON.stringify para objetos
+// provenientes de JSON.parse, emitiendo fragmentos en vez del registro entero.
+async function calcularHuellaJSONSHA256(valor) {
+  if (typeof TextEncoder === 'undefined') throw new Error('TextEncoder no está disponible para verificar la integridad.');
+  const hash=crearSHA256Incremental();
+  const encoder=new TextEncoder();
+  let bytesProcesados=0;
+  const emitir=texto=>{
+    const tamano=16384;
+    for(let inicio=0;inicio<texto.length;){
+      let fin=Math.min(texto.length,inicio+tamano);
+      const ultimo=texto.charCodeAt(fin-1);
+      if(fin<texto.length && ultimo>=0xD800 && ultimo<=0xDBFF) fin--;
+      hash.update(encoder.encode(texto.slice(inicio,fin)));
+      bytesProcesados+=fin-inicio;
+      inicio=fin;
+    }
+  };
+  const recorrer=async dato=>{
+    if(dato===null){emitir('null');return;}
+    const tipo=typeof dato;
+    if(tipo==='string'){
+      const serializado=JSON.stringify(dato);
+      emitir(serializado);
+      return;
+    }
+    if(tipo==='number'||tipo==='boolean'){
+      emitir(JSON.stringify(dato));
+      return;
+    }
+    if(Array.isArray(dato)){
+      emitir('[');
+      for(let i=0;i<dato.length;i++){if(i)emitir(',');await recorrer(dato[i]);}
+      emitir(']');
+      return;
+    }
+    if(tipo==='object'){
+      emitir('{');
+      const claves=Object.keys(dato);
+      for(let i=0;i<claves.length;i++){
+        if(i)emitir(',');
+        emitir(JSON.stringify(claves[i]));emitir(':');
+        await recorrer(dato[claves[i]]);
+      }
+      emitir('}');
+      return;
+    }
+    throw new Error('El registro contiene un valor no representable en JSON; no se puede verificar su integridad.');
+  };
+  await recorrer(valor);
+  return hash.digest();
+}
+
 function validarEstructuraRegistroPericia(item) {
   const esIdValido = id =>
     (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) ||
@@ -340,10 +465,9 @@ async function verificarSelloIntegridadPericia(registroSellado) {
 
   // Los archivos heredados v1 conservan su verificación íntegra original.
   // Los nuevos v2 sellan metadatos aquí y verifican cada Blob tras prepararlo.
-  const contenidoSellado = sello.version === 1
-    ? JSON.stringify(registro)
-    : JSON.stringify(proyectarRegistroParaIntegridad(registro));
-  const huellaCalculada = await calcularHuellaSHA256(contenidoSellado);
+  const huellaCalculada = sello.version === 1
+    ? await calcularHuellaJSONSHA256(registro)
+    : await calcularHuellaSHA256(JSON.stringify(proyectarRegistroParaIntegridad(registro)));
   if (huellaCalculada.toLowerCase() !== sello.huella.toLowerCase()) {
     throw new Error('La huella SHA-256 no coincide. El archivo pudo haber sido alterado o dañado; no se importó ningún registro.');
   }
