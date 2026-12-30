@@ -1945,7 +1945,7 @@ async function importarBackupJSON(event) {
         const registro = datos[indice];
         // Capturar la firma antes de retirar del objeto las cadenas Base64.
         const firma = obtenerFirmaPericia(registro);
-        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
+        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro, { liberarDataUrlOrigen: true });
         const selloV2 = sellosV2.get(String(registro.id));
         if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
         paquete.firma = firma;
