@@ -516,3 +516,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .elevacion-preview-panel .paper-sheet { margin:8px auto; }
 @media (max-width:1100px) { .elevacion-workspace { grid-template-columns:1fr; } }
 @media (max-width:760px) { .elevacion-data-panel,.elevacion-preview-panel { padding:9px; } }
+
+.knowledge-deadline-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; min-width:0; margin:0; padding:12px; border:1px solid var(--ap-line); border-radius:9px; }
+.knowledge-deadline-fields legend { padding:0 6px; color:#9edcf1; font-size:.76rem; font-weight:750; }
+.knowledge-deadline-fields label { display:grid; gap:5px; color:#c6d8e8; font-size:.76rem; font-weight:650; }
+.knowledge-deadline-wide { grid-column:1/-1; }
+.knowledge-deadline-meta { display:block; margin-top:8px; color:#b4d7e9 !important; line-height:1.5 !important; }
+@media (max-width:760px) { .knowledge-deadline-fields { grid-template-columns:1fr; } .knowledge-deadline-wide { grid-column:auto; } }
