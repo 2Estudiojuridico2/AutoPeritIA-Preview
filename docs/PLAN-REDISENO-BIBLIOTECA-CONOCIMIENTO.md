@@ -71,7 +71,7 @@ Las fichas personales se almacenan bajo la clave aislada por operador. El motor 
 ## 5. Límites de conocimiento y seguridad
 
 - Las fichas iniciales institucionales son criterios técnicos/editoriales de elaboración propia y glosario orientativo.
-- No se incorporan todavía normas, jurisprudencia ni plazos como contenido jurídico vigente. Para ello se requiere fuente primaria, jurisdicción, texto aplicable, vigencia y fecha de verificación.
+- Se incorporaron referencias oficiales iniciales a Ley 24.449, Ley CABA 2.148, Ley CABA 2.303 y Ley Nacional 23.984. Permanecen en estado pendiente y no se recuperan para el prompt IA. La Ley 2.303 tiene referencias de arts. 136 a 143 para revisión profesional. No se activan normas, jurisprudencia ni plazos como contenido vigente hasta completar verificación de fuente primaria, jurisdicción, texto consolidado, reformas y fecha de corte.
 - Una ficha de biblioteca no constituye evidencia del caso.
 - La IA no puede inferir daños, mediciones, velocidades, trayectorias, causalidad, secuencia ni atribución de roles a partir de conocimiento general.
 - Los documentos y fichas personales no se comparten entre operadores por defecto.
