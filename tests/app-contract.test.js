@@ -1839,7 +1839,7 @@ test('la biblioteca permite importar PDF y DOCX localmente sin convertirlos en c
   assert.match(html, /id="estadoImportacionBiblioteca"/);
   assert.match(library, /async function importarDocumento\(event\)/);
   assert.match(library, /AutoPeritIAImportador\?\.leerTexto/);
-  assert.match(library, /status: 'pendiente'/);
+  assert.match(library, /status: item\.status \|\| 'pendiente'/);
   assert.match(importer, /async function leerTextoDocumento\(archivo\)/);
   assert.match(importer, /leerTexto: leerTextoDocumento/);
   assert.match(importer, /MAX_FILE_BYTES = 12 \* 1024 \* 1024/);
