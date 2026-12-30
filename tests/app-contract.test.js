@@ -314,18 +314,17 @@ test('el respaldo móvil conserva en una instantánea las pericias y sus elimina
     'El importador debe reconocer el sobre y aplicar sus marcas de eliminación.');
 });
 
-test('la transferencia directa limita memoria y valida cada fragmento recibido', () => {
+test('la transferencia directa procesa un expediente por vez y exige confirmación de la PC', () => {
   const source = fs.readFileSync('js/dispositivos.js', 'utf8');
-  assert.ok(source.includes('const MAX_FRAGMENTOS_TRANSFERENCIA = 8192'));
-  assert.ok(source.includes('const MAX_BYTES_TRANSFERENCIA = TAMANO_FRAGMENTO_TRANSFERENCIA * MAX_FRAGMENTOS_TRANSFERENCIA'));
-  assert.ok(source.includes('contenido.byteLength > MAX_BYTES_TRANSFERENCIA'),
-    'El emisor debe rechazar conjuntos superiores al límite antes de transmitir.');
-  assert.ok(source.includes('total < 1 || total > MAX_FRAGMENTOS_TRANSFERENCIA'),
-    'El receptor debe rechazar conteos de fragmentos inválidos o excesivos.');
-  assert.ok(source.includes('evento.data.byteLength > 8 + TAMANO_FRAGMENTO_TRANSFERENCIA'),
-    'El receptor debe validar el tamaño real de cada paquete binario.');
-  assert.ok(source.includes('Usá Google Drive para enviar este conjunto'),
-    'Debe ofrecerse una vía segura para conjuntos mayores sin truncar datos.');
+  assert.ok(source.includes('const MAX_BYTES_POR_PERICIA = 128 * 1024 * 1024'));
+  assert.ok(source.includes("tipo: 'transferencia-pericia'"));
+  assert.ok(source.includes('await esperarConfirmacion(secuencia)'));
+  assert.ok(source.includes("conexion.send('ACKREC"));
+  assert.ok(source.includes('hidratarRegistroDesdeAdjuntos(db, local)'));
+  assert.ok(source.includes('transferencia-eliminaciones'));
+  assert.ok(!source.includes('MAX_FRAGMENTOS_TRANSFERENCIA'));
+  assert.ok(!source.includes('hidratarRegistrosDesdeAdjuntos(db, datosLocales.registros)'),
+    'El emisor directo no debe hidratar y acumular todas las pericias.');
 });
 
 
@@ -515,20 +514,18 @@ test('las carpetas de exportacion y Drive usan el año de numeracion COP', () =>
 });
 
 
-test('una transferencia interrumpida o truncada nunca inicia la importación', () => {
+test('una transferencia truncada no se confirma y el receptor importa solo expedientes completos', () => {
   const source = fs.readFileSync('js/dispositivos.js', 'utf8');
-  const inicio = source.indexOf('function recibirMensaje(evento)');
+  const inicio = source.indexOf('async function recibirMensaje(evento)');
   const fin = source.indexOf('function copiarCodigo', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el receptor de transferencias.');
   const receptor = source.slice(inicio, fin);
-  assert.ok(receptor.includes("if (transferencia.recibidos !== transferencia.total)"),
-    'La transferencia incompleta debe detectarse antes de reconstruir el archivo.');
-  assert.ok(receptor.includes('La transferencia llegó incompleta. No se importó ningún dato.'),
-    'La interrupción debe terminar sin importar datos parciales.');
-  assert.ok(receptor.indexOf("if (tipo === 'END'") < receptor.indexOf('importarBackupJSON('),
-    'La importación solo puede comenzar después del mensaje END.');
-  assert.ok(receptor.includes('JSON.parse(json)'),
-    'El contenido reconstruido debe ser JSON válido antes de crear el archivo de importación.');
+  assert.ok(receptor.includes('actual.recibidos !== actual.bytes.length'),
+    'La recepción debe comprobar el tamaño exacto del expediente antes de importarlo.');
+  assert.ok(receptor.includes("p[0] === 'ENDREC'"));
+  assert.ok(receptor.includes('procesarPayloadRecibido(actual.bytes)'));
+  assert.ok(receptor.includes("canal?.send('ACKREC|"));
+  assert.ok(receptor.includes('BEGINREC'));
 });
 
 test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes de escribir', () => {
@@ -667,70 +664,16 @@ test('las funciones reales de identidad y conflicto preservan registros heredado
 });
 
 
-test('la recepción WebRTC real rechaza fragmentos incompletos y solo importa JSON completo', () => {
+test('el protocolo WebRTC usa ACK por expediente y no reconstruye un JSON global', () => {
   const source = fs.readFileSync('js/dispositivos.js', 'utf8');
-  const inicio = source.indexOf('  function recibirMensaje(evento) {');
-  const fin = source.indexOf('  function copiarCodigo()', inicio);
-  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo aislar el receptor WebRTC.');
-
-  const estados = [];
-  const importaciones = [];
-  class MockFile {
-    constructor(partes, nombre, opciones) {
-      this.partes = partes;
-      this.name = nombre;
-      this.type = opciones.type;
-    }
-  }
-  const sandbox = {
-    transferenciaEntrante: null,
-    TAMANO_FRAGMENTO_TRANSFERENCIA: 12 * 1024,
-    MAX_FRAGMENTOS_TRANSFERENCIA: 8192,
-    estado: (mensaje, error) => estados.push({ mensaje, error: Boolean(error) }),
-    importarBackupJSON: evento => importaciones.push(evento),
-    File: MockFile, ArrayBuffer, Uint8Array, DataView, TextDecoder, JSON, String, Number
-  };
-  vm.runInNewContext(
-    source.slice(inicio, fin) +
-      '\nglobalThis.__recibir = recibirMensaje; globalThis.__transferencia = () => transferenciaEntrante;',
-    sandbox
-  );
-
-  const paquete = (id, indice, contenido) => {
-    const datos = new TextEncoder().encode(contenido);
-    const bloque = new Uint8Array(8 + datos.length);
-    const vista = new DataView(bloque.buffer);
-    vista.setUint32(0, id);
-    vista.setUint32(4, indice);
-    bloque.set(datos, 8);
-    return bloque.buffer;
-  };
-
-  sandbox.__recibir({ data: 'BEGIN|7|2' });
-  sandbox.__recibir({ data: paquete(7, 0, '[1,') });
-  sandbox.__recibir({ data: 'END|7' });
-  assert.equal(importaciones.length, 0, 'Una transferencia incompleta nunca debe importarse.');
-  assert.match(estados.at(-1).mensaje, /incompleta/i);
-
-  sandbox.__recibir({ data: 'BEGIN|8|2' });
-  sandbox.__recibir({ data: paquete(8, 0, '{"ok":') });
-  sandbox.__recibir({ data: paquete(8, 1, 'true}') });
-  sandbox.__recibir({ data: 'END|8' });
-  assert.equal(importaciones.length, 1, 'El JSON completo debe iniciar una sola importación.');
-  assert.equal(importaciones[0].target.files[0].name, 'Transferencia_AutoPeritIA.json');
-
-  sandbox.__recibir({ data: 'BEGIN|9|2' });
-  sandbox.__recibir({ data: paquete(9, 0, '[]') });
-  sandbox.__recibir({ data: paquete(9, 0, '[]') });
-  sandbox.__recibir({ data: 'END|9' });
-  assert.equal(importaciones.length, 1, 'Un fragmento duplicado no debe completar la transferencia.');
-  assert.match(estados.at(-1).mensaje, /incompleta/i);
-
-  sandbox.__recibir({ data: 'BEGIN|10|1' });
-  sandbox.__recibir({ data: paquete(10, 0, 'esto no es JSON') });
-  sandbox.__recibir({ data: 'END|10' });
-  assert.equal(importaciones.length, 1, 'Un contenido no parseable nunca debe importarse.');
-  assert.match(estados.at(-1).mensaje, /no se pudo procesar/i);
+  assert.match(source, /async function recibirMensaje\(evento\)/);
+  assert.match(source, /async function procesarPayloadRecibido\(bytes\)/);
+  assert.match(source, /actual\.recibidos !== actual\.bytes\.length/);
+  assert.match(source, /await procesarPayloadRecibido\(actual\.bytes\)/);
+  assert.match(source, /ACKREC\|/);
+  assert.match(source, /await esperarConfirmacion\(secuencia\)/);
+  assert.match(source, /new Uint8Array\(tam\)/);
+  assert.doesNotMatch(source, /new Uint8Array\(longitud\)/);
 });
 
 
@@ -1329,7 +1272,7 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(db, /const registro = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos\(db, registroLeido, \{ incluirOriginales: true \}\)/);
   assert.match(db, /const informesCompletos = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistrosDesdeAdjuntos/);
   assert.match(db, /informes: informesCompletos/);
-  assert.match(dispositivos, /const registros = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistrosDesdeAdjuntos/);
+  assert.match(dispositivos, /hidratarRegistroDesdeAdjuntos\(db, local\)/);
   const inicioDrive = drive.indexOf('async function obtenerInstantaneaLocalDrive()');
   const finDrive = drive.indexOf('function obtenerIdDispositivo()', inicioDrive);
   assert.ok(inicioDrive >= 0 && finDrive > inicioDrive);
