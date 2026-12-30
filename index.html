@@ -691,10 +691,28 @@
   </div>
 
   <!-- PESTAÑA 5: PLANTILLAS -->
-  <div id="tab-plantillas" class="card hidden">
+  <div id="tab-plantillas" class="card hidden mis-modelos-workspace">
+    <section class="modelos-personales-panel" aria-labelledby="modelosPersonalesTitle">
+      <div class="modelos-personales-head">
+        <div><span class="workspace-eyebrow">ESPACIO INDIVIDUAL · POR OPERADOR</span><h2 id="modelosPersonalesTitle">Mis modelos periciales</h2>
+          <p>Creá modelos propios, conservá versiones y activá uno sin modificar las configuraciones de otros operadores.</p></div>
+      </div>
+      <div class="modelos-personales-controls">
+        <div><label for="selectorModeloPersonal">Modelo guardado</label><select id="selectorModeloPersonal"><option value="">Todavía no hay modelos personales</option></select></div>
+        <div><label for="nombreModeloPersonal">Nombre para un modelo nuevo</label><input type="text" id="nombreModeloPersonal" maxlength="100" placeholder="Ej.: Informe técnico · formato propio"></div>
+      </div>
+      <div class="modelos-personales-actions">
+        <button type="button" class="btn-primary" id="guardarModeloPersonal">＋ Guardar como modelo / nueva versión</button>
+        <button type="button" class="btn-voice" id="activarModeloPersonal">Activar seleccionado</button>
+        <button type="button" class="btn-success" id="exportarModeloPersonal" disabled>Exportar modelo (.json)</button>
+        <label class="btn-voice modelo-import-label" for="importarModeloPersonal">Importar modelo (.json)<input type="file" id="importarModeloPersonal" accept=".json,application/json" hidden></label>
+      </div>
+      <p id="estadoModeloPersonal" class="modelo-personal-status" role="status" aria-live="polite">Cargando modelos de esta cuenta…</p>
+      <p class="modelo-personal-note"><strong>Privacidad y alcance:</strong> los modelos se guardan localmente bajo el identificador de esta cuenta. No se comparten con otros operadores ni se sincronizan todavía entre dispositivos. La importación/exportación utiliza el formato JSON propio de AutoPeritIA; la lectura automática de documentos DOCX/PDF se incorporará en una etapa posterior.</p>
+    </section>
     <h2>
-      <span>Configuración de Textos Genéricos</span>
-      <button type="button" class="btn-success" style="flex:0 0 auto;" onclick="guardarPlantillasGenericas()">💾 Guardar Configuración</button>
+      <span>Configuración del modelo activo</span>
+      <button type="button" class="btn-success" style="flex:0 0 auto;" onclick="guardarModeloPersonalActualDesdeEditor()">💾 Guardar modelo / versión</button>
     </h2>
     <div>
       <label>Encabezado Institucional:</label>
