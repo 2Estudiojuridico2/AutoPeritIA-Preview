@@ -1712,11 +1712,12 @@ test('los modelos personales admiten importación DOCX/PDF y sincronización pri
   assert.match(importer, /mammoth/);
   assert.match(importer, /pdfjsLib/);
   assert.match(importer, /arrayBuffer\(\)/);
-  assert.match(importer, /No se envía a Firebase/);
+  assert.match(importer, /no se envía a Firebase/);
   assert.match(models, /importarDesdeDocumento/);
   assert.match(models, /combinarBibliotecas/);
   assert.match(models, /nube\.fusionar/);
   assert.match(auth, /runTransaction/);
+  assert.ok(auth.includes('modelos-importador.js?v=20261230-importador-v1'));
   assert.match(auth, /tenants', uidSeguro, 'settings', 'personalModels'/);
   assert.match(rules, /match \/tenants\/\{uid\}\/settings\/\{document=\*\*\}/);
 });
