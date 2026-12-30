@@ -1739,8 +1739,8 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   assert.match(html, /id="tab-biblioteca"/);
   assert.match(html, /name="verifiedAt" type="date"/);
   assert.match(html, /value="pendiente" selected/);
-  assert.match(html, /normativa jurídica|Normativa jurídica/);
-  assert.match(html, /Plazos procesales/);
+  assert.match(html, /Marco normativo de la función pericial/);
+  assert.match(html, /Plazos vinculados a la actuación pericial/);
 });
 
 test('el flujo principal tiene tres etapas y conserva el croquis como módulo independiente', () => {
