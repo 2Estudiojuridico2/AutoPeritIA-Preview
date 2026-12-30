@@ -158,9 +158,54 @@
     if (status) status.textContent = rows.length + ' fichas visibles · ' + SEED.length + ' institucionales iniciales · ' + leerPersonales().length + ' personales';
   }
 
+  async function consultarIA() {
+    const pregunta = String(document.getElementById('consultaBibliotecaPregunta')?.value || '').trim();
+    const salida = document.getElementById('consultaBibliotecaResultado');
+    const estado = document.getElementById('consultaBibliotecaEstado');
+    const boton = document.getElementById('btnConsultarBiblioteca');
+    if (pregunta.length < 12) {
+      if (estado) estado.textContent = 'Escribí una consulta concreta de al menos 12 caracteres.';
+      return;
+    }
+    if (!window.AutoPeritIAAI?.getConfig || !window.AutoPeritIAAI?.generate) {
+      if (estado) estado.textContent = 'El motor IA no está disponible. Recargá la aplicación.';
+      return;
+    }
+    const controller = new AbortController();
+    if (boton) boton.disabled = true;
+    if (estado) estado.textContent = 'Consultando únicamente el conocimiento validado disponible…';
+    if (salida) salida.textContent = '';
+    const timer = setTimeout(() => controller.abort(), 90000);
+    try {
+      const config = window.AutoPeritIAAI.getConfig();
+      const contexto = recuperar(pregunta, 'consulta');
+      const respuesta = await window.AutoPeritIAAI.generate({
+        ...config,
+        systemPrompt: [
+          'Actuá como asistente de consulta jurídico-documental para un profesional. Respondé exclusivamente con el contenido de las fichas validadas incluidas en el contexto. No uses memoria general ni completes artículos, fechas, plazos, jurisprudencia o requisitos que no aparezcan en esas fichas.',
+          'Si el contexto no contiene una fuente validada y suficiente, indicá expresamente que la biblioteca aún no dispone de respaldo verificado para responder. No inventes ni extrapoles. Diferenciá jurisdicciones y advertí si el alcance de la fuente es limitado.',
+          'No calcules vencimientos sin fecha inicial, regla de cómputo, calendario aplicable y eventuales suspensiones. No reemplaces la consulta al texto oficial ni el criterio del profesional.',
+          contexto
+        ].join('\n\n'),
+        userPrompt: 'Consulta jurídico-documental: ' + pregunta,
+        signal: controller.signal
+      });
+      if (salida) salida.textContent = String(respuesta || '').trim() || 'El motor no devolvió contenido.';
+      if (estado) estado.textContent = 'Consulta finalizada. Revisá las fuentes y el alcance de la respuesta.';
+    } catch (error) {
+      if (estado) estado.textContent = error?.name === 'AbortError'
+        ? 'La consulta superó 90 segundos y fue cancelada.'
+        : (error?.message || 'No se pudo completar la consulta.');
+    } finally {
+      clearTimeout(timer);
+      if (boton) boton.disabled = false;
+    }
+  }
+
   function inicializar() {
     ['buscarBibliotecaConocimiento','filtroBibliotecaCategoria'].forEach(id =>
       document.getElementById(id)?.addEventListener('input', renderizar));
+    document.getElementById('btnConsultarBiblioteca')?.addEventListener('click', consultarIA);
     document.getElementById('formNuevaFichaBiblioteca')?.addEventListener('submit', event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -183,7 +228,8 @@
     list: obtenerTodas,
     retrieve: recuperar,
     add: agregar,
-    render: renderizar
+    render: renderizar,
+    consultar: consultarIA
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicializar, { once:true });
   else inicializar();
