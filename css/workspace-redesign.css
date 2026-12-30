@@ -152,7 +152,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   outline: 2px solid var(--ap-cyan);
   outline-offset: 2px;
 }
-#tab-editor, #tab-anexo, #tab-croquis, #tab-elevacion, #tab-plantillas, #tab-basedatos, #tab-mispericias {
+#tab-editor, #tab-anexo, #tab-croquis, #tab-elevacion, #tab-plantillas, #tab-basedatos, #tab-mispericias, #tab-herramientas {
   scroll-margin-top: 18px;
 }
 @media (min-width: 1240px) {
@@ -180,7 +180,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .tabs ~ #tab-croquis,
   .tabs ~ #tab-elevacion,
   .tabs ~ #tab-plantillas,
-  .tabs ~ #tab-basedatos, .tabs ~ #tab-mispericias {
+  .tabs ~ #tab-basedatos, .tabs ~ #tab-mispericias, .tabs ~ #tab-herramientas {
     width: calc(100% - 244px);
     margin-left: 244px;
   }
