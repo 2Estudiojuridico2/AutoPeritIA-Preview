@@ -54,7 +54,15 @@ Alcance: Preview exclusivamente. Producción no se modifica. El croquis se manti
 
 Vistas de gestión y apoyo: Biblioteca de conocimiento, Mis pericias, Base / Sync, Herramientas profesionales y Modelos personales. El Laboratorio IA conserva su acceso independiente. El croquis queda fuera de la secuencia principal.
 
-## 4. Principio rector: función auxiliar técnico-científica\n\nAutoPeritIA está destinada a asistir la actividad técnico-científica pericial. El operador interviene como auxiliar técnico dentro de su competencia y del requerimiento institucional. No actúa como magistrado, fiscal, órgano decisor, director del proceso ni representante de una parte.\n\nLa biblioteca jurídica no será una base de litigación ni de práctica judicial general. Incorporará normas, jurisprudencia y procedimientos solo cuando aporten reglas que incidan directamente en la intervención pericial: designación o convocatoria, acceso al lugar o a los elementos, condiciones de examen, preservación y cadena de custodia cuando corresponda, participación técnica, deber de reserva, documentación, comunicación de resultados y plazos expresamente aplicables al auxiliar.\n\nQuedan fuera de la asistencia pericial: estrategia litigiosa, teoría del caso, alegatos, impugnaciones, valoración jurisdiccional de prueba, determinación de responsabilidad, recomendaciones sobre decisiones judiciales y asesoramiento a las partes. Las cuestiones jurídicas se explican como marco de la actuación técnica, no se convierten en conclusiones del informe.\n\n## 5. Modelo de fichas de conocimiento
+## 4. Principio rector: función auxiliar técnico-científica
+
+AutoPeritIA está destinada a asistir la actividad técnico-científica pericial. El operador interviene como auxiliar técnico dentro de su competencia y del requerimiento institucional. No actúa como magistrado, fiscal, órgano decisor, director del proceso ni representante de una parte.
+
+La biblioteca jurídica no será una base de litigación ni de práctica judicial general. Incorporará normas, jurisprudencia y procedimientos solo cuando aporten reglas que incidan directamente en la intervención pericial: designación o convocatoria, acceso al lugar o a los elementos, condiciones de examen, preservación y cadena de custodia cuando corresponda, participación técnica, deber de reserva, documentación, comunicación de resultados y plazos expresamente aplicables al auxiliar.
+
+Quedan fuera de la asistencia pericial: estrategia litigiosa, teoría del caso, alegatos, impugnaciones, valoración jurisdiccional de prueba, determinación de responsabilidad, recomendaciones sobre decisiones judiciales y asesoramiento a las partes. Las cuestiones jurídicas se explican como marco de la actuación técnica, no se convierten en conclusiones del informe.
+
+## 5. Modelo de fichas de conocimiento
 
 Campos:
 - Identificador estable.
@@ -97,6 +105,8 @@ Las fichas personales se almacenan bajo la clave aislada por operador. El motor 
 - El formato institucional A4, Times New Roman 12 e interlineado 1,5 se conserva.
 - Las herramientas secundarias siguen accesibles.
 - La biblioteca personal no se mezcla con la de otros operadores.
-- La IA utiliza solo fichas validadas y relevantes, conserva los hechos y respeta el alcance pericial.\n- La IA nunca adopta el rol de magistrado, fiscal, litigante ni director del proceso.\n- Las normas se incorporan únicamente para explicar obligaciones, garantías y condiciones que afecten directamente la actuación técnico-pericial.
+- La IA utiliza solo fichas validadas y relevantes, conserva los hechos y respeta el alcance pericial.
+- La IA nunca adopta el rol de magistrado, fiscal, litigante ni director del proceso.
+- Las normas se incorporan únicamente para explicar obligaciones, garantías y condiciones que afecten directamente la actuación técnico-pericial.
 - Las normas y plazos siempre muestran jurisdicción, fuente y vigencia.
 - Las pruebas automáticas pasan y las pruebas manuales en dispositivos reales se documentan por separado.
