@@ -49,12 +49,12 @@
   </div>
 
   <div class="tabs" role="navigation" aria-label="Navegación principal">
-    <button type="button" class="tab-btn active" onclick="cambiarTab('editor', this)">📝 Informe técnico</button>
+    <button type="button" id="navInforme" class="tab-btn active" onclick="cambiarTab('editor', this)">📝 Informe técnico</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('anexo', this)">📷 Registro fotográfico (<span id="fotoCount">0</span>)</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('elevacion', this)">📨 Documentación y cierre</button>
-    <button type="button" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
-    <button type="button" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
+    <button type="button" id="navBaseSync" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
+    <button type="button" id="navMisPericias" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
     <details class="mobile-tools-menu">
       <summary>🧰 Más herramientas</summary>
       <div class="mobile-tools-menu-items">
@@ -722,8 +722,8 @@
         <p>Consultá tus actuaciones locales, retomá una pericia o prepará su respaldo. La base original permanece intacta.</p>
       </div>
       <div class="mispericias-actions">
-        <button type="button" class="btn-primary" onclick="nuevoInforme(); cambiarTab('editor', document.querySelector('.tabs .tab-btn[onclick*=\\\"editor\\\"]'))">＋ Nueva pericia</button>
-        <button type="button" class="btn-voice" onclick="cambiarTab('basedatos', document.querySelector('.tabs .tab-btn[onclick*=\\\"basedatos\\\"]'))">Base / Sync y respaldos</button>
+        <button type="button" class="btn-primary" onclick="nuevoInforme(); cambiarTab('editor', document.getElementById('navInforme'))">＋ Nueva pericia</button>
+        <button type="button" class="btn-voice" onclick="cambiarTab('basedatos', document.getElementById('navBaseSync'))">Base / Sync y respaldos</button>
       </div>
     </div>
     <div class="mispericias-search">
