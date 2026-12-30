@@ -273,7 +273,9 @@
     }
     if (p[0] === 'ENDREC' && recepcionActiva && Number(p[1]) === recepcionActiva.secuencia) {
       const actual = recepcionActiva; recepcionActiva = null;
-      const resultado = actual.recibidos === actual.bytes.length ? await procesarPayloadRecibido(actual.bytes) : { ok: false, error: 'El expediente llegó incompleto.' };
+      let resultado;
+      if (actual.recibidos !== actual.bytes.length) resultado = { ok: false, error: 'El expediente llegó incompleto.' };
+      else resultado = await procesarPayloadRecibido(actual.bytes);
       actual.bytes = null;
       canal?.send('ACKREC|' + actual.secuencia + '|' + (resultado.ok ? '1|' : '0|') + String(resultado.error || '').replace(/[\r\n|]/g, ' '));
       estado(resultado.ok ? 'Expediente ' + (actual.secuencia + 1) + ' guardado y verificado en esta PC.' : 'Error al guardar expediente: ' + resultado.error, !resultado.ok); return;
