@@ -1291,13 +1291,13 @@ async function nuevoInforme() {
   // Así, el botón «Nuevo / Limpiar» nunca descarta una pericia sin guardar.
   if (typeof fotosPendientesProcesamiento !== 'undefined' && fotosPendientesProcesamiento > 0) {
     alert('Hay fotografías todavía en procesamiento. Esperá a que terminen de incorporarse antes de iniciar una nueva pericia.');
-    return;
+    return false;
   }
 
   const guardadoPrevio = await guardarEnBD(true);
   if (!guardadoPrevio) {
     alert('No se inició una nueva pericia porque no se pudo confirmar el guardado del trabajo actual. Tus datos permanecen en pantalla para que puedas reintentar.');
-    return;
+    return false;
   }
 
   // Desvincular el nuevo expediente de cualquier registro anterior.
@@ -1405,8 +1405,8 @@ async function nuevoInforme() {
   recalcularFojasTotales();
   renderizarGaleria();
   actualizarNotaElevacion();
+  return true;
 }
-
 
 async function exportarPericiaIndividual(id) {
   if (!db) {
