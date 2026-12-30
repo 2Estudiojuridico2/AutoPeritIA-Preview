@@ -1997,3 +1997,15 @@ test('la biblioteca amplía metodología de inspección, fotografía, medición 
   assert.match(library, /Referencia técnica internacional; no normativa jurídica argentina/);
   assert.match(library, /status:'validado', scope:'institucional'/);
 });
+
+
+test('la importación de fotografías decodifica Data URL sin copias atob/Uint8Array', () => {
+  const attachments = fs.readFileSync('js/adjuntos-local.js', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(attachments, /async function dataUrlABlob\(dataUrl\)/);
+  assert.match(attachments, /const respuesta = await fetch\(normalizado\)/);
+  assert.match(attachments, /await respuesta\.blob\(\)/);
+  assert.match(attachments, /await dataUrlABlob\(dataUrl\)/);
+  assert.doesNotMatch(attachments, /const binario = atob\(/);
+  assert.match(auth, /adjuntos-local\.js\?v=20261230-memory-decode-v1/);
+});
