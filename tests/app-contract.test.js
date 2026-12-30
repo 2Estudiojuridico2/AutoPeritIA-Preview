@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v9/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v10/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /categoriesAllowed = tarea === 'consulta'/);
@@ -1791,6 +1791,15 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
     category: 'plazos', title: 'Plazo sin fuente', summary: 'Regla sin respaldo',
     source: 'Referencia sin URL', jurisdiction: 'CABA', status: 'validado'
   }), /fuente|categoría|contenido/i);
+  const plazo = api.add({
+    category: 'plazos', title: 'Plazo procesal estructurado', summary: 'Plazo de ejemplo para prueba.',
+    source: 'https://example.invalid/plazo', jurisdiction: 'CABA', verifiedAt: '2026-12-30',
+    article: 'art. 137', duration: '3', durationUnit: 'días hábiles',
+    trigger: 'notificación válida', computation: 'Aplicar únicamente regla expresamente verificada.',
+    status: 'validado'
+  });
+  assert.match(api.retrieve('Plazo procesal estructurado', 'consulta'), /Duración: 3 días hábiles/);
+  assert.match(api.retrieve('Plazo procesal estructurado', 'consulta'), /Inicio del cómputo: notificación válida/);
   const ficha = api.add({
     category: 'glosario', title: 'Ficha versionable', summary: 'Primera versión',
     source: 'Fuente técnica', status: 'pendiente'
@@ -1927,4 +1936,16 @@ test('documentación y cierre separa datos de remisión y vista previa sin cambi
   }
   assert.match(styles, /\.elevacion-workspace/);
   assert.match(styles, /@media \(max-width:1100px\)/);
+});
+
+
+test('las fichas de plazos exigen disposición, duración, evento inicial y regla de cómputo', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  for (const name of ['article','duration','durationUnit','trigger','computation']) {
+    assert.match(html, new RegExp('name="' + name + '"'));
+  }
+  assert.match(library, /item\.category === 'plazos' && item\.status === 'validado'/);
+  assert.match(library, /item\.computation/);
+  assert.match(html, /Regla de cómputo, suspensiones y excepciones/);
 });
