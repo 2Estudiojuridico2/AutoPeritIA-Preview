@@ -64,6 +64,13 @@
     if (estado) estado.textContent = 'Comprobando modelos de esta cuenta en la nube…';
     try {
       const locales = obtenerModelos();
+      const activoLocal = obtenerModeloActivo();
+      if (activoLocal) {
+        const versionActiva = activoLocal.versiones[activoLocal.versiones.length - 1];
+        if (JSON.stringify(versionActiva.plantillas) !== JSON.stringify(leerPlantillasActuales())) {
+          throw new Error('Tenés cambios sin guardar en el editor. Guardá una nueva versión del modelo antes de sincronizar.');
+        }
+      }
       let combinados;
       if (typeof nube.fusionar === 'function') {
         combinados = await nube.fusionar(remotos => {
@@ -216,6 +223,11 @@
     if (estado) estado.textContent = activo
       ? 'Modelo activo: ' + activo.nombre + ' · versión ' + activo.versiones[activo.versiones.length - 1].numero
       : 'Configuración institucional/personal actual, sin modelo guardado en la biblioteca.';
+    const ultimaSync = localStorage.getItem(storageKey(KEY_SYNC));
+    const marcaSync = document.getElementById('estadoUltimaSyncModelos');
+    if (marcaSync) marcaSync.textContent = ultimaSync
+      ? 'Última sincronización: ' + new Date(ultimaSync).toLocaleString('es-AR')
+      : 'Todavía no se sincronizó esta biblioteca con la nube.';
     const activar = document.getElementById('activarModeloPersonal');
     const exportar = document.getElementById('exportarModeloPersonal');
     const restaurar = document.getElementById('restaurarVersionModeloPersonal');
