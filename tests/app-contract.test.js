@@ -1934,5 +1934,39 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.ok(library.includes('Resolución 186/2026'));
 
   assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
-  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v14'));
+  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v15'));
+});
+
+
+test('la biblioteca amplía metodología de inspección, fotografía, medición y bibliografía trazable', () => {
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  const methodology = [
+    'razonamiento-inspeccion-sistematica',
+    'razonamiento-fotografia-secuencia',
+    'razonamiento-escala-plano-fotografico',
+    'razonamiento-integridad-originales-imagen',
+    'razonamiento-medicion-incertidumbre',
+    'razonamiento-fotogrametria-alcance',
+    'razonamiento-descripcion-danos-estructurada',
+    'razonamiento-referencia-espacial-croquis',
+    'razonamiento-revision-documental'
+  ];
+  const bibliography = [
+    'bibliografia-iso-21043-2-2018',
+    'bibliografia-iso-21043-4-2025',
+    'bibliografia-iso-21043-5-2025',
+    'bibliografia-swgde-fotografia-2025',
+    'bibliografia-swgde-fotogrametria-v12',
+    'bibliografia-osac-fotogrametria-2021',
+    'bibliografia-nist-trazabilidad-metrologica',
+    'bibliografia-swgde-imagen-forense-2025'
+  ];
+  for (const id of [...methodology, ...bibliography]) {
+    assert.ok(library.includes("id:'" + id + "'"), 'Falta ficha: ' + id);
+  }
+  assert.match(library, /La escala documenta tamaño relativo; no convierte por sí sola/);
+  assert.match(library, /la trazabilidad corresponde al resultado/);
+  assert.match(library, /Un hash ayuda a controlar identidad e integridad digital, pero no acredita por sí solo autenticidad/);
+  assert.match(library, /Referencia técnica internacional; no normativa jurídica argentina/);
+  assert.match(library, /status:'validado', scope:'institucional'/);
 });
