@@ -321,7 +321,7 @@ test('la transferencia directa procesa un expediente por vez y exige confirmaciÃ
   assert.ok(source.includes('const confirmacion = esperarConfirmacion(secuencia)'));
   assert.ok(source.includes('const resultado = await confirmacion'));
   assert.ok(source.includes("canal?.send('ACKREC"));
-  assert.ok(source.includes('hidratarRegistroDesdeAdjuntos(db, local)'));
+  assert.ok(source.includes('hidratarRegistroDesdeAdjuntos(db, local, { incluirOriginales: true })'));
   assert.ok(source.includes('transferencia-eliminaciones'));
   assert.ok(!source.includes('MAX_FRAGMENTOS_TRANSFERENCIA'));
   assert.ok(!source.includes('hidratarRegistrosDesdeAdjuntos(db, datosLocales.registros)'),
@@ -672,7 +672,8 @@ test('el protocolo WebRTC usa ACK por expediente y no reconstruye un JSON global
   assert.match(source, /actual\.recibidos !== actual\.bytes\.length/);
   assert.match(source, /await procesarPayloadRecibido\(actual\.bytes\)/);
   assert.match(source, /ACKREC\|/);
-  assert.match(source, /await esperarConfirmacion\(secuencia\)/);
+  assert.match(source, /const confirmacion = esperarConfirmacion\(secuencia\)/);
+  assert.match(source, /const resultado = await confirmacion/);
   assert.match(source, /new Uint8Array\(tam\)/);
   assert.doesNotMatch(source, /new Uint8Array\(longitud\)/);
 });
@@ -1273,7 +1274,7 @@ test('la hidrataciÃ³n por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(db, /const registro = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos\(db, registroLeido, \{ incluirOriginales: true \}\)/);
   assert.match(db, /const informesCompletos = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistrosDesdeAdjuntos/);
   assert.match(db, /informes: informesCompletos/);
-  assert.match(dispositivos, /hidratarRegistroDesdeAdjuntos\(db, local\)/);
+  assert.match(dispositivos, /hidratarRegistroDesdeAdjuntos\(db, local, \{ incluirOriginales: true \}\)/);
   const inicioDrive = drive.indexOf('async function obtenerInstantaneaLocalDrive()');
   const finDrive = drive.indexOf('function obtenerIdDispositivo()', inicioDrive);
   assert.ok(inicioDrive >= 0 && finDrive > inicioDrive);
