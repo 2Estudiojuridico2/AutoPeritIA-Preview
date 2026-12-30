@@ -64,16 +64,31 @@
     if (estado) estado.textContent = 'Comprobando modelos de esta cuenta en la nube…';
     try {
       const locales = obtenerModelos();
-      const remotos = await nube.leer();
-      if (!validarListaModelos(remotos)) {
-        throw new Error('La biblioteca remota tiene un formato no reconocido. Se conservaron los modelos locales.');
+      let combinados;
+      if (typeof nube.fusionar === 'function') {
+        combinados = await nube.fusionar(remotos => {
+          if (!validarListaModelos(remotos)) {
+            throw new Error('La biblioteca remota tiene un formato no reconocido. Se conservaron los modelos locales.');
+          }
+          const fusion = combinarBibliotecas(locales, remotos);
+          const bytes = new TextEncoder().encode(JSON.stringify(fusion)).length;
+          if (bytes > MAX_CLOUD_BYTES) {
+            throw new Error('La biblioteca ocupa ' + Math.ceil(bytes / 1024) + ' KB. El límite seguro de sincronización es 750 KB; exportá modelos antiguos antes de continuar.');
+          }
+          return fusion;
+        });
+      } else {
+        const remotos = await nube.leer();
+        if (!validarListaModelos(remotos)) {
+          throw new Error('La biblioteca remota tiene un formato no reconocido. Se conservaron los modelos locales.');
+        }
+        combinados = combinarBibliotecas(locales, remotos);
+        const bytes = new TextEncoder().encode(JSON.stringify(combinados)).length;
+        if (bytes > MAX_CLOUD_BYTES) {
+          throw new Error('La biblioteca ocupa ' + Math.ceil(bytes / 1024) + ' KB. El límite seguro de sincronización es 750 KB; exportá modelos antiguos antes de continuar.');
+        }
+        await nube.guardar(combinados);
       }
-      const combinados = combinarBibliotecas(locales, remotos);
-      const bytes = new TextEncoder().encode(JSON.stringify(combinados)).length;
-      if (bytes > MAX_CLOUD_BYTES) {
-        throw new Error('La biblioteca ocupa ' + Math.ceil(bytes / 1024) + ' KB. El límite seguro de sincronización es 750 KB; exportá modelos antiguos antes de continuar.');
-      }
-      await nube.guardar(combinados);
       if (!guardarModelos(combinados)) throw new Error('No se pudo guardar la biblioteca combinada en este dispositivo.');
       localStorage.setItem(storageKey(KEY_SYNC), new Date().toISOString());
       renderizarModelosPersonales();
