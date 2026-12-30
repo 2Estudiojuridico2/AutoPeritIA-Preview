@@ -60,12 +60,19 @@
   }
 
   function validarEntrada(item) {
-    return Boolean(item && typeof item.id === 'string' &&
+    if (!(item && typeof item.id === 'string' &&
       CATEGORIES.some(category => category.value === item.category) &&
       typeof item.title === 'string' && item.title.trim() &&
       typeof item.summary === 'string' && item.summary.length <= MAX_TEXT &&
       typeof item.source === 'string' && item.source.trim() &&
-      ['validado','pendiente','historico','derogado'].includes(item.status));
+      ['validado','pendiente','historico','derogado'].includes(item.status))) return false;
+    const requiereVerificacion = ['normativa','jurisprudencia','procedimiento','plazos'].includes(item.category);
+    if (requiereVerificacion && item.status === 'validado') {
+      const fuentePrimaria = /^https:\/\//i.test(item.source);
+      const fechaVerificada = /^\d{4}-\d{2}-\d{2}$/.test(item.verifiedAt || '');
+      if (!fuentePrimaria || !String(item.jurisdiction || '').trim() || !fechaVerificada) return false;
+    }
+    return true;
   }
 
   function obtenerTodas() {
