@@ -929,6 +929,16 @@
             <select name="status"><option value="pendiente" selected>Pendiente de revisión</option><option value="validado">Validado por responsable</option><option value="historico">Histórico</option><option value="derogado">Derogado</option></select>
           </label>
         </div>
+        <fieldset class="knowledge-deadline-fields">
+          <legend>Datos estructurados del plazo (completar solo para fichas de plazos)</legend>
+          <label>Artículo / disposición <input name="article" maxlength="120" placeholder="Ej.: art. 137"></label>
+          <label>Duración <input name="duration" type="number" min="0.1" step="0.1" placeholder="Ej.: 3"></label>
+          <label>Unidad
+            <select name="durationUnit"><option value="">Seleccionar</option><option value="días hábiles">Días hábiles</option><option value="días corridos">Días corridos</option><option value="horas">Horas</option><option value="meses">Meses</option><option value="otra">Otra / especificar</option></select>
+          </label>
+          <label>Evento inicial del cómputo <input name="trigger" maxlength="240" placeholder="Ej.: notificación válida de la resolución"></label>
+          <label class="knowledge-deadline-wide">Regla de cómputo, suspensiones y excepciones <textarea name="computation" rows="3" maxlength="2000" placeholder="Describir expresamente la regla legal y sus excepciones. No inferirlas."></textarea></label>
+        </fieldset>
         <p class="knowledge-add-warning">La ficha se guarda localmente en esta cuenta. Las fichas pendientes, históricas o derogadas no se envían al motor IA como conocimiento vigente.</p>
         <div class="knowledge-add-actions"><button type="submit" class="btn-primary">Guardar ficha personal</button><button type="button" id="cancelarEdicionFichaBiblioteca" class="btn-voice" hidden>Cancelar edición</button><span id="estadoNuevaFichaBiblioteca" role="status" aria-live="polite"></span></div>
       </form>
