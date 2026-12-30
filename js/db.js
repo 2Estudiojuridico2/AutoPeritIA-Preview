@@ -978,7 +978,7 @@ function renderizarBD(vista = 'basedatos') {
     ? escapeHTML(valor)
     : String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const normalizarBusqueda = valor => String(valor ?? '')
-    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es-AR').trim();
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-AR').trim();
   const filtro = normalizarBusqueda(document.getElementById(idBuscador)?.value || '');
   const tx = db.transaction(["informes"], "readonly");
   const req = tx.objectStore("informes").getAll();
@@ -987,7 +987,7 @@ function renderizarBD(vista = 'basedatos') {
     if (!lista) return;
     lista.innerHTML = '';
     const extraerNumeroCOP = registro => {
-      const coincidencia = String(registro?.numInforme ?? '').trim().match(/\\d+/);
+      const coincidencia = String(registro?.numInforme ?? '').trim().match(/\d+/);
       if (!coincidencia) return null;
       const numero = Number(coincidencia[0]);
       return Number.isFinite(numero) ? numero : null;
