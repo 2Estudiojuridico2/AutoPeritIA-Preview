@@ -536,8 +536,8 @@ test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes 
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar la validación previa a la importación.');
   const validacion = source.slice(inicio, fin);
   assert.ok(source.includes('async function leerJSONDesdeArchivo(file)'));
-  assert.ok(source.includes('file.stream().getReader()'),
-    'Los JSON individuales deben leerse por flujo para evitar duplicar el archivo completo en memoria.');
+  assert.ok(source.includes('new Response(file).json()'),
+    'Los JSON individuales deben parsearse de forma nativa sin crear una cadena UTF-16 completa.');
   assert.ok(validacion.includes('datos = await leerJSONDesdeArchivo(file)'),
     'El importador debe utilizar el lector incremental.');
   assert.ok(validacion.includes('Number(datos.cantidad) !== datos.informes.length'),
@@ -795,7 +795,7 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
   const dbSource = fs.readFileSync('js/db.js', 'utf8');
   const helperStart = dbSource.indexOf('function generarIdentificadorPericia()');
   const helperEnd = dbSource.indexOf('function aplicarPreferenciasCaso(', helperStart);
-  const importStart = dbSource.indexOf('function importarBackupJSON(event)');
+  const importStart = dbSource.indexOf('async function importarBackupJSON(event)');
   assert.ok(helperStart >= 0 && helperEnd > helperStart && importStart > helperEnd,
     'No se pudieron aislar los helpers y el importador reales.');
 
@@ -2014,26 +2014,29 @@ test('la importación de fotografías decodifica Data URL sin copias atob/Uint8A
 });
 
 
-test('el lector incremental reconstruye pericias aunque los bloques corten cadenas y estructuras', async () => {
+test('el lector JSON nativo conserva el array individual y rechaza archivos dañados', async () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
   const inicio = source.indexOf('async function leerJSONDesdeArchivo(file)');
   const fin = source.indexOf('async function importarBackupJSON(event)', inicio);
-  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el lector incremental.');
-  const sandbox = { TextDecoder, JSON, Promise, Error, String, Array };
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el lector JSON.');
+  const sandbox = { Response, Blob, FileReader, JSON, Promise, Error };
   vm.runInNewContext(source.slice(inicio, fin) + '\\nglobalThis.__leer = leerJSONDesdeArchivo;', sandbox);
-  const contenido = '[{"id":1,"texto":"comilla \\" interna","fotos":[{"dataUrl":"data:image/jpeg;base64,AAAA"}]},\\n{"id":2,"texto":"segunda"}]';
-  const bytes = new TextEncoder().encode(contenido);
-  const cortes = [bytes.slice(0, 9), bytes.slice(9, 31), bytes.slice(31, 58), bytes.slice(58)];
-  const archivo = { stream: () => new ReadableStream({
-    start(controlador) { cortes.forEach(parte => controlador.enqueue(parte)); controlador.close(); }
-  }) };
+  const contenido = '[{"id":1,"texto":"comilla \\" interna","fotos":[{"dataUrl":"data:image/jpeg;base64,AAAA"}]}]';
+  const archivo = new Blob([contenido], { type: 'application/json' });
   const resultado = await sandbox.__leer(archivo);
-  assert.equal(resultado.length, 2);
+  assert.equal(resultado.length, 1);
   assert.equal(resultado[0].texto, 'comilla " interna');
   assert.equal(resultado[0].fotos[0].dataUrl, 'data:image/jpeg;base64,AAAA');
-  assert.equal(resultado[1].id, 2);
-  const truncado = { stream: () => new ReadableStream({
-    start(controlador) { controlador.enqueue(new TextEncoder().encode('[{"id":3}')); controlador.close(); }
-  }) };
-  await assert.rejects(() => sandbox.__leer(truncado), /incompleto|truncado/);
+  const corrupto = new Blob(['[{"id":1}'], { type: 'application/json' });
+  await assert.rejects(() => sandbox.__leer(corrupto));
+});
+
+test('el sello v2 verifica metadatos y huellas individuales de los anexos', () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(source, /function proyectarRegistroParaIntegridad\(registro\)/);
+  assert.match(source, /delete metadatos\.dataUrl/);
+  assert.match(source, /function crearManifiestoAdjuntos\(paquete\)/);
+  assert.match(source, /function verificarManifiestoAdjuntos\(sello, paquete\)/);
+  assert.match(source, /sello\.version === 1[\s\S]*JSON\.stringify\(registro\)/);
+  assert.match(source, /version: 2,[\s\S]*adjuntos: crearManifiestoAdjuntos\(paqueteIntegridad\)/);
 });
