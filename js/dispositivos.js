@@ -164,160 +164,127 @@
     }
   }
 
+  let confirmacionPendiente = null;
+  let recepcionActiva = null;
+  const TAMANO_FRAGMENTO_TRANSFERENCIA = 12 * 1024;
+  const MAX_BYTES_POR_PERICIA = 128 * 1024 * 1024;
+  function esperarConfirmacion(secuencia) {
+    return new Promise((resolve, reject) => {
+      const limite = setTimeout(() => {
+        confirmacionPendiente = null;
+        reject(new Error('No llegó la confirmación de la PC para el expediente ' + (secuencia + 1) + '.'));
+      }, 120000);
+      confirmacionPendiente = { secuencia, resolver: r => { clearTimeout(limite); confirmacionPendiente = null; resolve(r); } };
+    });
+  }
+  async function enviarPayloadPorRegistro(conexion, secuencia, payload) {
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    if (!bytes.length || bytes.length > MAX_BYTES_POR_PERICIA) throw new Error('El expediente ' + (secuencia + 1) + ' supera 128 MB. Se detuvo para proteger la memoria; no se modificó ninguna base.');
+    const confirmacion = esperarConfirmacion(secuencia);
+    conexion.send('BEGINREC|' + secuencia + '|' + bytes.length);
+    for (let offset = 0; offset < bytes.length; offset += TAMANO_FRAGMENTO_TRANSFERENCIA) {
+      await esperarBufferDisponible(conexion);
+      conexion.send(bytes.subarray(offset, Math.min(offset + TAMANO_FRAGMENTO_TRANSFERENCIA, bytes.length)));
+    }
+    conexion.send('ENDREC|' + secuencia);
+    const resultado = await confirmacion;
+    if (!resultado.ok) throw new Error(resultado.error || 'La PC rechazó el expediente.');
+    return bytes.length;
+  }
+  async function leerClavesInformes() {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('informes', 'readonly'), req = tx.objectStore('informes').getAllKeys();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error || new Error('No se pudieron enumerar las pericias.'));
+      tx.onerror = () => reject(tx.error || new Error('Falló la lectura de la base local.'));
+    });
+  }
+  async function leerRegistroPorId(id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('informes', 'readonly'), req = tx.objectStore('informes').get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error || new Error('No se pudo leer una pericia.'));
+      tx.onerror = () => reject(tx.error || new Error('Falló la lectura de una pericia.'));
+    });
+  }
+  async function leerEliminacionesLocales() {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('eliminaciones', 'readonly'), req = tx.objectStore('eliminaciones').getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error || new Error('No se pudieron leer las eliminaciones.'));
+      tx.onerror = () => reject(tx.error || new Error('Falló la lectura de eliminaciones.'));
+    });
+  }
   async function enviarPericias() {
     try {
       const conexion = esperarCanalDisponible();
-      if (!db) throw new Error('La base local todavía se está inicializando.');
-      const tx = db.transaction(['informes', 'eliminaciones'], 'readonly');
-      const datosLocales = await new Promise((resolve, reject) => {
-        let registros = [];
-        let eliminaciones = [];
-        const reqInformes = tx.objectStore('informes').getAll();
-        const reqEliminaciones = tx.objectStore('eliminaciones').getAll();
-        reqInformes.onsuccess = () => { registros = reqInformes.result || []; };
-        reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
-        reqInformes.onerror = () => {
-          try { tx.abort(); } catch (_) {}
-          reject(reqInformes.error || new Error('No se pudieron leer las pericias locales.'));
-        };
-        reqEliminaciones.onerror = () => {
-          try { tx.abort(); } catch (_) {}
-          reject(reqEliminaciones.error || new Error('No se pudieron leer las eliminaciones locales.'));
-        };
-        tx.oncomplete = () => resolve({ registros, eliminaciones });
-        tx.onerror = () => reject(tx.error || new Error('No se pudo leer la base local para transferirla.'));
-        tx.onabort = () => reject(tx.error || new Error('Se canceló la lectura de la base local.'));
+      if (!db || !window.AutoPeritIAAdjuntosLocales?.hidratarRegistroDesdeAdjuntos) throw new Error('No está disponible la base local o la lectura individual de adjuntos.');
+      if (typeof window.autoperitiaNormalizarEliminaciones !== 'function' || typeof calcularHuellaSHA256 !== 'function' || typeof obtenerClaveNaturalPericia !== 'function') throw new Error('Faltan funciones de integridad. Actualizá ambos dispositivos.');
+      const claves = await leerClavesInformes();
+      let secuencia = 0, totalBytes = 0;
+      estado('Transferencia directa: preparando el primer expediente…');
+      for (const clave of claves) {
+        const local = await leerRegistroPorId(clave);
+        if (!local) continue;
+        let registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, local);
+        registro = { ...registro }; delete registro._integridad;
+        registro.identidadRegistro = registro.identidadRegistro || (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
+        registro._integridad = { version: 1, algoritmo: 'SHA-256',
+          huella: await calcularHuellaSHA256(JSON.stringify(registro)), registroId: String(registro.id),
+          identidadRegistro: String(registro.identidadRegistro || ''), claveExpediente: obtenerClaveNaturalPericia(registro) };
+        totalBytes += await enviarPayloadPorRegistro(conexion, secuencia, { aplicacion: 'AutoPeritIA', tipo: 'transferencia-pericia', version: 2, informe: registro });
+        secuencia++;
+        estado('PC confirmó ' + secuencia + ' de ' + claves.length + ' expedientes · ' + Math.round(totalBytes / 1048576) + ' MB.');
+        registro = null;
+      }
+      const eliminadas = window.autoperitiaNormalizarEliminaciones(await leerEliminacionesLocales());
+      await enviarPayloadPorRegistro(conexion, secuencia, { aplicacion: 'AutoPeritIA', tipo: 'transferencia-eliminaciones', version: 2, eliminadas });
+      estado('Transferencia terminada. La PC confirmó ' + secuencia + ' expedientes y sus eliminaciones. Ambas bases locales siguen intactas.');
+    } catch (error) { estado(error.message || 'Falló la transferencia directa.', true); }
+  }
+  async function procesarPayloadRecibido(bytes) {
+    try {
+      const datos = JSON.parse(new TextDecoder().decode(bytes));
+      if (!datos || datos.aplicacion !== 'AutoPeritIA' || Number(datos.version) !== 2) throw new Error('Paquete AutoPeritIA inválido.');
+      let sobre;
+      if (datos.tipo === 'transferencia-pericia' && datos.informe && typeof datos.informe === 'object') {
+        sobre = { aplicacion: 'AutoPeritIA', tipo: 'transferencia-dispositivos', version: 1, cantidad: 1, informes: [datos.informe], eliminadas: [] };
+      } else if (datos.tipo === 'transferencia-eliminaciones' && Array.isArray(datos.eliminadas)) {
+        sobre = { aplicacion: 'AutoPeritIA', tipo: 'transferencia-dispositivos', version: 1, cantidad: 0, informes: [], eliminadas: datos.eliminadas };
+      } else throw new Error('Tipo de paquete desconocido.');
+      const archivo = new File([JSON.stringify(sobre)], 'AutoPeritIA_transferencia_parcial.json', { type: 'application/json' });
+      await new Promise((resolve, reject) => {
+        const ev = { target: { files: [archivo], value: '' } };
+        ev.onComplete = r => r?.ok ? resolve(r) : reject(new Error(r?.error || 'La PC no confirmó el guardado.'));
+        importarBackupJSON(ev);
       });
-      const registros = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(db, datosLocales.registros);
-      if (typeof window.autoperitiaNormalizarEliminaciones !== 'function') {
-        throw new Error('No está disponible la validación de eliminaciones. Actualizá AutoPeritIA en ambos dispositivos y volvé a intentar.');
-      }
-      const eliminadas = window.autoperitiaNormalizarEliminaciones(datosLocales.eliminaciones);
-      // Sellar copias de los registros antes de transferirlos. La base local no se modifica.
-      const registrosSellados = [];
-      for (const registroOriginal of registros) {
-        const registro = { ...registroOriginal };
-        delete registro._integridad;
-        registro.identidadRegistro = registro.identidadRegistro ||
-          (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
-        if (typeof calcularHuellaSHA256 !== 'function' ||
-            typeof obtenerClaveNaturalPericia !== 'function') {
-          throw new Error('No están disponibles las funciones de integridad. Actualizá AutoPeritIA y volvé a intentar.');
-        }
-        const huella = await calcularHuellaSHA256(JSON.stringify(registro));
-        registro._integridad = {
-          version: 1,
-          algoritmo: 'SHA-256',
-          huella: huella,
-          registroId: String(registro.id),
-          identidadRegistro: String(registro.identidadRegistro || ''),
-          claveExpediente: obtenerClaveNaturalPericia(registro)
-        };
-        registrosSellados.push(registro);
-      }
-      // El sobre transporta registros y tombstones. El receptor aplica ambos en una
-      // única transacción para que un borrado remoto no pueda resucitarse.
-      const sobreTransferencia = {
-        aplicacion: 'AutoPeritIA',
-        tipo: 'transferencia-dispositivos',
-        version: 1,
-        cantidad: registrosSellados.length,
-        informes: registrosSellados,
-        eliminadas
-      };
-      // Enviar UTF-8 binario evita el incremento aproximado del 33 % que introduce Base64.
-      const contenido = new TextEncoder().encode(JSON.stringify(sobreTransferencia));
-      const id = String(window.crypto?.getRandomValues
-        ? window.crypto.getRandomValues(new Uint32Array(1))[0]
-        : Math.floor(Math.random() * 0x100000000));
-      const tamano = TAMANO_FRAGMENTO_TRANSFERENCIA;
-      const total = Math.ceil(contenido.length / tamano);
-      if (total < 1 || total > MAX_FRAGMENTOS_TRANSFERENCIA || contenido.byteLength > MAX_BYTES_TRANSFERENCIA) {
-        throw new Error('La transferencia supera el límite seguro de 96 MB. Usá Google Drive para enviar este conjunto sin arriesgar la memoria del dispositivo.');
-      }
-      conexion.send('BEGIN|' + id + '|' + total);
-      for (let i = 0; i < total; i++) {
-        await esperarBufferDisponible(conexion);
-        const fragmento = contenido.subarray(i * tamano, Math.min((i + 1) * tamano, contenido.length));
-        const paquete = new Uint8Array(8 + fragmento.length);
-        const vistaPaquete = new DataView(paquete.buffer);
-        vistaPaquete.setUint32(0, Number(id));
-        vistaPaquete.setUint32(4, i);
-        paquete.set(fragmento, 8);
-        conexion.send(paquete.buffer);
-      }
-      conexion.send('END|' + id);
-      estado('Transferencia enviada: ' + registros.length + ' pericias. Esperando confirmación del otro dispositivo.');
-    } catch (error) {
-      estado(error.message || 'No se pudo enviar la base local.', true);
-    }
+      return { ok: true };
+    } catch (error) { return { ok: false, error: error?.message || String(error) }; }
   }
-
-  function recibirMensaje(evento) {
+  async function recibirMensaje(evento) {
     if (evento.data instanceof ArrayBuffer) {
-      const transferencia = transferenciaEntrante;
-      if (!transferencia) return;
-      if (evento.data.byteLength < 9 || evento.data.byteLength > 8 + TAMANO_FRAGMENTO_TRANSFERENCIA) {
-        transferenciaEntrante = null;
-        estado('Se rechazó un fragmento de transferencia con tamaño inválido. No se importó ningún dato.', true);
-        return;
-      }
-      const paquete = new Uint8Array(evento.data);
-      const vistaPaquete = new DataView(evento.data);
-      const id = vistaPaquete.getUint32(0);
-      const indice = vistaPaquete.getUint32(4);
-      if (id === Number(transferencia.id) && indice < transferencia.total &&
-          transferencia.bloques[indice] === undefined) {
-        transferencia.bloques[indice] = paquete.slice(8);
-        transferencia.recibidos++;
-      }
-      return;
+      if (!recepcionActiva) return;
+      const fragmento = new Uint8Array(evento.data);
+      if (recepcionActiva.recibidos + fragmento.length > recepcionActiva.bytes.length) { recepcionActiva = null; estado('Fragmento excede el tamaño declarado.', true); return; }
+      recepcionActiva.bytes.set(fragmento, recepcionActiva.recibidos); recepcionActiva.recibidos += fragmento.length; return;
     }
-    const mensaje = String(evento.data || '');
-    const partes = mensaje.split('|');
-    const tipo = partes[0];
-    if (tipo === 'BEGIN') {
-      const total = Number(partes[2]);
-      if (!Number.isSafeInteger(total) || total < 1 || total > MAX_FRAGMENTOS_TRANSFERENCIA) {
-        estado('Se rechazó una transferencia con tamaño inválido o superior a 96 MB. Usá Google Drive para conjuntos mayores.', true);
-        transferenciaEntrante = null;
-        return;
-      }
-      if (!partes[1]) {
-        estado('Se rechazó una transferencia sin identificador.', true);
-        transferenciaEntrante = null;
-        return;
-      }
-      transferenciaEntrante = { id: partes[1], total: total, bloques: new Array(total), recibidos: 0 };
-      estado('Recibiendo respaldo del otro dispositivo…');
-      return;
+    const p = String(evento.data || '').split('|');
+    if (p[0] === 'BEGINREC') {
+      const sec = Number(p[1]), tam = Number(p[2]);
+      if (!Number.isSafeInteger(sec) || sec < 0 || !Number.isSafeInteger(tam) || tam < 1 || tam > MAX_BYTES_POR_PERICIA) { recepcionActiva = null; estado('Tamaño o secuencia inválidos.', true); return; }
+      recepcionActiva = { secuencia: sec, bytes: new Uint8Array(tam), recibidos: 0 }; estado('Recibiendo expediente ' + (sec + 1) + '…'); return;
     }
-    if (tipo === 'END' && transferenciaEntrante && partes[1] === transferenciaEntrante.id) {
-      const transferencia = transferenciaEntrante;
-      transferenciaEntrante = null;
-      if (transferencia.recibidos !== transferencia.total) {
-        estado('La transferencia llegó incompleta. No se importó ningún dato.', true);
-        return;
-      }
-      try {
-        const longitud = transferencia.bloques.reduce((total, bloque) => total + bloque.byteLength, 0);
-        const bytes = new Uint8Array(longitud);
-        let desplazamiento = 0;
-        transferencia.bloques.forEach(bloque => {
-          bytes.set(bloque, desplazamiento);
-          desplazamiento += bloque.byteLength;
-        });
-        const json = new TextDecoder().decode(bytes);
-        JSON.parse(json);
-        const archivo = new File([json], 'Transferencia_AutoPeritIA.json', { type: 'application/json' });
-        importarBackupJSON({ target: { files: [archivo], value: '' } });
-        estado('Respaldo recibido. Se inició la importación con las validaciones de integridad y conflictos habituales.');
-      } catch (error) {
-        estado('No se pudo procesar la transferencia recibida: ' + (error.message || error), true);
-      }
+    if (p[0] === 'ENDREC' && recepcionActiva && Number(p[1]) === recepcionActiva.secuencia) {
+      const actual = recepcionActiva; recepcionActiva = null;
+      const resultado = actual.recibidos === actual.bytes.length ? await procesarPayloadRecibido(actual.bytes) : { ok: false, error: 'El expediente llegó incompleto.' };
+      actual.bytes = null;
+      canal?.send('ACKREC|' + actual.secuencia + '|' + (resultado.ok ? '1|' : '0|') + String(resultado.error || '').replace(/[\r\n|]/g, ' '));
+      estado(resultado.ok ? 'Expediente ' + (actual.secuencia + 1) + ' guardado y verificado en esta PC.' : 'Error al guardar expediente: ' + resultado.error, !resultado.ok); return;
+    }
+    if (p[0] === 'ACKREC' && confirmacionPendiente && Number(p[1]) === confirmacionPendiente.secuencia) {
+      confirmacionPendiente.resolver({ ok: p[2] === '1', error: p.slice(3).join('|') });
     }
   }
-
   function copiarCodigo() {
     const campo = document.getElementById('codigoVinculacionLocal');
     if (!campo || !campo.value) {
@@ -376,9 +343,9 @@
       <details class="sync-accordion" name="autoperitia-sync-options">
         <summary>2. Transferir las pericias entre dispositivos</summary>
         <div class="sync-accordion-content">
-          <p style="font-size:.86rem;color:var(--muted);">Esta operación envía las pericias y las marcas de eliminación de este dispositivo al otro. No modifica la base local del emisor. Para sincronizar eliminaciones y evitar que reaparezcan registros borrados, ambos dispositivos deben tener la versión actualizada de AutoPeritIA.</p>
+          <p style="font-size:.86rem;color:var(--muted);">La transferencia envía un expediente por vez y espera la confirmación de guardado en el otro dispositivo antes de continuar. No reúne todas las pericias y fotografías en un único archivo. No modifica la base local del emisor. Ambos dispositivos deben tener la versión actualizada de AutoPeritIA.</p>
           <button type="button" class="btn-success" id="btnEnviarPericiasPeritIA">Enviar pericias y eliminaciones</button>
-          <small style="display:block;color:var(--muted);margin-top:8px;">La recepción utiliza el importador habitual: verifica los sellos SHA-256, combina los tombstones en una transacción atómica, actualiza la misma pericia cuando corresponde y conserva como copias los conflictos de identidad.</small>
+          <small style="display:block;color:var(--muted);margin-top:8px;">Cada expediente se valida con SHA-256 y se incorpora mediante el importador habitual antes de continuar con el siguiente. Al final se sincronizan las eliminaciones. Los conflictos de identidad se conservan como copias separadas.</small>
         </div>
       </details>
 
