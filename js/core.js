@@ -283,6 +283,12 @@ function guardarApiKey() {
   }
 }
 
+async function iniciarNuevaPericiaDesdeMisPericias() {
+  const creada = await nuevoInforme();
+  if (creada === true) cambiarTab('editor', document.getElementById('navInforme'));
+}
+
+
 function cambiarTab(tab, btnEl) {
   ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
