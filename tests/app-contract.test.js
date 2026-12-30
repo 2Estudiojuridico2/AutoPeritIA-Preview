@@ -1911,3 +1911,17 @@ test('la biblioteca personal permite editar, versionar y eliminar fichas propias
   assert.match(library, /fechaVerificada/);
   assert.match(library, /item\.scope === 'personal'/);
 });
+
+
+test('documentación y cierre separa datos de remisión y vista previa sin cambiar sus controles', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  assert.match(html, /class="elevacion-workspace"/);
+  assert.match(html, /id="elevacionDatosTitle"/);
+  assert.match(html, /id="elevacionVistaTitle"/);
+  for (const id of ['elevDia','elevMes','elevAnio','cantFojas','elevacionResumenVehiculos','hojaElevacion','vistaNotaElevacion']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(styles, /\.elevacion-workspace/);
+  assert.match(styles, /@media \(max-width:1100px\)/);
+});
