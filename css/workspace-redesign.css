@@ -498,3 +498,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .knowledge-query-actions [role="status"] { color:#b7d8eb; font-size:.78rem; }
 .knowledge-query-result { white-space:pre-wrap; overflow-wrap:anywhere; min-height:36px; max-height:420px; overflow:auto; margin:0; padding:12px; border:1px solid var(--ap-line); border-radius:9px; background:rgba(2,10,20,.52); color:#e6f1fb; font-family:inherit; font-size:.82rem; line-height:1.55; }
 .knowledge-query-panel > small { color:#d5b77f; font-size:.72rem; line-height:1.45; }
+
+.knowledge-document-import { display:grid; gap:6px; margin:12px 14px; padding:12px; border:1px dashed rgba(66,200,245,.32); border-radius:9px; background:rgba(8,25,42,.42); }
+.knowledge-document-import label { display:grid; gap:6px; color:#c6d8e8; font-size:.8rem; font-weight:700; }
+.knowledge-document-import small { color:#9bb8cb; font-size:.74rem; line-height:1.45; }
+.knowledge-document-import input[type="file"] { max-width:100%; color:#c6d8e8; font-size:.78rem; }
