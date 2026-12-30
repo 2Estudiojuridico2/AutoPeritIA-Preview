@@ -297,7 +297,7 @@ test('la eliminación local y su marca de sincronización se confirman atómicam
 test('el respaldo móvil conserva en una instantánea las pericias y sus eliminaciones', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
   const inicio = source.indexOf('async function compartirBackupMovil() {');
-  const fin = source.indexOf('function importarBackupJSON(event) {', inicio);
+  const fin = source.indexOf('async function importarBackupJSON(event) {', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el generador del respaldo móvil.');
   const respaldo = source.slice(inicio, fin);
   assert.match(respaldo, /db\.transaction\(\["informes", "eliminaciones"\], "readonly"\)/,
