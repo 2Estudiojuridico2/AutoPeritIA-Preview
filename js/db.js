@@ -2096,12 +2096,12 @@ function importarBackupJSON(event) {
         }
       };
 
-      existentes = [];
+      const existentesLeidos = [];
       reqExistentes.onsuccess = evento => {
         const cursor = evento.target.result;
         if (cursor) {
           const registro = cursor.value || {};
-          existentes.push({
+          existentesLeidos.push({
             id: registro.id,
             identidadRegistro: registro.identidadRegistro,
             idConflictoOrigen: registro.idConflictoOrigen,
@@ -2116,6 +2116,7 @@ function importarBackupJSON(event) {
           cursor.continue();
           return;
         }
+        existentes = existentesLeidos;
         aplicarImportacion();
       };
       reqExistentes.onerror = () => {
