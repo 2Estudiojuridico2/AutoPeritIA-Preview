@@ -154,7 +154,7 @@
     const nombre = String(nombreCampo?.value || '').trim();
     const plantillas = leerPlantillasActuales();
     if (!validarPlantillas(plantillas)) {
-      alert('Revisá los campos del modelo. Cada texto debe ser válido y no superar los 30.000 caracteres.');
+      alert('Revisá los campos del modelo. Cada texto debe ser válido y no superar los 10.000 caracteres.');
       return;
     }
     const modelos = obtenerModelos();
@@ -202,6 +202,14 @@
     localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
     renderizarModelosPersonales();
     alert('Modelo personal creado y activado. Solo está disponible en esta cuenta y en este dispositivo.');
+  }
+
+  function nuevoModeloPersonal() {
+    localStorage.removeItem(storageKey(KEY_ACTIVO));
+    const nombre = document.getElementById('nombreModeloPersonal');
+    if (nombre) nombre.value = '';
+    renderizarModelosPersonales();
+    nombre?.focus();
   }
 
   function activarModeloPersonal() {
@@ -293,6 +301,7 @@
     document.getElementById('restaurarVersionModeloPersonal')?.addEventListener('click', restaurarVersionModeloPersonal);
     document.getElementById('selectorModeloPersonal')?.addEventListener('change', actualizarSelectorVersionPersonal);
     document.getElementById('guardarModeloPersonal')?.addEventListener('click', guardarModeloPersonalActual);
+    document.getElementById('nuevoModeloPersonal')?.addEventListener('click', nuevoModeloPersonal);
     document.getElementById('exportarModeloPersonal')?.addEventListener('click', exportarModeloPersonal);
     document.getElementById('importarModeloPersonal')?.addEventListener('change', importarModeloPersonal);
     renderizarModelosPersonales();
@@ -301,6 +310,7 @@
   window.AutoPeritIAModelos = Object.freeze({
     renderizar: renderizarModelosPersonales,
     guardar: guardarModeloPersonalActual,
+    nuevo: nuevoModeloPersonal,
     activar: activarModeloPersonal,
     restaurarVersion: restaurarVersionModeloPersonal,
     exportar: exportarModeloPersonal,
