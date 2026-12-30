@@ -190,14 +190,14 @@ function mismaIdentidadPericia(a, b) {
   return String(a.id) === String(b.id) && obtenerFirmaPericia(a) === obtenerFirmaPericia(b);
 }
 
-function crearCopiaConflictoPericia(registro, idOrigen) {
+function crearCopiaConflictoPericia(registro, idOrigen, firmaOrigen) {
   const nuevoId = generarIdentificadorPericia();
   return {
     ...registro,
     id: nuevoId,
     identidadRegistro: nuevoId,
     idConflictoOrigen: String(idOrigen),
-    firmaConflictoOrigen: obtenerFirmaPericia(registro),
+    firmaConflictoOrigen: firmaOrigen || obtenerFirmaPericia(registro),
     estadoSync: 'Conflicto de identidad: copia preservada para revisión'
   };
 }
@@ -258,15 +258,68 @@ function validarEstructuraRegistroPericia(item) {
   );
 }
 
+function proyectarRegistroParaIntegridad(registro) {
+  const proyeccion = { ...registro };
+  delete proyeccion._integridad;
+  // Las imágenes se verifican individualmente por SHA-256; excluir sus cadenas
+  // Base64 evita serializar otra vez cientos de MB solo para sellar metadatos.
+  delete proyeccion.croquisFijadoDataUrl;
+  delete proyeccion.fondoPlanoDataUrl;
+  if (Array.isArray(registro.fotos)) {
+    proyeccion.fotos = registro.fotos.map(foto => {
+      const metadatos = { ...(foto || {}) };
+      delete metadatos.dataUrl;
+      delete metadatos.dataUrlOriginal;
+      delete metadatos.blobOriginal;
+      return metadatos;
+    });
+  }
+  return proyeccion;
+}
+
+function crearManifiestoAdjuntos(paquete) {
+  return (paquete?.adjuntos || []).map(adjunto => ({
+    rol: String(adjunto.rol || ''),
+    elementoId: String(adjunto.elementoId || ''),
+    mimeType: String(adjunto.mimeType || ''),
+    tamano: Number(adjunto.tamano) || 0,
+    sha256: String(adjunto.sha256 || '').toLowerCase()
+  }));
+}
+
+function verificarManifiestoAdjuntos(sello, paquete) {
+  if (!Array.isArray(sello.adjuntos)) {
+    throw new Error('El sello no contiene el manifiesto de fotografías y anexos.');
+  }
+  const esperado = sello.adjuntos;
+  const actual = crearManifiestoAdjuntos(paquete);
+  const validar = item => item && typeof item === 'object' &&
+    typeof item.rol === 'string' && typeof item.elementoId === 'string' &&
+    typeof item.mimeType === 'string' && Number.isSafeInteger(item.tamano) &&
+    item.tamano > 0 && typeof item.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(item.sha256);
+  if (!esperado.every(validar) || esperado.length !== actual.length) {
+    throw new Error('El manifiesto de anexos está incompleto o no coincide con el contenido.');
+  }
+  for (let i = 0; i < esperado.length; i++) {
+    const a = esperado[i], b = actual[i];
+    if (a.rol !== b.rol || a.elementoId !== b.elementoId ||
+        a.mimeType !== b.mimeType || a.tamano !== b.tamano ||
+        String(a.sha256).toLowerCase() !== b.sha256) {
+      throw new Error('La huella SHA-256 de una fotografía o anexo no coincide. El archivo pudo haber sido alterado o dañado.');
+    }
+  }
+}
+
 async function verificarSelloIntegridadPericia(registroSellado) {
   const sello = registroSellado?._integridad;
   if (!sello) return { verificado: false, registro: registroSellado };
 
-  if (sello.version !== 1 || sello.algoritmo !== 'SHA-256' ||
+  if (![1, 2].includes(sello.version) || sello.algoritmo !== 'SHA-256' ||
       typeof sello.huella !== 'string' || !/^[a-f0-9]{64}$/i.test(sello.huella) ||
       sello.registroId == null || typeof sello.identidadRegistro !== 'string' ||
       !Object.prototype.hasOwnProperty.call(sello, 'claveExpediente') ||
-      !(sello.claveExpediente === null || typeof sello.claveExpediente === 'string')) {
+      !(sello.claveExpediente === null || typeof sello.claveExpediente === 'string') ||
+      (sello.version === 2 && !Array.isArray(sello.adjuntos))) {
     throw new Error('El sello de integridad está incompleto o tiene un formato desconocido.');
   }
 
@@ -285,12 +338,17 @@ async function verificarSelloIntegridadPericia(registroSellado) {
     throw new Error('La identificación COP/sumario/año no coincide con el sello de integridad.');
   }
 
-  const huellaCalculada = await calcularHuellaSHA256(JSON.stringify(registro));
+  // Los archivos heredados v1 conservan su verificación íntegra original.
+  // Los nuevos v2 sellan metadatos aquí y verifican cada Blob tras prepararlo.
+  const contenidoSellado = sello.version === 1
+    ? JSON.stringify(registro)
+    : JSON.stringify(proyectarRegistroParaIntegridad(registro));
+  const huellaCalculada = await calcularHuellaSHA256(contenidoSellado);
   if (huellaCalculada.toLowerCase() !== sello.huella.toLowerCase()) {
     throw new Error('La huella SHA-256 no coincide. El archivo pudo haber sido alterado o dañado; no se importó ningún registro.');
   }
 
-  return { verificado: true, registro };
+  return { verificado: true, version: sello.version, sello, registro };
 }
 
 function aplicarPreferenciasCaso(preferencias) {
@@ -1463,14 +1521,20 @@ async function exportarPericiaIndividual(id) {
     delete registroExportado._integridad;
     registroExportado.identidadRegistro = registroExportado.identidadRegistro ||
       obtenerIdentidadLegadaPericia(registroExportado) || '';
-    const huella = await calcularHuellaSHA256(JSON.stringify(registroExportado));
+    // El sello v2 verifica metadatos sin serializar Base64 y agrega una
+    // huella SHA-256 independiente por cada fotografía/anexo binario.
+    const paqueteIntegridad = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registroExportado);
+    const huella = await calcularHuellaSHA256(
+      JSON.stringify(proyectarRegistroParaIntegridad(registroExportado))
+    );
     registroExportado._integridad = {
-      version: 1,
+      version: 2,
       algoritmo: 'SHA-256',
       huella,
       registroId: String(registroExportado.id),
       identidadRegistro: String(registroExportado.identidadRegistro || ''),
-      claveExpediente: obtenerClaveNaturalPericia(registroExportado)
+      claveExpediente: obtenerClaveNaturalPericia(registroExportado),
+      adjuntos: crearManifiestoAdjuntos(paqueteIntegridad)
     };
 
     // Mantiene el formato de lista que ya acepta el importador, con exactamente un registro.
@@ -1779,132 +1843,20 @@ async function compartirBackupMovil() {
 }
 
 async function leerJSONDesdeArchivo(file) {
-  // Los archivos individuales se exportan como un array con una sola pericia.
-  // Leerlos por flujo evita mantener simultáneamente en RAM el JSON completo
-  // y el objeto resultante de JSON.parse. Los formatos envolventes antiguos
-  // (transferencias con tombstones) conservan la lectura compatible.
-  if (!file || typeof file.stream !== 'function' || typeof TextDecoder === 'undefined') {
-    return await new Promise((resolve, reject) => {
-      const lector = new FileReader();
-      lector.onload = evento => {
-        try { resolve(JSON.parse(evento.target.result)); }
-        catch (error) { reject(error); }
-      };
-      lector.onerror = () => reject(lector.error || new Error('No se pudo leer el archivo JSON.'));
-      lector.readAsText(file);
-    });
+  // Response.json() delega el parseo al lector nativo del navegador y evita
+  // crear una cadena UTF-16 gigante con FileReader.readAsText antes de JSON.parse.
+  if (typeof Response === 'function' && typeof Blob !== 'undefined' && file instanceof Blob) {
+    return await new Response(file).json();
   }
-
-  const lector = file.stream().getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  const registros = [];
-  let textoEnvolvente = '';
-  let modoArray = false;
-  let modoEnvolvente = false;
-  let inicioDetectado = false;
-  let arrayCerrado = false;
-  let elementoActivo = false;
-  let elementoTexto = '';
-  let profundidad = 0;
-  let dentroCadena = false;
-  let escape = false;
-  let esperaElemento = true;
-
-  const procesarTexto = texto => {
-    if (!inicioDetectado) {
-      const primerNoBlanco = texto.search(/\S/);
-      if (primerNoBlanco < 0) {
-        textoEnvolvente += texto;
-        return;
-      }
-      inicioDetectado = true;
-      if (texto[primerNoBlanco] !== '[') {
-        modoEnvolvente = true;
-        textoEnvolvente += texto;
-        return;
-      }
-      modoArray = true;
-      texto = texto.slice(primerNoBlanco + 1);
-    } else if (modoEnvolvente) {
-      textoEnvolvente += texto;
-      return;
-    }
-
-    if (!modoArray) {
-      textoEnvolvente += texto;
-      return;
-    }
-
-    for (let i = 0; i < texto.length; i++) {
-      const caracter = texto[i];
-      if (arrayCerrado) {
-        if (!/\s/.test(caracter)) throw new Error('El JSON contiene contenido después del array de pericias.');
-        continue;
-      }
-      if (!elementoActivo) {
-        if (/\s/.test(caracter)) continue;
-        if (caracter === ',') {
-          if (esperaElemento) throw new Error('El array JSON contiene un separador inesperado.');
-          esperaElemento = true;
-          continue;
-        }
-        if (caracter === ']') {
-          if (esperaElemento && registros.length) throw new Error('El array JSON termina con un separador incompleto.');
-          arrayCerrado = true;
-          continue;
-        }
-        if (caracter !== '{' || !esperaElemento) {
-          throw new Error('El archivo debe contener un array JSON de pericias correctamente separado.');
-        }
-        elementoActivo = true;
-        elementoTexto = '{';
-        profundidad = 1;
-        dentroCadena = false;
-        escape = false;
-        continue;
-      }
-
-      elementoTexto += caracter;
-      if (dentroCadena) {
-        if (escape) escape = false;
-        else if (caracter === '\\') escape = true;
-        else if (caracter === '"') dentroCadena = false;
-        continue;
-      }
-      if (caracter === '"') {
-        dentroCadena = true;
-      } else if (caracter === '{' || caracter === '[') {
-        profundidad++;
-      } else if (caracter === '}' || caracter === ']') {
-        profundidad--;
-        if (profundidad < 0) throw new Error('El JSON contiene delimitadores desbalanceados.');
-        if (profundidad === 0) {
-          registros.push(JSON.parse(elementoTexto));
-          elementoTexto = '';
-          elementoActivo = false;
-          esperaElemento = false;
-        }
-      }
-    }
-  };
-
-  try {
-    while (true) {
-      const parte = await lector.read();
-      if (parte.done) break;
-      procesarTexto(decoder.decode(parte.value, { stream: true }));
-    }
-    procesarTexto(decoder.decode());
-    if (!inicioDetectado) throw new Error('El archivo JSON está vacío.');
-    if (modoEnvolvente) return JSON.parse(textoEnvolvente);
-    if (!arrayCerrado || elementoActivo) throw new Error('El archivo JSON está incompleto o truncado.');
-    return registros;
-  } catch (error) {
-    try { await lector.cancel(); } catch (_) {}
-    throw error;
-  } finally {
-    lector.releaseLock?.();
-  }
+  return await new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = evento => {
+      try { resolve(JSON.parse(evento.target.result)); }
+      catch (error) { reject(error); }
+    };
+    lector.onerror = () => reject(lector.error || new Error('No se pudo leer el archivo JSON.'));
+    lector.readAsText(file);
+  });
 }
 
 async function importarBackupJSON(event) {
@@ -1958,10 +1910,12 @@ async function importarBackupJSON(event) {
     let registrosRecreadosPorEliminacion = 0;
     try {
       const registrosListos = [];
+      const sellosV2 = new Map();
       for (const registroOriginal of datos) {
         if (registroOriginal?._integridad) {
           const resultado = await verificarSelloIntegridadPericia(registroOriginal);
           registrosListos.push(resultado.registro);
+          if (resultado.version === 2) sellosV2.set(String(resultado.registro.id), resultado.sello);
           registrosVerificados++;
         } else {
           // Compatibilidad deliberada con respaldos anteriores al sello SHA-256.
@@ -1987,9 +1941,18 @@ async function importarBackupJSON(event) {
       // Así la restauración y la transferencia no vuelven a guardar imágenes Base64
       // dentro de la tabla de informes.
       paquetesImportacion = new Map();
-      for (const registro of datos) {
+      for (let indice = 0; indice < datos.length; indice++) {
+        const registro = datos[indice];
+        // Capturar la firma antes de retirar del objeto las cadenas Base64.
+        const firma = obtenerFirmaPericia(registro);
         const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro);
+        const selloV2 = sellosV2.get(String(registro.id));
+        if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
+        paquete.firma = firma;
         paquetesImportacion.set(String(registro.id), paquete);
+        // El registro preparado ya no contiene Data URL. Reemplazar la
+        // referencia libera progresivamente el contenido Base64 del archivo.
+        datos[indice] = paquete.registro;
       }
     } catch (errorIntegridad) {
       paquetesImportacion.clear();
@@ -2134,7 +2097,7 @@ async function importarBackupJSON(event) {
               throw new Error('Falta el paquete binario preparado para la pericia ' +
                 String(item.id) + '. Se canceló la importación completa.');
             }
-            const firma = obtenerFirmaPericia(item);
+            const firma = paqueteOriginal.firma || obtenerFirmaPericia(item);
 
             const copiaConflicto = existentes.find(registro =>
               String(registro.idConflictoOrigen ?? '') === String(item.id) &&
@@ -2154,7 +2117,7 @@ async function importarBackupJSON(event) {
                   (identidadAbierta && identidadAbierta === String(identidad || ''))
                 );
                 if (editorAbierto) {
-                  const copia = crearCopiaConflictoPericia(item, item.id);
+                  const copia = crearCopiaConflictoPericia(item, item.id, firma);
                   const paqueteCopia = prepararPaqueteConflictoImportado(paqueteOriginal, copia);
                   programarGuardadoImportado(paqueteCopia, copia.id, copia.identidadRegistro);
                   existentes.push(copia);
