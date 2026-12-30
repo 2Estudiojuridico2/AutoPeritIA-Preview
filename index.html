@@ -350,10 +350,13 @@
         </nav>
       </div>
 
-      <div>
-        <label>Notas Adicionales / Dictado por Voz en Vía Pública:</label>
-        <textarea id="notasExtra" style="min-height:66px;" placeholder="Dictá por voz observaciones rápidas o detalles extra para que Gemini integre en la redacción..."></textarea>
-      </div>
+      <details class="contextual-options">
+        <summary>＋ Notas adicionales y dictado de campo</summary>
+        <div class="contextual-options-content">
+          <label>Notas Adicionales / Dictado por Voz en Vía Pública:</label>
+          <textarea id="notasExtra" style="min-height:66px;" placeholder="Dictá por voz observaciones rápidas o detalles extra para que la IA integre en la redacción..."></textarea>
+        </div>
+      </details>
 
       <div class="btn-group">
         <button type="button" class="btn-voice" id="btnVoz" onclick="toggleDictado()">🎤 Dictar por Voz</button>
@@ -377,11 +380,16 @@
       <div class="btn-group">
         <button type="button" class="btn-success" onclick="guardarEnBD()">💾 Guardar</button>
         <button type="button" class="btn-primary" onclick="descargarWordSoloInforme()">📄 Informe (.doc)</button>
-        <button type="button" class="btn-primary" onclick="descargarWordSoloAnexo()">📷 Anexo Fotos (.doc)</button>
-        <button type="button" class="btn-primary" onclick="descargarWordSoloCroquis()">🗺️ Anexo II Croquis (.doc)</button>
         <button type="button" class="btn-warning" onclick="imprimirPDFCompleto()">🖨️ Imprimir / PDF</button>
         <button type="button" style="background:#334155; color:white;" onclick="copiarInforme()">📋 Copiar</button>
       </div>
+      <details class="contextual-options">
+        <summary>Más exportaciones y anexos</summary>
+        <div class="contextual-options-content btn-group">
+          <button type="button" class="btn-primary" onclick="descargarWordSoloAnexo()">📷 Anexo Fotos (.doc)</button>
+          <button type="button" class="btn-primary" onclick="descargarWordSoloCroquis()">🗺️ Anexo II Croquis (.doc)</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -399,32 +407,37 @@
       </div>
     </h2>
 
-    <div class="row-4" style="background:#172033; padding:12px; border-radius:8px; border:1px solid var(--border);">
-      <div>
-        <label>Distribución por Hoja A4:</label>
-        <select id="fotosPorPagina" onchange="recalcularLayoutFotos()">
-          <option value="auto">Automática (Ajuste dinámico)</option>
-          <option value="4">4 Fotos por página (2x2)</option>
-          <option value="6" selected>6 Fotos por página (2x3)</option>
-          <option value="8">8 Fotos por página (2x4)</option>
-        </select>
+    <details class="contextual-options photo-layout-settings">
+      <summary>⚙️ Configuración de presentación del Anexo I</summary>
+      <div class="contextual-options-content">
+      <div class="row-4" style="background:#172033; padding:12px; border-radius:8px; border:1px solid var(--border);">
+        <div>
+          <label>Distribución por Hoja A4:</label>
+          <select id="fotosPorPagina" onchange="recalcularLayoutFotos()">
+            <option value="auto">Automática (Ajuste dinámico)</option>
+            <option value="4">4 Fotos por página (2x2)</option>
+            <option value="6" selected>6 Fotos por página (2x3)</option>
+            <option value="8">8 Fotos por página (2x4)</option>
+          </select>
+        </div>
+        <div>
+          <label>Alto de cada Foto (mm):</label>
+          <input type="number" id="altoFotoMM" value="50" min="30" max="105" onchange="recalcularFojasTotales()">
+        </div>
+        <div>
+          <label>Columnas por Fila:</label>
+          <select id="columnasFoto" onchange="recalcularFojasTotales()">
+            <option value="2" selected>2 Columnas (Simétrico)</option>
+            <option value="3">3 Columnas (Compacto)</option>
+          </select>
+        </div>
+        <div>
+          <label>Hojas estimadas del Anexo I:</label>
+          <input type="text" id="paginasAnexoInfo" value="0 hojas" readonly style="color:var(--accent); font-weight:bold;">
+        </div>
       </div>
-      <div>
-        <label>Alto de cada Foto (mm):</label>
-        <input type="number" id="altoFotoMM" value="50" min="30" max="105" onchange="recalcularFojasTotales()">
       </div>
-      <div>
-        <label>Columnas por Fila:</label>
-        <select id="columnasFoto" onchange="recalcularFojasTotales()">
-          <option value="2" selected>2 Columnas (Simétrico)</option>
-          <option value="3">3 Columnas (Compacto)</option>
-        </select>
-      </div>
-      <div>
-        <label>Hojas estimadas del Anexo I:</label>
-        <input type="text" id="paginasAnexoInfo" value="0 hojas" readonly style="color:var(--accent); font-weight:bold;">
-      </div>
-    </div>
+    </details>
 
     <details class="sync-accordion" id="panelArchivoFotografico" style="margin:14px 0;">
       <summary>🗂️ Archivo Pericial Completo · PDF + fotografías originales</summary>
