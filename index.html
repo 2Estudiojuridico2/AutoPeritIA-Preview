@@ -55,6 +55,7 @@
     <button type="button" class="tab-btn" onclick="cambiarTab('elevacion', this)">📨 Documentación y cierre</button>
     <button type="button" id="navBaseSync" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
     <button type="button" id="navMisPericias" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
+    <button type="button" id="navHerramientas" class="tab-btn" onclick="cambiarTab('herramientas', this)">🧰 Herramientas profesionales</button>
     <details class="mobile-tools-menu">
       <summary>🧰 Más herramientas</summary>
       <div class="mobile-tools-menu-items">
@@ -712,6 +713,76 @@
       <textarea id="tplFirma" style="min-height:75px;" readonly aria-readonly="true"></textarea>
     </div>
   </div>
+
+  <!-- HERRAMIENTAS PROFESIONALES -->
+  <section id="tab-herramientas" class="card hidden herramientas-workspace" aria-labelledby="herramientasTitle">
+    <div class="herramientas-head">
+      <div>
+        <span class="workspace-eyebrow">UTILIDADES DE APOYO · USO LOCAL</span>
+        <h2 id="herramientasTitle">Herramientas profesionales</h2>
+        <p>Calculá medidas, controlá aspectos formales del trabajo y consultá una biblioteca técnica de referencia.</p>
+      </div>
+      <span class="herramientas-local-tag">Procesamiento local</span>
+    </div>
+
+    <div class="herramientas-grid">
+      <section class="herramienta-panel" aria-labelledby="escalaToolTitle">
+        <div class="herramienta-panel-head"><span class="herramienta-icon">📐</span><div><h3 id="escalaToolTitle">Cálculo de escala</h3><p>Conversión entre medida representada y dimensión real.</p></div></div>
+        <label for="escalaDenominador">Escala del plano</label>
+        <select id="escalaDenominador">
+          <option value="50">1:50</option><option value="100">1:100</option><option value="200" selected>1:200</option>
+          <option value="250">1:250</option><option value="500">1:500</option><option value="1000">1:1000</option>
+          <option value="2000">1:2000</option><option value="5000">1:5000</option>
+        </select>
+        <div class="herramienta-fields">
+          <div><label for="medidaPlanoCm">Medida en el plano (cm)</label><input type="number" id="medidaPlanoCm" min="0" step="any" value="1"></div>
+          <div><label for="medidaRealM">Medida real (m)</label><input type="number" id="medidaRealM" min="0" step="any" value="2"></div>
+        </div>
+        <div class="herramienta-result"><span>Equivalencia real</span><strong id="resultadoEscalaPlano" aria-live="polite">2 m</strong></div>
+        <div class="herramienta-result"><span>Representación en el plano</span><strong id="resultadoEscalaReal" aria-live="polite">1 cm</strong></div>
+        <p class="herramienta-disclaimer">Cálculo matemático de referencia. Verificá la escala efectiva, impresión y calibración del soporte antes de utilizar una medida en el informe.</p>
+      </section>
+
+      <section class="herramienta-panel" aria-labelledby="conversionToolTitle">
+        <div class="herramienta-panel-head"><span class="herramienta-icon">↔️</span><div><h3 id="conversionToolTitle">Conversor de unidades</h3><p>Longitud: milímetros, centímetros, metros y kilómetros.</p></div></div>
+        <label for="unidadValor">Valor</label>
+        <input type="number" id="unidadValor" step="any" value="1">
+        <label for="unidadOrigen">Unidad de origen</label>
+        <select id="unidadOrigen"><option value="mm">Milímetros (mm)</option><option value="cm">Centímetros (cm)</option><option value="m" selected>Metros (m)</option><option value="km">Kilómetros (km)</option></select>
+        <div class="herramienta-result herramienta-result-tall"><span>Equivalencias</span><strong id="resultadoUnidades" aria-live="polite">1000 mm · 100 cm · 1 m · 0,001 km</strong></div>
+      </section>
+
+      <section class="herramienta-panel herramienta-panel-wide" aria-labelledby="qualityToolTitle">
+        <div class="herramienta-panel-head"><span class="herramienta-icon">✓</span><div><h3 id="qualityToolTitle">Control de calidad pericial</h3><p>Lista de revisión previa al cierre. No modifica ni completa automáticamente el informe.</p></div></div>
+        <div class="quality-progress"><span id="controlCalidadBarra"></span></div>
+        <strong id="controlCalidadEstado" class="quality-count" aria-live="polite">0 de 8 controles revisados</strong>
+        <div class="quality-checklist">
+          <label><input type="checkbox" data-control-calidad> COP, sumario y año verificados.</label>
+          <label><input type="checkbox" data-control-calidad> Fecha, hora y organismo interviniente revisados.</label>
+          <label><input type="checkbox" data-control-calidad> Lugar del relevamiento consignado una sola vez y correctamente identificado.</label>
+          <label><input type="checkbox" data-control-calidad> Dominios y datos identificatorios de los vehículos comprobados.</label>
+          <label><input type="checkbox" data-control-calidad> Daños descriptos sin agregar hechos no constatados.</label>
+          <label><input type="checkbox" data-control-calidad> Fotografías originales, epígrafes y correspondencias revisados.</label>
+          <label><input type="checkbox" data-control-calidad> Croquis, orientación, escala y referencias controlados.</label>
+          <label><input type="checkbox" data-control-calidad> Conclusiones, sello profesional y formato de exportación revisados.</label>
+        </div>
+      </section>
+
+      <section class="herramienta-panel herramienta-panel-wide" aria-labelledby="libraryToolTitle">
+        <div class="herramienta-panel-head"><span class="herramienta-icon">📚</span><div><h3 id="libraryToolTitle">Biblioteca técnica inicial</h3><p>Glosario orientativo para mantener consistencia terminológica. No sustituye normativa ni bibliografía especializada.</p></div></div>
+        <input type="search" id="buscadorBibliotecaTecnica" placeholder="Buscar término técnico…" aria-label="Buscar en biblioteca técnica">
+        <span id="bibliotecaTecnicaEstado" class="biblioteca-count" aria-live="polite">6 términos</span>
+        <div class="biblioteca-entries">
+          <article data-termino-tecnico><strong>Deformación estructural</strong><p>Alteración geométrica de componentes portantes o resistentes del vehículo, con modificación de su configuración original.</p></article>
+          <article data-termino-tecnico><strong>Deformación plástica</strong><p>Cambio permanente de forma que subsiste luego de retirar la carga que lo produjo.</p></article>
+          <article data-termino-tecnico><strong>Deformación elástica</strong><p>Cambio de forma que tiende a revertirse al cesar la carga, dentro del comportamiento elástico del material.</p></article>
+          <article data-termino-tecnico><strong>Abrasión</strong><p>Desgaste o remoción superficial de material por fricción o contacto relativo con otra superficie.</p></article>
+          <article data-termino-tecnico><strong>Huella de frenado</strong><p>Vestigio superficial asociado a la acción de frenado de un rodado; su identificación requiere describir morfología, continuidad, ubicación y condiciones de observación.</p></article>
+          <article data-termino-tecnico><strong>Desplazamiento lateral / derrape</strong><p>Movimiento transversal del vehículo respecto de su trayectoria longitudinal, que debe describirse a partir de los vestigios y referencias disponibles.</p></article>
+        </div>
+      </section>
+    </div>
+  </section>
 
   <!-- ESPACIO DE TRABAJO: MIS PERICIAS -->
   <section id="tab-mispericias" class="card hidden mispericias-workspace" aria-labelledby="misPericiasTitle">
