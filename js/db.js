@@ -1778,7 +1778,136 @@ async function compartirBackupMovil() {
   }
 }
 
-function importarBackupJSON(event) {
+async function leerJSONDesdeArchivo(file) {
+  // Los archivos individuales se exportan como un array con una sola pericia.
+  // Leerlos por flujo evita mantener simultáneamente en RAM el JSON completo
+  // y el objeto resultante de JSON.parse. Los formatos envolventes antiguos
+  // (transferencias con tombstones) conservan la lectura compatible.
+  if (!file || typeof file.stream !== 'function' || typeof TextDecoder === 'undefined') {
+    return await new Promise((resolve, reject) => {
+      const lector = new FileReader();
+      lector.onload = evento => {
+        try { resolve(JSON.parse(evento.target.result)); }
+        catch (error) { reject(error); }
+      };
+      lector.onerror = () => reject(lector.error || new Error('No se pudo leer el archivo JSON.'));
+      lector.readAsText(file);
+    });
+  }
+
+  const lector = file.stream().getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const registros = [];
+  let textoEnvolvente = '';
+  let modoArray = false;
+  let modoEnvolvente = false;
+  let inicioDetectado = false;
+  let arrayCerrado = false;
+  let elementoActivo = false;
+  let elementoTexto = '';
+  let profundidad = 0;
+  let dentroCadena = false;
+  let escape = false;
+  let esperaElemento = true;
+
+  const procesarTexto = texto => {
+    if (!inicioDetectado) {
+      const primerNoBlanco = texto.search(/\\S/);
+      if (primerNoBlanco < 0) {
+        textoEnvolvente += texto;
+        return;
+      }
+      inicioDetectado = true;
+      if (texto[primerNoBlanco] !== '[') {
+        modoEnvolvente = true;
+        textoEnvolvente += texto;
+        return;
+      }
+      modoArray = true;
+      texto = texto.slice(primerNoBlanco + 1);
+    } else if (modoEnvolvente) {
+      textoEnvolvente += texto;
+      return;
+    }
+
+    if (!modoArray) {
+      textoEnvolvente += texto;
+      return;
+    }
+
+    for (let i = 0; i < texto.length; i++) {
+      const caracter = texto[i];
+      if (arrayCerrado) {
+        if (!/\\s/.test(caracter)) throw new Error('El JSON contiene contenido después del array de pericias.');
+        continue;
+      }
+      if (!elementoActivo) {
+        if (/\\s/.test(caracter)) continue;
+        if (caracter === ',') {
+          if (esperaElemento) throw new Error('El array JSON contiene un separador inesperado.');
+          esperaElemento = true;
+          continue;
+        }
+        if (caracter === ']') {
+          if (esperaElemento && registros.length) throw new Error('El array JSON termina con un separador incompleto.');
+          arrayCerrado = true;
+          continue;
+        }
+        if (caracter !== '{' || !esperaElemento) {
+          throw new Error('El archivo debe contener un array JSON de pericias correctamente separado.');
+        }
+        elementoActivo = true;
+        elementoTexto = '{';
+        profundidad = 1;
+        dentroCadena = false;
+        escape = false;
+        continue;
+      }
+
+      elementoTexto += caracter;
+      if (dentroCadena) {
+        if (escape) escape = false;
+        else if (caracter === '\\\\') escape = true;
+        else if (caracter === '"') dentroCadena = false;
+        continue;
+      }
+      if (caracter === '"') {
+        dentroCadena = true;
+      } else if (caracter === '{' || caracter === '[') {
+        profundidad++;
+      } else if (caracter === '}' || caracter === ']') {
+        profundidad--;
+        if (profundidad < 0) throw new Error('El JSON contiene delimitadores desbalanceados.');
+        if (profundidad === 0) {
+          registros.push(JSON.parse(elementoTexto));
+          elementoTexto = '';
+          elementoActivo = false;
+          esperaElemento = false;
+        }
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const parte = await lector.read();
+      if (parte.done) break;
+      procesarTexto(decoder.decode(parte.value, { stream: true }));
+    }
+    procesarTexto(decoder.decode());
+    if (!inicioDetectado) throw new Error('El archivo JSON está vacío.');
+    if (modoEnvolvente) return JSON.parse(textoEnvolvente);
+    if (!arrayCerrado || elementoActivo) throw new Error('El archivo JSON está incompleto o truncado.');
+    return registros;
+  } catch (error) {
+    try { await lector.cancel(); } catch (_) {}
+    throw error;
+  } finally {
+    lector.releaseLock?.();
+  }
+}
+
+async function importarBackupJSON(event) {
   const file = event.target.files?.[0];
   if (!file) return;
   if (!db) {
@@ -1787,13 +1916,11 @@ function importarBackupJSON(event) {
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    let datos;
+  let datos;
     let esTransferenciaDispositivos = false;
     let eliminacionesTransferidas = [];
     try {
-      datos = JSON.parse(e.target.result);
+      datos = await leerJSONDesdeArchivo(file);
       if (!Array.isArray(datos) && datos && typeof datos === 'object' &&
           datos.aplicacion === 'AutoPeritIA' &&
           datos.tipo === 'transferencia-dispositivos' &&
@@ -2170,12 +2297,4 @@ function importarBackupJSON(event) {
       alert('No se pudo iniciar la importación del respaldo. ' + (err?.message || ''));
       event.target.value = '';
     }
-  };
-  reader.onerror = () => {
-    const mensaje = 'No se pudo leer el archivo de respaldo.';
-    if (!event.silent) alert(mensaje);
-    if (typeof event.onComplete === 'function') event.onComplete({ ok: false, error: mensaje });
-    event.target.value = '';
-  };
-  reader.readAsText(file);
 }
