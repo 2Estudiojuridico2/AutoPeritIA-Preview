@@ -54,6 +54,7 @@
     <button type="button" class="tab-btn" onclick="cambiarTab('croquis', this)">🗺️ Croquis vectorial</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('elevacion', this)">📨 Documentación y cierre</button>
     <button type="button" class="tab-btn" onclick="cambiarTab('basedatos', this)">🗄️ Base / Sync</button>
+    <button type="button" class="tab-btn" onclick="cambiarTab('mispericias', this)">📁 Mis pericias</button>
     <details class="mobile-tools-menu">
       <summary>🧰 Más herramientas</summary>
       <div class="mobile-tools-menu-items">
@@ -711,6 +712,31 @@
       <textarea id="tplFirma" style="min-height:75px;" readonly aria-readonly="true"></textarea>
     </div>
   </div>
+
+  <!-- ESPACIO DE TRABAJO: MIS PERICIAS -->
+  <section id="tab-mispericias" class="card hidden mispericias-workspace" aria-labelledby="misPericiasTitle">
+    <div class="mispericias-head">
+      <div>
+        <span class="workspace-eyebrow">ARCHIVO PROFESIONAL · ESPACIO PERSONAL</span>
+        <h2 id="misPericiasTitle">Mis pericias</h2>
+        <p>Consultá tus actuaciones locales, retomá una pericia o prepará su respaldo. La base original permanece intacta.</p>
+      </div>
+      <div class="mispericias-actions">
+        <button type="button" class="btn-primary" onclick="nuevoInforme(); cambiarTab('editor', document.querySelector('.tabs .tab-btn[onclick*=\\\"editor\\\"]'))">＋ Nueva pericia</button>
+        <button type="button" class="btn-voice" onclick="cambiarTab('basedatos', document.querySelector('.tabs .tab-btn[onclick*=\\\"basedatos\\\"]'))">Base / Sync y respaldos</button>
+      </div>
+    </div>
+    <div class="mispericias-search">
+      <label for="buscadorMisPericias">Buscar por COP, sumario, año, dominio, fecha, lugar o contenido</label>
+      <input type="search" id="buscadorMisPericias" autocomplete="off" placeholder="Ej.: 8177, 2026, AB123CD, Av. Rivadavia..." oninput="renderizarBD('mispericias')">
+      <span class="mispericias-search-hint">La búsqueda se realiza sobre los registros de este operador en este dispositivo.</span>
+    </div>
+    <div class="mispericias-list-head">
+      <strong>Actuaciones registradas</strong>
+      <span id="misPericiasCount" aria-live="polite">Cargando registros…</span>
+    </div>
+    <div class="db-list mispericias-list" id="listaMisPericias" aria-live="polite"></div>
+  </section>
 
   <!-- PESTAÑA 6: BASE DE DATOS Y SINCRONIZACIÓN DINÁMICA CELULAR <-> PC -->
   <div id="tab-basedatos" class="card hidden">
