@@ -1676,6 +1676,7 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   assert.match(models, /autoperitia_modelos_periciales_v1/);
   assert.match(models, /window\.autoperitiaStorageKey/);
   assert.ok(models.includes('const MAX_VERSIONES = 10;'));
+  assert.ok(models.includes('const MAX_MODELOS = 12;'));
   assert.match(models, /restaurarVersionModeloPersonal/);
   assert.match(models, /AutoPeritIA\.ModeloPericialPersonal/);
   assert.ok(auth.includes('modelos-periciales.js?v=20261230-modelos-v3'));
