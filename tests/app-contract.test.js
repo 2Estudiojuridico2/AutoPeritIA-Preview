@@ -1985,7 +1985,7 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.match(knowledge, /El perito no es magistrado, fiscal, órgano decisor ni director del proceso/);
   assert.match(knowledge, /No redactes como abogado litigante ni como representante de una parte/);
   assert.match(knowledge, /designación, convocatoria, acceso, examen, preservación de elementos/);
-  assert.ok(library.includes('el plazo de tres días del art. 137 corresponde a la facultad de las partes'));
+  assert.ok(library.includes('plazo de tres días del art. 137 corresponde a la facultad de las partes'));
   assert.ok(library.includes('Resolución 186/2026'));
 
   assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
