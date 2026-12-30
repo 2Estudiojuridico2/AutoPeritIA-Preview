@@ -318,7 +318,8 @@ test('la transferencia directa procesa un expediente por vez y exige confirmaci�
   const source = fs.readFileSync('js/dispositivos.js', 'utf8');
   assert.ok(source.includes('const MAX_BYTES_POR_PERICIA = 128 * 1024 * 1024'));
   assert.ok(source.includes("tipo: 'transferencia-pericia'"));
-  assert.ok(source.includes('await esperarConfirmacion(secuencia)'));
+  assert.ok(source.includes('const confirmacion = esperarConfirmacion(secuencia)'));
+  assert.ok(source.includes('const resultado = await confirmacion'));
   assert.ok(source.includes("canal?.send('ACKREC"));
   assert.ok(source.includes('hidratarRegistroDesdeAdjuntos(db, local)'));
   assert.ok(source.includes('transferencia-eliminaciones'));
@@ -1582,7 +1583,7 @@ test('Mis pericias es una vista independiente y amplía la búsqueda sin alterar
   assert.ok(db.includes('v?.dominio'));
   assert.match(db, /listaMisPericias/);
   assert.match(auth, /20261230-tools-v1/);
-  assert.match(auth, /20261230-mispericias-search-v2/);
+  assert.match(auth, /20261230-transfer-por-expediente-v1/);
 });
 
 
