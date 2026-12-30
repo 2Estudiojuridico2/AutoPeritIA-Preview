@@ -1756,9 +1756,10 @@ test('el flujo principal tiene tres etapas y conserva el croquis como módulo in
 test('la recuperación de biblioteca excluye fichas pendientes y admite solo las validadas', () => {
   const source = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
   const storage = new Map();
+  let uuid = 0;
   const windowStub = {
     autoperitiaStorageKey: key => 'cuenta-prueba_' + key,
-    crypto: { randomUUID: () => 'id-prueba' }
+    crypto: { randomUUID: () => 'id-prueba-' + (++uuid) }
   };
   const documentStub = { readyState: 'loading', addEventListener() {} };
   const sandbox = {
@@ -1784,6 +1785,20 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
     source: 'Fuente oficial simulada', jurisdiction: 'CABA', verifiedAt: '2026-12-30', status: 'validado'
   });
   assert.match(api.retrieve('Norma validada de prueba'), /Norma validada de prueba/);
+  const ficha = api.add({
+    category: 'glosario', title: 'Ficha versionable', summary: 'Primera versión',
+    source: 'Fuente técnica', status: 'pendiente'
+  });
+  const versionada = api.update(ficha.id, {
+    category: 'glosario', title: 'Ficha versionable', summary: 'Segunda versión',
+    source: 'Fuente técnica revisada', status: 'validado'
+  });
+  assert.equal(versionada.version, 2);
+  assert.equal(versionada.history.length, 1);
+  assert.equal(versionada.history[0].summary, 'Primera versión');
+  assert.match(api.retrieve('Ficha versionable'), /Segunda versión/);
+  assert.equal(api.remove(ficha.id), true);
+  assert.equal(api.list().some(item => item.id === ficha.id), false);
   assert.ok(storage.has('cuenta-prueba_autoperitia_biblioteca_conocimiento_v1'));
 });
 
