@@ -409,3 +409,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .modelos-personales-actions button,.modelo-import-label { flex:1 1 100%; }
   .mis-modelos-workspace > h2 { align-items:flex-start; flex-direction:column; }
 }
+
+/* Importador DOCX/PDF y sincronización de modelos personales. */
+.modelo-personal-sync-meta { margin:8px 0 0; color:#a9c2d9; font-size:.76rem; line-height:1.5; }
+.modelo-document-import { margin:18px 0 22px; padding:16px; border:1px solid rgba(84,177,221,.28); border-radius:12px; background:rgba(10,30,48,.72); }
+.modelo-document-head { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.modelo-document-head h3 { margin:5px 0; color:#eaf5ff; font-size:1rem; }
+.modelo-document-head p { margin:0; color:#a8bfd3; font-size:.8rem; line-height:1.5; }
+.modelo-document-file { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:9px 13px; border-radius:8px; cursor:pointer; font-size:.8rem; }
+.modelo-import-result { margin-top:14px; padding-top:13px; border-top:1px solid rgba(132,169,201,.2); }
+.modelo-import-result > label { display:block; margin:10px 0 5px; color:#cbdced; font-size:.8rem; font-weight:700; }
+.modelo-import-result > input { width:100%; min-height:40px; padding:8px 10px; border:1px solid rgba(132,169,201,.34); border-radius:8px; color:#f2f8ff; background:#091a2b; }
+.modelo-import-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin:12px 0; }
+.modelo-import-fields > div:last-child { grid-column:1/-1; }
+.modelo-import-fields label { display:block; margin-bottom:5px; color:#cbdced; font-size:.8rem; font-weight:700; }
+.modelo-import-fields textarea { width:100%; min-height:90px; padding:9px; border:1px solid rgba(132,169,201,.34); border-radius:8px; color:#eef7ff; background:#091a2b; resize:vertical; font: .82rem/1.5 'Times New Roman',serif; }
+.modelo-import-preview { margin:12px 0; color:#b8d0e4; font-size:.8rem; }
+.modelo-import-preview summary { cursor:pointer; }
+.modelo-import-preview pre { max-height:260px; overflow:auto; padding:10px; border-radius:8px; background:#071522; color:#dceaf7; white-space:pre-wrap; overflow-wrap:anywhere; font: .78rem/1.45 'Times New Roman',serif; }
+@media (max-width:760px) {
+  .modelo-document-head { align-items:stretch; flex-direction:column; }
+  .modelo-document-file { width:100%; }
+  .modelo-import-fields { grid-template-columns:minmax(0,1fr); }
+  .modelo-import-fields > div:last-child { grid-column:auto; }
+}
