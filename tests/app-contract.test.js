@@ -1979,5 +1979,5 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.match(knowledge, /No redactes como abogado litigante ni como representante de una parte/);
   assert.match(knowledge, /designación, convocatoria, acceso, examen, preservación de elementos/);
   assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
-  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v12'));
+  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v13'));
 });
