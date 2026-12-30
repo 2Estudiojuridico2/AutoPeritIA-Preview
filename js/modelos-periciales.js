@@ -5,7 +5,9 @@
   const KEY_MODELOS = 'autoperitia_modelos_periciales_v1';
   const KEY_ACTIVO = 'autoperitia_modelo_pericial_activo_v1';
   const KEY_PLANTILLAS = 'pericias_caba_templates_v6';
-  const MAX_VERSIONES = 20;
+  const MAX_VERSIONES = 10;
+  const MAX_MODELOS = 12;
+  const MAX_TEXT_LENGTH = 10000;
   const storageKey = key => window.autoperitiaStorageKey
     ? window.autoperitiaStorageKey(key)
     : key;
@@ -35,7 +37,7 @@
   function validarPlantillas(valor) {
     return Boolean(valor && typeof valor === 'object' &&
       ['encabezado', 'objetos', 'remision'].every(campo =>
-        typeof valor[campo] === 'string' && valor[campo].length <= 30000));
+        typeof valor[campo] === 'string' && valor[campo].length <= MAX_TEXT_LENGTH));
   }
 
   function obtenerModelos() {
@@ -53,8 +55,15 @@
   }
 
   function guardarModelos(modelos) {
-    escribirJSON(KEY_MODELOS, modelos);
-    renderizarModelosPersonales();
+    try {
+      escribirJSON(KEY_MODELOS, modelos);
+      renderizarModelosPersonales();
+      return true;
+    } catch (error) {
+      alert('No se pudo guardar la biblioteca de modelos. Revisá el espacio disponible del navegador.');
+      console.error('Error al guardar modelos personales:', error);
+      return false;
+    }
   }
 
   function obtenerId() {
@@ -167,7 +176,7 @@
       });
       if (modelo.versiones.length > MAX_VERSIONES) modelo.versiones = modelo.versiones.slice(-MAX_VERSIONES);
       modelo.actualizadoEn = ahora;
-      guardarModelos(modelos);
+      if (!guardarModelos(modelos)) return;
       alert('Se guardó la versión ' + modelo.versiones[modelo.versiones.length - 1].numero + ' de «' + modelo.nombre + '».');
       return;
     }
@@ -175,6 +184,10 @@
     if (!nombre) {
       alert('Escribí un nombre para crear tu primer modelo personal.');
       nombreCampo?.focus();
+      return;
+    }
+    if (modelos.length >= MAX_MODELOS) {
+      alert('La biblioteca admite hasta ' + MAX_MODELOS + ' modelos por cuenta en este dispositivo.');
       return;
     }
     const modelo = {
@@ -185,7 +198,7 @@
       versiones: [{ numero: 1, fecha: ahora, plantillas }]
     };
     modelos.push(modelo);
-    guardarModelos(modelos);
+    if (!guardarModelos(modelos)) return;
     localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
     renderizarModelosPersonales();
     alert('Modelo personal creado y activado. Solo está disponible en esta cuenta y en este dispositivo.');
@@ -231,7 +244,7 @@
     document.body.appendChild(enlace);
     enlace.click();
     enlace.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function importarModeloPersonal(evento) {
@@ -251,6 +264,7 @@
         throw new Error('El archivo no tiene el formato de modelo personal de AutoPeritIA.');
       }
       const modelos = obtenerModelos();
+      if (modelos.length >= MAX_MODELOS) throw new Error('La biblioteca admite hasta ' + MAX_MODELOS + ' modelos por cuenta.');
       const ahora = new Date().toISOString();
       const modelo = {
         id: obtenerId(),
@@ -264,7 +278,7 @@
         }))
       };
       modelos.push(modelo);
-      guardarModelos(modelos);
+      if (!guardarModelos(modelos)) return;
       localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
       aplicarPlantillas(modelo.versiones[modelo.versiones.length - 1].plantillas);
       renderizarModelosPersonales();
