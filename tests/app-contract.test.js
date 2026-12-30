@@ -1784,7 +1784,8 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
     category: 'normativa', title: 'Norma validada de prueba', summary: 'Regla procesal simulada',
     source: 'https://example.invalid/fuente-oficial', jurisdiction: 'CABA', verifiedAt: '2026-12-30', status: 'validado'
   });
-  assert.match(api.retrieve('Norma validada de prueba'), /Norma validada de prueba/);
+  assert.doesNotMatch(api.retrieve('Norma validada de prueba'), /Norma validada de prueba/);
+  assert.match(api.retrieve('Norma validada de prueba', 'consulta'), /Norma validada de prueba/);
   assert.throws(() => api.add({
     category: 'plazos', title: 'Plazo sin fuente', summary: 'Regla sin respaldo',
     source: 'Referencia sin URL', jurisdiction: 'CABA', status: 'validado'
