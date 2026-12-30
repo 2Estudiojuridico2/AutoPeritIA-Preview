@@ -176,6 +176,18 @@
     }
   }
 
+  async function leerTextoDocumento(archivo) {
+    if (!archivo) throw new Error('Seleccioná un documento.');
+    const extension = archivo.name.split('.').pop().toLowerCase();
+    if (!['docx', 'pdf'].includes(extension)) throw new Error('Formato no admitido. Seleccioná DOCX o PDF.');
+    if (archivo.size > MAX_FILE_BYTES) throw new Error('El archivo supera el máximo de 12 MB.');
+    const buffer = await archivo.arrayBuffer();
+    const texto = normalizarTexto(extension === 'docx' ? await leerDOCX(buffer) : await leerPDF(buffer));
+    if (!texto) throw new Error('No se encontró texto seleccionable. Si el PDF es un escaneo, primero necesitás OCR.');
+    if (texto.length > MAX_TEXT_CHARS) throw new Error('El documento supera el máximo de 30.000 caracteres extraídos.');
+    return { texto, extension, nombre: archivo.name };
+  }
+
   function inicializar() {
     $('archivoModeloDocumento')?.addEventListener('change', procesarArchivo);
     $('crearModeloDesdeDocumento')?.addEventListener('click', crearModelo);
@@ -183,5 +195,5 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicializar, { once: true });
   else inicializar();
-  window.AutoPeritIAImportador = Object.freeze({ procesar: procesarArchivo, sugerirAsignacion });
+  window.AutoPeritIAImportador = Object.freeze({ procesar: procesarArchivo, sugerirAsignacion, leerTexto: leerTextoDocumento });
 })();
