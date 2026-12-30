@@ -182,7 +182,7 @@
     form.elements.source.value = entry.source;
     form.elements.jurisdiction.value = entry.jurisdiction || '';
     form.elements.verifiedAt.value = entry.verifiedAt || '';
-    form.elements.status.value = entry.status;
+    form.elements.status.value = entry.status === 'validado' ? 'pendiente' : entry.status;
     editingId = id;
     const submit = form.querySelector('[type="submit"]');
     if (submit) submit.textContent = 'Guardar nueva versión';
