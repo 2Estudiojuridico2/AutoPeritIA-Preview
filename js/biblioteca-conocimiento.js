@@ -72,6 +72,11 @@
       const fechaVerificada = /^\d{4}-\d{2}-\d{2}$/.test(item.verifiedAt || '');
       if (!fuentePrimaria || !String(item.jurisdiction || '').trim() || !fechaVerificada) return false;
     }
+    if (item.category === 'plazos' && item.status === 'validado') {
+      if (!String(item.article || '').trim() || !(Number(item.duration) > 0) ||
+          !String(item.durationUnit || '').trim() || !String(item.trigger || '').trim() ||
+          !String(item.computation || '').trim()) return false;
+    }
     return true;
   }
 
@@ -92,7 +97,7 @@
     const ranked = obtenerTodas().filter(item =>
       item.status === 'validado' && categoriesAllowed.includes(item.category)
     ).map(item => {
-      const haystack = normalizar([item.title, item.summary, ...(item.tags || [])].join(' '));
+      const haystack = normalizar([item.title, item.summary, item.article, item.trigger, item.computation, item.durationUnit, ...(item.tags || [])].join(' '));
       let score = 0;
       terms.forEach(term => { if (haystack.includes(term)) score += item.title.toLowerCase().includes(term) ? 4 : 1; });
       if (tarea === 'redaccion' && ['glosario','formalismo','razonamiento'].includes(item.category)) score += 2;
@@ -101,6 +106,10 @@
 
     const entries = ranked.map(({item}) =>
       '[' + item.category.toUpperCase() + '] ' + item.title + ': ' + item.summary +
+      (item.article ? ' Disposición: ' + item.article + '.' : '') +
+      (item.duration ? ' Duración: ' + item.duration + ' ' + (item.durationUnit || '') + '.' : '') +
+      (item.trigger ? ' Inicio del cómputo: ' + item.trigger + '.' : '') +
+      (item.computation ? ' Cómputo y excepciones: ' + item.computation + '.' : '') +
       ' Fuente: ' + item.source + '.'
     );
     return [
@@ -121,6 +130,11 @@
       source: String(item.source || '').trim().slice(0, 500),
       jurisdiction: String(item.jurisdiction || '').trim().slice(0, 120),
       verifiedAt: String(item.verifiedAt || '').trim(),
+      article: String(item.article || '').trim().slice(0, 120),
+      duration: String(item.duration || '').trim().slice(0, 20),
+      durationUnit: String(item.durationUnit || '').trim().slice(0, 40),
+      trigger: String(item.trigger || '').trim().slice(0, 240),
+      computation: String(item.computation || '').trim().slice(0, 2000),
       status: item.status || 'pendiente',
       scope: 'personal',
       version: 1,
@@ -148,6 +162,11 @@
       source: String(item.source || '').trim().slice(0, 500),
       jurisdiction: String(item.jurisdiction || '').trim().slice(0, 120),
       verifiedAt: String(item.verifiedAt || '').trim(),
+      article: String(item.article || '').trim().slice(0, 120),
+      duration: String(item.duration || '').trim().slice(0, 20),
+      durationUnit: String(item.durationUnit || '').trim().slice(0, 40),
+      trigger: String(item.trigger || '').trim().slice(0, 240),
+      computation: String(item.computation || '').trim().slice(0, 2000),
       status: item.status || 'pendiente',
       version: (old.version || 1) + 1,
       history: [...(Array.isArray(old.history) ? old.history : []), {
@@ -187,6 +206,11 @@
     form.elements.source.value = entry.source;
     form.elements.jurisdiction.value = entry.jurisdiction || '';
     form.elements.verifiedAt.value = entry.verifiedAt || '';
+    form.elements.article.value = entry.article || '';
+    form.elements.duration.value = entry.duration || '';
+    form.elements.durationUnit.value = entry.durationUnit || '';
+    form.elements.trigger.value = entry.trigger || '';
+    form.elements.computation.value = entry.computation || '';
     form.elements.status.value = entry.status === 'validado' ? 'pendiente' : entry.status;
     editingId = id;
     const submit = form.querySelector('[type="submit"]');
