@@ -887,6 +887,15 @@
     </div>
     <p id="bibliotecaConocimientoEstado" class="biblioteca-count" aria-live="polite">Cargando fichas…</p>
     <div id="bibliotecaConocimientoLista" class="knowledge-library-list" aria-live="polite"></div>
+    <section class="knowledge-query-panel" aria-labelledby="consultaBibliotecaTitle">
+      <div><h3 id="consultaBibliotecaTitle">Consulta jurídico-documental asistida por IA</h3><p>El motor solo podrá fundamentar la respuesta en fichas validadas. Si la biblioteca no contiene una fuente suficiente, deberá reconocerlo y no inventar normas ni plazos.</p></div>
+      <label for="consultaBibliotecaPregunta">Consulta
+        <textarea id="consultaBibliotecaPregunta" rows="3" placeholder="Ej.: ¿Qué recaudos contempla el procedimiento para una pericia en CABA?"></textarea>
+      </label>
+      <div class="knowledge-query-actions"><button type="button" id="btnConsultarBiblioteca" class="btn-primary">Consultar biblioteca con IA</button><span id="consultaBibliotecaEstado" role="status" aria-live="polite"></span></div>
+      <pre id="consultaBibliotecaResultado" class="knowledge-query-result" aria-live="polite"></pre>
+      <small>No ingreses datos identificatorios, información reservada ni detalles de una pericia real. La consulta se transmite al proveedor IA configurado por el operador.</small>
+    </section>
     <details class="knowledge-add-panel">
       <summary>＋ Incorporar una ficha a mi biblioteca personal</summary>
       <form id="formNuevaFichaBiblioteca" class="knowledge-add-form">
