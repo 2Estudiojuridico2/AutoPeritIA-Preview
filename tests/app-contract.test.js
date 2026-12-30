@@ -1679,7 +1679,7 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   assert.ok(models.includes('const MAX_MODELOS = 12;'));
   assert.match(models, /restaurarVersionModeloPersonal/);
   assert.match(models, /AutoPeritIA\.ModeloPericialPersonal/);
-  assert.ok(auth.includes('modelos-periciales.js?v=20261230-modelos-v4'));
+  assert.ok(auth.includes('modelos-periciales.js?v=20261230-modelos-v5'));
 });
 
 
@@ -1698,4 +1698,25 @@ test('el feedback beta es voluntario y no transmite identificadores personales',
   assert.match(rules, /Beta feedback: envío voluntario y sin identificadores de cuenta/);
   assert.match(rules, /request\.resource\.data\.privacyConsent == true/);
   assert.doesNotMatch(rules.slice(rules.indexOf('match \/betaReports'), rules.indexOf('// Plans and quotas')), /'uid'|'username'|'displayName'/);
+});
+
+test('los modelos personales admiten importación DOCX/PDF y sincronización privada', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  const models = fs.readFileSync('js/modelos-periciales.js', 'utf8');
+  const importer = fs.readFileSync('js/modelos-importador.js', 'utf8');
+  const rules = fs.readFileSync('firebase/firestore.rules', 'utf8');
+  assert.match(html, /id="archivoModeloDocumento"/);
+  assert.match(html, /id="crearModeloDesdeDocumento"/);
+  assert.match(html, /id="sincronizarModelosPersonales"/);
+  assert.match(importer, /mammoth/);
+  assert.match(importer, /pdfjsLib/);
+  assert.match(importer, /arrayBuffer\(\)/);
+  assert.match(importer, /No se envía a Firebase/);
+  assert.match(models, /importarDesdeDocumento/);
+  assert.match(models, /combinarBibliotecas/);
+  assert.match(models, /nube\.fusionar/);
+  assert.match(auth, /runTransaction/);
+  assert.match(auth, /tenants', uidSeguro, 'settings', 'personalModels'/);
+  assert.match(rules, /match \/tenants\/\{uid\}\/settings\/\{document=\*\*\}/);
 });
