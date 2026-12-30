@@ -202,9 +202,36 @@
     }
   }
 
+  async function importarDocumento(event) {
+    const archivo = event.target.files?.[0];
+    event.target.value = '';
+    if (!archivo) return;
+    const estado = document.getElementById('estadoImportacionBiblioteca');
+    if (estado) estado.textContent = 'Leyendo documento localmente…';
+    try {
+      if (!window.AutoPeritIAImportador?.leerTexto) {
+        throw new Error('El lector PDF/DOCX todavía no está disponible. Recargá la aplicación e intentá nuevamente.');
+      }
+      const resultado = await window.AutoPeritIAImportador.leerTexto(archivo);
+      const titulo = document.getElementById('bibliotecaFichaTitulo');
+      const contenido = document.getElementById('bibliotecaFichaContenido');
+      const fuente = document.getElementById('bibliotecaFichaFuente');
+      if (titulo && !titulo.value.trim()) titulo.value = archivo.name.replace(/\.(pdf|docx)$/i, '').slice(0, 180);
+      if (contenido) contenido.value = resultado.texto.slice(0, MAX_TEXT);
+      if (fuente && !fuente.value.trim()) fuente.value = 'Documento local: ' + archivo.name + ' · completar organismo/editorial, referencia y URL oficial';
+      const advertencia = resultado.texto.length > MAX_TEXT
+        ? ' Se copiaron los primeros ' + MAX_TEXT.toLocaleString('es-AR') + ' caracteres; completá la síntesis y verificá el documento íntegro.'
+        : ' Revisá el texto extraído y completá una fuente verificable.';
+      if (estado) estado.textContent = archivo.name + ' · ' + resultado.texto.length.toLocaleString('es-AR') + ' caracteres extraídos localmente.' + advertencia + ' La ficha permanece pendiente.';
+    } catch (error) {
+      if (estado) estado.textContent = error?.message || 'No se pudo leer el documento.';
+    }
+  }
+
   function inicializar() {
     ['buscarBibliotecaConocimiento','filtroBibliotecaCategoria'].forEach(id =>
       document.getElementById(id)?.addEventListener('input', renderizar));
+    document.getElementById('archivoBibliotecaDocumento')?.addEventListener('change', importarDocumento);
     document.getElementById('btnConsultarBiblioteca')?.addEventListener('click', consultarIA);
     document.getElementById('formNuevaFichaBiblioteca')?.addEventListener('submit', event => {
       event.preventDefault();
