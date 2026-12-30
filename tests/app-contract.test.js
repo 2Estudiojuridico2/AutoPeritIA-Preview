@@ -455,7 +455,7 @@ test('la sincronización por endpoint revalida ediciones y eliminaciones tras la
 
 test('toda importacion consulta y respeta tombstones dentro de la transaccion IndexedDB', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
-  const inicio = source.indexOf('function importarBackupJSON(event)');
+  const inicio = source.indexOf('async function importarBackupJSON(event)');
   assert.ok(inicio >= 0, 'No se pudo localizar el importador.');
   const importar = source.slice(inicio);
   assert.ok(importar.includes('db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite")'),
@@ -531,12 +531,15 @@ test('una transferencia truncada no se confirma y el receptor importa solo exped
 
 test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes de escribir', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
-  const inicio = source.indexOf('function importarBackupJSON(event)');
+  const inicio = source.indexOf('async function importarBackupJSON(event)');
   const fin = source.indexOf('let registrosVerificados', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar la validación previa a la importación.');
   const validacion = source.slice(inicio, fin);
-  assert.ok(validacion.includes('JSON.parse(e.target.result)'),
-    'El archivo debe parsearse completamente antes de iniciar una transacción.');
+  assert.ok(source.includes('async function leerJSONDesdeArchivo(file)'));
+  assert.ok(source.includes('file.stream().getReader()'),
+    'Los JSON individuales deben leerse por flujo para evitar duplicar el archivo completo en memoria.');
+  assert.ok(validacion.includes('datos = await leerJSONDesdeArchivo(file)'),
+    'El importador debe utilizar el lector incremental.');
   assert.ok(validacion.includes('Number(datos.cantidad) !== datos.informes.length'),
     'La cantidad declarada debe coincidir con los registros reales.');
   assert.ok(validacion.includes('datos.every(validarEstructuraRegistroPericia)'),
@@ -547,7 +550,7 @@ test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes 
 
 test('reimportar una copia de conflicto conserva su identidad y evita crear otra copia', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
-  const inicio = source.indexOf('function importarBackupJSON(event)');
+  const inicio = source.indexOf('async function importarBackupJSON(event)');
   const importar = source.slice(inicio);
   assert.ok(importar.includes("String(registro.idConflictoOrigen ?? '') === String(item.id)"),
     'Debe reconocerse la copia de conflicto ya importada.');
@@ -559,7 +562,7 @@ test('reimportar una copia de conflicto conserva su identidad y evita crear otra
 
 test('identificadores heredados coincidentes se comparan antes de insertar una pericia nueva', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
-  const inicio = source.indexOf('function importarBackupJSON(event)');
+  const inicio = source.indexOf('async function importarBackupJSON(event)');
   const fin = source.indexOf('function ', inicio + 30);
   const importar = source.slice(inicio, fin > inicio ? fin : undefined);
   assert.ok(importar.includes('obtenerIdentidadLegadaPericia(registro)'),
@@ -2008,4 +2011,29 @@ test('la importación de fotografías decodifica Data URL sin copias atob/Uint8A
   assert.match(attachments, /await dataUrlABlob\(dataUrl\)/);
   assert.doesNotMatch(attachments, /const binario = atob\(/);
   assert.match(auth, /adjuntos-local\.js\?v=20261230-memory-decode-v1/);
+});
+
+
+test('el lector incremental reconstruye pericias aunque los bloques corten cadenas y estructuras', async () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  const inicio = source.indexOf('async function leerJSONDesdeArchivo(file)');
+  const fin = source.indexOf('async function importarBackupJSON(event)', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el lector incremental.');
+  const sandbox = { TextDecoder, JSON, Promise, Error, String, Array };
+  vm.runInNewContext(source.slice(inicio, fin) + '\\nglobalThis.__leer = leerJSONDesdeArchivo;', sandbox);
+  const contenido = '[{"id":1,"texto":"comilla \\" interna","fotos":[{"dataUrl":"data:image/jpeg;base64,AAAA"}]},\\n{"id":2,"texto":"segunda"}]';
+  const bytes = new TextEncoder().encode(contenido);
+  const cortes = [bytes.slice(0, 9), bytes.slice(9, 31), bytes.slice(31, 58), bytes.slice(58)];
+  const archivo = { stream: () => new ReadableStream({
+    start(controlador) { cortes.forEach(parte => controlador.enqueue(parte)); controlador.close(); }
+  }) };
+  const resultado = await sandbox.__leer(archivo);
+  assert.equal(resultado.length, 2);
+  assert.equal(resultado[0].texto, 'comilla " interna');
+  assert.equal(resultado[0].fotos[0].dataUrl, 'data:image/jpeg;base64,AAAA');
+  assert.equal(resultado[1].id, 2);
+  const truncado = { stream: () => new ReadableStream({
+    start(controlador) { controlador.enqueue(new TextEncoder().encode('[{"id":3}')); controlador.close(); }
+  }) };
+  await assert.rejects(() => sandbox.__leer(truncado), /incompleto|truncado/);
 });
