@@ -45,7 +45,7 @@
     { id:'legal-ley-2303', category:'procedimiento', title:'Ley CABA 2.303 — Código Procesal Penal', summary:'Código Procesal Penal de CABA. La compilación JURISTECA informa modificaciones posteriores, incluidas las Leyes 6.905 y 6.925 publicadas en enero de 2026. Para actividad pericial, revisar especialmente arts. 136 a 143: oportunidad, designación, intervención de partes, plazo fijado por Fiscalía, conservación, contenido del dictamen y deber de reserva. No convertir el plazo de tres días para proponer perito de parte en un plazo general de presentación del informe.', tags:['CABA','proceso penal','peritos','dictamen','plazos'], source:'https://juristeca.jusbaires.gob.ar/compilacion-normativa-juristeca/ley-2303/', jurisdiction:'Ciudad Autónoma de Buenos Aires', status:'pendiente', scope:'institucional' },
     { id:'legal-ley-23984', category:'procedimiento', title:'Ley Nacional 23.984 — Código Procesal Penal de la Nación', summary:'Código Procesal Penal de la Nación con disposiciones sobre peritos, entre ellas arts. 253 a 267. Su aplicación debe verificarse según jurisdicción y régimen procesal vigente; no utilizarlo por defecto en actuaciones de CABA ni confundir sus plazos con los del CPP CABA o el CPPF.', tags:['Nación','proceso penal','peritos','dictamen','plazos'], source:'https://www.argentina.gob.ar/normativa/nacional/ley-23984-383/actualizacion', jurisdiction:'Nación — aplicación sujeta a régimen procesal de cada jurisdicción', status:'pendiente', scope:'institucional' }
 
-  ];  ];
+  ];
 
   const storageKey = () => typeof window.autoperitiaStorageKey === 'function'
     ? window.autoperitiaStorageKey(STORAGE_KEY) : STORAGE_KEY;
