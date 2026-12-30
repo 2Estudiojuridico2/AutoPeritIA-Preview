@@ -1772,7 +1772,8 @@ test('la recuperación de biblioteca excluye fichas pendientes y admite solo las
   };
   vm.runInNewContext(source, sandbox);
   const api = windowStub.AutoPeritIABiblioteca;
-  assert.ok(api.list().length >= 18);
+  assert.ok(api.list().length >= 22);
+  assert.doesNotMatch(api.retrieve('Ley Nacional 24.449 tránsito'), /Ley Nacional 24\.449/);
   api.add({
     category: 'normativa', title: 'Norma de prueba', summary: 'Regla procesal simulada',
     source: 'Fuente oficial simulada', jurisdiction: 'CABA', status: 'pendiente'
