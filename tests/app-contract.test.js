@@ -1728,7 +1728,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v13/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v14/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /categoriesAllowed = tarea === 'consulta'/);
@@ -1741,6 +1741,13 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   assert.match(html, /value="pendiente" selected/);
   assert.match(html, /Marco normativo de la función pericial/);
   assert.match(html, /Plazos vinculados a la actuación pericial/);
+  for (const id of [
+    'legal-caba-2303-designacion','legal-caba-2303-conservacion-dictamen',
+    'legal-caba-2303-reserva','legal-cppf-caba-implementacion'
+  ]) {
+    assert.match(library, new RegExp("id:'" + id + "'[^\\n]*status:'validado'"));
+    assert.match(library, new RegExp("id:'" + id + "'[^\\n]*verifiedAt:'2026-12-30'"));
+  }
   for (const id of [
     'tech-calzada','tech-carril','tech-banquina','tech-interseccion',
     'tech-sentido-circulacion','tech-orientacion-vehicular','tech-posicion-relativa',
@@ -1978,6 +1985,9 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.match(knowledge, /El perito no es magistrado, fiscal, órgano decisor ni director del proceso/);
   assert.match(knowledge, /No redactes como abogado litigante ni como representante de una parte/);
   assert.match(knowledge, /designación, convocatoria, acceso, examen, preservación de elementos/);
+  assert.ok(library.includes('el plazo de tres días del art. 137 corresponde a la facultad de las partes'));
+  assert.ok(library.includes('Resolución 186/2026'));
+
   assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
-  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v13'));
+  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v14'));
 });
