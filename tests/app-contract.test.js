@@ -1619,3 +1619,25 @@ test('CI ejecuta contratos y reglas de seguridad en la rama Preview', () => {
   assert.match(rulesWorkflow, /emulators:exec --only firestore/);
 });
 
+
+
+test('Mis pericias es una vista independiente y amplía la búsqueda sin alterar Base / Sync', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(html, /id="tab-mispericias"/);
+  assert.match(html, /id="buscadorMisPericias"/);
+  assert.match(html, /id="listaMisPericias"/);
+  assert.match(html, /Base \/ Sync y respaldos/);
+  assert.match(core, /'basedatos', 'mispericias'/);
+  assert.match(core, /renderizarBD\('mispericias'\)/);
+  assert.match(db, /function renderizarBD\(vista = 'basedatos'\)/);
+  assert.match(db, /obtenerAnioNumeracionCOP\(r\)/);
+  assert.match(db, /r\.fechaInformeInput/);
+  assert.match(db, /r\.ocularDetalle/);
+  assert.match(db, /v\?\.dominio/);
+  assert.match(db, /listaMisPericias/);
+  assert.match(auth, /20261230-mispericias-tab-v1/);
+  assert.match(auth, /20261230-mispericias-search-v1/);
+});
