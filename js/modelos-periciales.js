@@ -8,6 +8,108 @@
   const MAX_VERSIONES = 10;
   const MAX_MODELOS = 12;
   const MAX_TEXT_LENGTH = 10000;
+  const MAX_CLOUD_BYTES = 750000;
+  const KEY_SYNC = 'autoperitia_modelos_sync_at_v1';
+
+  function validarListaModelos(modelos) {
+    return Array.isArray(modelos) && modelos.length <= MAX_MODELOS &&
+      modelos.every(modelo => modelo && typeof modelo.id === 'string' &&
+        typeof modelo.nombre === 'string' && modelo.nombre.length <= 100 &&
+        Array.isArray(modelo.versiones) && modelo.versiones.length > 0 &&
+        modelo.versiones.length <= MAX_VERSIONES &&
+        modelo.versiones.every(version => version && Number.isInteger(version.numero) &&
+          validarPlantillas(version.plantillas)));
+  }
+
+  function combinarBibliotecas(locales, remotos) {
+    const porId = new Map();
+    [...locales, ...remotos].forEach(modelo => {
+      const previo = porId.get(modelo.id);
+      if (!previo) {
+        porId.set(modelo.id, JSON.parse(JSON.stringify(modelo)));
+        return;
+      }
+      const versiones = new Map();
+      [...previo.versiones, ...modelo.versiones].forEach(version => {
+        const actual = versiones.get(version.numero);
+        if (!actual || String(version.fecha || '') >= String(actual.fecha || '')) {
+          versiones.set(version.numero, JSON.parse(JSON.stringify(version)));
+        }
+      });
+      const lista = [...versiones.values()].sort((a, b) => a.numero - b.numero).slice(-MAX_VERSIONES);
+      const masNuevo = String(modelo.actualizadoEn || '') >= String(previo.actualizadoEn || '') ? modelo : previo;
+      porId.set(modelo.id, {
+        ...masNuevo,
+        versiones: lista,
+        actualizadoEn: [previo.actualizadoEn, modelo.actualizadoEn].filter(Boolean).sort().at(-1) || ''
+      });
+    });
+    const resultado = [...porId.values()].sort((a, b) =>
+      String(b.actualizadoEn || b.creadoEn || '').localeCompare(String(a.actualizadoEn || a.creadoEn || '')));
+    if (resultado.length > MAX_MODELOS) {
+      throw new Error('La combinación supera el límite de ' + MAX_MODELOS + ' modelos. Exportá o quitá modelos antes de sincronizar; no se eliminó ninguno.');
+    }
+    return resultado;
+  }
+
+  async function sincronizarModelosPersonales() {
+    const estado = document.getElementById('estadoModeloPersonal');
+    const boton = document.getElementById('sincronizarModelosPersonales');
+    const nube = window.autoperitiaModelCloud;
+    if (!nube || typeof nube.leer !== 'function' || typeof nube.guardar !== 'function') {
+      if (estado) estado.textContent = 'La sincronización requiere una sesión autenticada y conexión con Firebase.';
+      return;
+    }
+    if (boton) boton.disabled = true;
+    if (estado) estado.textContent = 'Comprobando modelos de esta cuenta en la nube…';
+    try {
+      const locales = obtenerModelos();
+      const remotos = await nube.leer();
+      if (!validarListaModelos(remotos)) {
+        throw new Error('La biblioteca remota tiene un formato no reconocido. Se conservaron los modelos locales.');
+      }
+      const combinados = combinarBibliotecas(locales, remotos);
+      const bytes = new TextEncoder().encode(JSON.stringify(combinados)).length;
+      if (bytes > MAX_CLOUD_BYTES) {
+        throw new Error('La biblioteca ocupa ' + Math.ceil(bytes / 1024) + ' KB. El límite seguro de sincronización es 750 KB; exportá modelos antiguos antes de continuar.');
+      }
+      await nube.guardar(combinados);
+      if (!guardarModelos(combinados)) throw new Error('No se pudo guardar la biblioteca combinada en este dispositivo.');
+      localStorage.setItem(storageKey(KEY_SYNC), new Date().toISOString());
+      renderizarModelosPersonales();
+      const marca = document.getElementById('estadoUltimaSyncModelos');
+      if (marca) marca.textContent = 'Última sincronización: ' + new Date().toLocaleString('es-AR');
+      if (estado) estado.textContent = 'Sincronización completada. Se combinaron ' + combinados.length + ' modelos sin reemplazar versiones más recientes.';
+    } catch (error) {
+      console.error('Sincronización de modelos personales:', error);
+      if (estado) estado.textContent = error?.message || 'No se pudo sincronizar la biblioteca.';
+    } finally {
+      if (boton) boton.disabled = false;
+    }
+  }
+
+  function importarDesdeDocumento(nombre, plantillas) {
+    if (!validarPlantillas(plantillas)) throw new Error('El documento no produjo una estructura de modelo válida.');
+    const modelos = obtenerModelos();
+    if (modelos.length >= MAX_MODELOS) throw new Error('La biblioteca admite hasta ' + MAX_MODELOS + ' modelos. Exportá uno antes de importar otro.');
+    const ahora = new Date().toISOString();
+    const modelo = {
+      id: obtenerId(),
+      nombre: String(nombre || 'Modelo importado').trim().slice(0, 100) || 'Modelo importado',
+      creadoEn: ahora,
+      actualizadoEn: ahora,
+      origen: 'documento',
+      versiones: [{ numero: 1, fecha: ahora, plantillas }]
+    };
+    modelos.push(modelo);
+    if (!guardarModelos(modelos)) throw new Error('No se pudo guardar el modelo importado en este dispositivo.');
+    localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
+    aplicarPlantillas(plantillas);
+    renderizarModelosPersonales();
+    return modelo;
+  }
+
+
   const storageKey = key => window.autoperitiaStorageKey
     ? window.autoperitiaStorageKey(key)
     : key;
@@ -305,6 +407,7 @@
     document.getElementById('guardarModeloPersonal')?.addEventListener('click', guardarModeloPersonalActual);
     document.getElementById('nuevoModeloPersonal')?.addEventListener('click', nuevoModeloPersonal);
     document.getElementById('exportarModeloPersonal')?.addEventListener('click', exportarModeloPersonal);
+    document.getElementById('sincronizarModelosPersonales')?.addEventListener('click', sincronizarModelosPersonales);
     document.getElementById('importarModeloPersonal')?.addEventListener('change', importarModeloPersonal);
     renderizarModelosPersonales();
   }
@@ -316,7 +419,9 @@
     activar: activarModeloPersonal,
     restaurarVersion: restaurarVersionModeloPersonal,
     exportar: exportarModeloPersonal,
-    importar: importarModeloPersonal
+    importar: importarModeloPersonal,
+    importarDesdeDocumento,
+    sincronizar: sincronizarModelosPersonales
   });
   inicializar();
 })();
