@@ -1751,3 +1751,48 @@ test('el flujo principal tiene tres etapas y conserva el croquis como módulo in
   assert.doesNotMatch(core, /croquis: \['Croquis vectorial'/);
   assert.match(core, /'croquis', 'elevacion'/);
 });
+
+
+test('la recuperación de biblioteca excluye fichas pendientes y admite solo las validadas', () => {
+  const source = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  const storage = new Map();
+  const windowStub = {
+    autoperitiaStorageKey: key => 'cuenta-prueba_' + key,
+    crypto: { randomUUID: () => 'id-prueba' }
+  };
+  const documentStub = { readyState: 'loading', addEventListener() {} };
+  const sandbox = {
+    window: windowStub,
+    document: documentStub,
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value)
+    },
+    Date, String, Object, Array, Set, Map, Math, JSON, Error
+  };
+  vm.runInNewContext(source, sandbox);
+  const api = windowStub.AutoPeritIABiblioteca;
+  assert.ok(api.list().length >= 18);
+  api.add({
+    category: 'normativa', title: 'Norma de prueba', summary: 'Regla procesal simulada',
+    source: 'Fuente oficial simulada', jurisdiction: 'CABA', status: 'pendiente'
+  });
+  assert.doesNotMatch(api.retrieve('Norma de prueba'), /Norma de prueba/);
+  api.add({
+    category: 'normativa', title: 'Norma validada de prueba', summary: 'Regla procesal simulada',
+    source: 'Fuente oficial simulada', jurisdiction: 'CABA', verifiedAt: '2026-12-30', status: 'validado'
+  });
+  assert.match(api.retrieve('Norma validada de prueba'), /Norma validada de prueba/);
+  assert.ok(storage.has('cuenta-prueba_autoperitia_biblioteca_conocimiento_v1'));
+});
+
+test('la navegación agrupa gestión y conserva módulos independientes sin exponer croquis como etapa', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.match(html, /summary>🗂️ Gestión y recursos/);
+  assert.match(html, /summary>🧩 Módulos independientes/);
+  assert.match(html, /id="navBibliotecaConocimiento"/);
+  assert.match(html, /id="navBaseSync"/);
+  assert.match(html, /id="navMisPericias"/);
+  assert.match(html, /id="navHerramientas"/);
+  assert.match(html, /cambiarTab\('croquis', this\).*fuera del flujo principal/);
+});
