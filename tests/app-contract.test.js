@@ -319,7 +319,7 @@ test('la transferencia directa procesa un expediente por vez y exige confirmaci√
   assert.ok(source.includes('const MAX_BYTES_POR_PERICIA = 128 * 1024 * 1024'));
   assert.ok(source.includes("tipo: 'transferencia-pericia'"));
   assert.ok(source.includes('await esperarConfirmacion(secuencia)'));
-  assert.ok(source.includes("conexion.send('ACKREC"));
+  assert.ok(source.includes("canal?.send('ACKREC"));
   assert.ok(source.includes('hidratarRegistroDesdeAdjuntos(db, local)'));
   assert.ok(source.includes('transferencia-eliminaciones'));
   assert.ok(!source.includes('MAX_FRAGMENTOS_TRANSFERENCIA'));
