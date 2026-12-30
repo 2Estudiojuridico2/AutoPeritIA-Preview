@@ -1721,3 +1721,33 @@ test('los modelos personales admiten importación DOCX/PDF y sincronización pri
   assert.match(auth, /tenants', uidSeguro, 'settings', 'personalModels'/);
   assert.match(rules, /match \/tenants\/\{uid\}\/settings\/\{document=\*\*\}/);
 });
+
+
+test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas validadas', () => {
+  const library = fs.readFileSync('js/biblioteca-conocimiento.js', 'utf8');
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v1/);
+  assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
+  assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
+  assert.match(library, /item\.status === 'validado'/);
+  assert.match(library, /window\.autoperitiaStorageKey/);
+  assert.match(library, /Fuente:/);
+  assert.match(library, /MAX_ENTRIES = 300/);
+  assert.match(html, /id="tab-biblioteca"/);
+  assert.match(html, /name="verifiedAt" type="date"/);
+  assert.match(html, /value="pendiente" selected/);
+  assert.match(html, /normativa jurídica|Normativa jurídica/);
+  assert.match(html, /Plazos procesales/);
+});
+
+test('el flujo principal tiene tres etapas y conserva el croquis como módulo independiente', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  assert.match(html, /Etapa 1 de 3 · Informe técnico/);
+  assert.match(html, /cambiarTab\('croquis', this\).*módulo independiente/);
+  assert.match(core, /const orden = \['editor', 'anexo', 'elevacion'\]/);
+  assert.doesNotMatch(core, /croquis: \['Croquis vectorial'/);
+  assert.match(core, /'croquis', 'elevacion'/);
+});
