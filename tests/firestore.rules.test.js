@@ -138,7 +138,7 @@ test('un cliente aprobado puede acceder a su espacio, no al de otro', async () =
   }));
 });
 
-test('los operadores beta pueden enviar reportes propios y solo el administrador puede leerlos', async () => {
+test('los operadores beta pueden enviar reportes anonimizados y solo el administrador puede leerlos', async () => {
   await seedApprovedUser('beta-a', 'beta-a@example.test');
   await seedApprovedUser('beta-b', 'beta-b@example.test');
   await env.withSecurityRulesDisabled(async context => {
@@ -157,9 +157,7 @@ test('los operadores beta pueden enviar reportes propios y solo el administrador
   }).firestore();
 
   const report = {
-    uid: 'beta-a',
-    username: 'beta.a',
-    displayName: 'Usuario de prueba',
+    privacyConsent: true,
     category: 'croquis',
     severity: 'media',
     module: 'tab-croquis',
@@ -172,7 +170,14 @@ test('los operadores beta pueden enviar reportes propios y solo el administrador
   };
 
   await assertSucceeds(setDoc(doc(betaA, 'betaReports', 'reporte-a'), report));
-  await assertFails(setDoc(doc(betaB, 'betaReports', 'reporte-ajeno'), report));
+  await assertSucceeds(setDoc(doc(betaB, 'betaReports', 'reporte-b'), {
+    ...report,
+    description: 'La navegación móvil no refleja el estado del formulario.'
+  }));
+  await assertFails(setDoc(doc(betaB, 'betaReports', 'reporte-con-identidad'), {
+    ...report,
+    uid: 'beta-b'
+  }));
   await assertFails(getDoc(doc(betaA, 'betaReports', 'reporte-a')));
   await assertFails(getDoc(doc(betaB, 'betaReports', 'reporte-a')));
 
@@ -199,9 +204,7 @@ test('solo el administrador puede actualizar el estado de un reporte beta', asyn
       termsVersion: '2026-12-22-v3'
     }, { merge: true });
     await setDoc(doc(context.firestore(), 'betaReports', 'reporte-status'), {
-      uid: 'beta-status',
-      username: 'beta.status',
-      displayName: 'Usuario de prueba',
+      privacyConsent: true,
       category: 'funcionamiento',
       severity: 'media',
       module: 'general',
