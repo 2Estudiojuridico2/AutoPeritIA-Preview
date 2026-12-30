@@ -2118,14 +2118,16 @@ function importarBackupJSON(event) {
         actualizarContadorBD();
         renderizarBD();
         notificarCambioBaseLocal('importacion');
-        alert((esTransferenciaDispositivos ? 'Transferencia procesada: ' : 'Respaldo procesado: ') +
-          importados + ' nuevos, ' + actualizados + ' actualizados y ' + conflictos +
-          ' conflictos conservados como copias separadas. Integridad verificada: ' +
-          registrosVerificados + '. Respaldos heredados sin sello: ' + registrosHeredados +
-          '. Omitidos por eliminación: ' + registrosOmitidosPorEliminacion +
-          '. Eliminados por sincronización: ' + eliminadosPorSincronizacion +
-          '. Recreados con identidad nueva: ' + registrosRecreadosPorEliminacion +
-          '. No se sobrescribieron expedientes de identidad distinta.');
+        if (!event.silent) {
+          alert((esTransferenciaDispositivos ? 'Transferencia procesada: ' : 'Respaldo procesado: ') +
+            importados + ' nuevos, ' + actualizados + ' actualizados y ' + conflictos +
+            ' conflictos conservados como copias separadas. Integridad verificada: ' +
+            registrosVerificados + '. Respaldos heredados sin sello: ' + registrosHeredados +
+            '. Omitidos por eliminación: ' + registrosOmitidosPorEliminacion +
+            '. Eliminados por sincronización: ' + eliminadosPorSincronizacion +
+            '. Recreados con identidad nueva: ' + registrosRecreadosPorEliminacion +
+            '. No se sobrescribieron expedientes de identidad distinta.');
+        }
         if (typeof event.onComplete === 'function') event.onComplete({ ok: true, importados, actualizados, conflictos, eliminadosPorSincronizacion });
         event.target.value = '';
       };
@@ -2136,7 +2138,7 @@ function importarBackupJSON(event) {
         paquetesImportacion.clear();
         console.error('Importación cancelada:', errorTransaccion || tx.error);
         const mensaje = errorTransaccion?.message || 'La base local revirtió la transacción completa.';
-        alert('No se confirmó la importación. ' + mensaje);
+        if (!event.silent) alert('No se confirmó la importación. ' + mensaje);
         if (typeof event.onComplete === 'function') event.onComplete({ ok: false, error: mensaje });
         event.target.value = '';
       };
@@ -2148,7 +2150,7 @@ function importarBackupJSON(event) {
   };
   reader.onerror = () => {
     const mensaje = 'No se pudo leer el archivo de respaldo.';
-    alert(mensaje);
+    if (!event.silent) alert(mensaje);
     if (typeof event.onComplete === 'function') event.onComplete({ ok: false, error: mensaje });
     event.target.value = '';
   };
