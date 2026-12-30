@@ -475,3 +475,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .tabs .management-menu,.tabs .independent-modules-menu { flex:0 0 auto; width:auto; }
   .tabs .management-menu .mobile-tools-menu-items,.tabs .independent-modules-menu .mobile-tools-menu-items { position:absolute; z-index:140; min-width:245px; max-width:320px; }
 }
+
+/* Acciones secundarias y configuraciones contextuales del trabajo pericial. */
+.contextual-options { margin:10px 0; border:1px solid var(--ap-line); border-radius:10px; background:rgba(5,18,32,.34); }
+.contextual-options > summary { display:flex; align-items:center; min-height:42px; padding:9px 12px; color:#a9dff2; cursor:pointer; font-size:.82rem; font-weight:700; list-style:none; }
+.contextual-options > summary::-webkit-details-marker { display:none; }
+.contextual-options[open] > summary { border-bottom:1px solid var(--ap-line); background:rgba(66,200,245,.06); }
+.contextual-options-content { padding:11px 12px; }
+.contextual-options-content .btn-group { margin:0; }
+.photo-layout-settings { margin:10px 0 14px; }
+#tab-editor > .card .contextual-options-content textarea { width:100%; }
+@media (max-width:760px) {
+  .contextual-options-content .btn-group { display:grid; grid-template-columns:1fr; }
+  .contextual-options-content .btn-group button { width:100%; }
+}
