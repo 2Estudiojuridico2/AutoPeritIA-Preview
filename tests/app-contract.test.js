@@ -697,6 +697,7 @@ test('la restauración valida sellos SHA-256 y mantiene compatibilidad heredada'
   const api = [
     'obtenerClaveNaturalPericia',
     'calcularHuellaSHA256',
+    'calcularHuellaJSONSHA256',
     'validarEstructuraRegistroPericia',
     'verificarSelloIntegridadPericia'
   ];
@@ -724,7 +725,18 @@ test('la restauración valida sellos SHA-256 y mantiene compatibilidad heredada'
     ...registro, fotos: [{ dataUrl: 'contenido-no-valido' }]
   }), false);
 
-  const huella = await integridad.calcularHuellaSHA256(JSON.stringify(registro));
+  const casosHash = [
+    registro,
+    { texto: 'Accidentología vial — señalización, fricción y vehículo 🚗', numeros: [0, -1, 1.25, 1e+21], anidado: { '2': 'dos', '10': 'diez', z: 'último' } },
+    { original: 'A'.repeat(2_000_000) + 'á😀\\n\\t\\u0000' }
+  ];
+  for (const caso of casosHash) {
+    const esperado = await integridad.calcularHuellaSHA256(JSON.stringify(caso));
+    const incremental = await integridad.calcularHuellaJSONSHA256(caso);
+    assert.equal(incremental, esperado, 'El SHA-256 incremental debe coincidir con JSON.stringify + SubtleCrypto.');
+  }
+
+  const huella = await integridad.calcularHuellaJSONSHA256(registro);
   const sello = {
     version: 1,
     algoritmo: 'SHA-256',
