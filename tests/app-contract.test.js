@@ -1659,7 +1659,7 @@ test('Herramientas profesionales ofrece cálculo de escala, conversión, checkli
   assert.match(tools, /actualizarConversorUnidades/);
   assert.match(tools, /actualizarControlCalidad/);
   assert.match(tools, /filtrarBibliotecaTecnica/);
-  assert.match(auth, /herramientas-periciales\.js\?v=20261230-tools-v2/);
+  assert.ok(auth.includes('herramientas-periciales.js?v=20261230-tools-v2'));
 });
 
 
@@ -1675,10 +1675,10 @@ test('los modelos periciales personales mantienen versiones y aislamiento por cu
   assert.match(html, /id="importarModeloPersonal"/);
   assert.match(models, /autoperitia_modelos_periciales_v1/);
   assert.match(models, /window\.autoperitiaStorageKey/);
-  assert.match(models, /MAX_VERSIONES\\s*=\\s*10/);
+  assert.ok(models.includes('const MAX_VERSIONES = 10;'));
   assert.match(models, /restaurarVersionModeloPersonal/);
   assert.match(models, /AutoPeritIA\.ModeloPericialPersonal/);
-  assert.match(auth, /modelos-periciales\\.js\\?v=20261230-modelos-v3/);
+  assert.ok(auth.includes('modelos-periciales.js?v=20261230-modelos-v3'));
 });
 
 
