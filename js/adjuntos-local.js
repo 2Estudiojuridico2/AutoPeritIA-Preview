@@ -157,7 +157,7 @@
     return adjunto;
   }
 
-  async function prepararRegistroParaPersistencia(registro) {
+  async function prepararRegistroParaPersistencia(registro, opciones = {}) {
     if (!registro || registro.id == null) throw new Error('No se puede preparar un registro sin identificador.');
     // Copia superficial: las Data URL pueden ocupar cientos de MB. Clonar
     // recursivamente el registro duplicaba todas las cadenas Base64 antes de
@@ -176,7 +176,8 @@
       // Procesa una fotografía por vez para limitar memoria y trabajo simultáneo
       // en teléfonos; el caché evita recalcular originales que no cambiaron.
       for (let indice = 0; indice < preparado.fotos.length; indice++) {
-        const foto = { ...(preparado.fotos[indice] || {}) };
+        const fotoOrigen = registro.fotos[indice] || {};
+        const foto = { ...fotoOrigen };
         let fotoId = String(foto.id ?? ('indice-' + indice));
         if (idsFoto.has(fotoId)) fotoId = fotoId + '-indice-' + indice;
         idsFoto.add(fotoId);
@@ -195,6 +196,10 @@
           }
           const adjunto = await crearAdjunto(registro.id, rol, fotoId, valor);
           adjuntos.push(adjunto);
+          if (opciones.liberarDataUrlOrigen && fotoOrigen && typeof fotoOrigen === 'object') {
+            delete fotoOrigen[campo];
+            if (campo === 'dataUrlOriginal') delete fotoOrigen.blobOriginal;
+          }
           refsFoto[rol] = adjunto.clave;
           delete foto[campo];
           if (campo === 'dataUrlOriginal') delete foto.blobOriginal;
@@ -213,6 +218,7 @@
       if (valor) {
         const adjunto = await crearAdjunto(registro.id, rol, 'principal', valor);
         adjuntos.push(adjunto);
+        if (opciones.liberarDataUrlOrigen) delete registro[campo];
         referencias[propiedad] = adjunto.clave;
       }
       delete preparado[campo];
