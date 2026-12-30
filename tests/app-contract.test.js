@@ -1844,3 +1844,35 @@ test('la biblioteca permite importar PDF y DOCX localmente sin convertirlos en c
   assert.match(importer, /leerTexto: leerTextoDocumento/);
   assert.match(importer, /MAX_FILE_BYTES = 12 \* 1024 \* 1024/);
 });
+
+
+test('la auditoría estática no detecta IDs duplicados ni handlers inline sin función', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'No debe haber IDs HTML duplicados.');
+  const scripts = fs.readdirSync('js').filter(name => name.endsWith('.js'))
+    .map(name => fs.readFileSync('js/' + name, 'utf8')).join('\n');
+  const handlers = new Set();
+  for (const match of html.matchAll(/\bon(?:click|change|input|keydown)="([^"]+)"/g)) {
+    for (const call of match[1].matchAll(/(?:^|[;{]\s*|\s)([A-Za-z_$][\w$]*)\s*\(/g)) {
+      if (!['if','function','return','document','window','setTimeout','clearTimeout','alert','confirm','console','new'].includes(call[1])) handlers.add(call[1]);
+    }
+  }
+  for (const name of handlers) {
+    const declaration = new RegExp('function\\s+' + name + '\\s*\\(|window\\.' + name + '\\s*=|(?:const|let|var)\\s+' + name + '\\s*=');
+    assert.match(scripts, declaration, 'Handler sin implementación detectable: ' + name);
+  }
+  assert.ok(handlers.size >= 50, 'La auditoría debe abarcar el conjunto de controles inline.');
+});
+
+test('la hoja de estilos mantiene reglas adaptativas para escritorio, tablet y móvil', () => {
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  const base = fs.readFileSync('css/styles.css', 'utf8');
+  const mobile = fs.readFileSync('css/mobile-field.css', 'utf8');
+  assert.match(styles, /@media \(min-width: 1240px\)/);
+  assert.match(styles, /@media \(min-width: 761px\) and \(max-width: 1239px\)/);
+  assert.match(styles, /@media \(max-width: 760px\)/);
+  assert.match(base, /@media \(max-width: 720px\)/);
+  assert.match(mobile, /max-width:420px/);
+  assert.match(mobile, /max-width:760px/);
+});
