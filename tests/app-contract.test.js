@@ -833,6 +833,33 @@ test('la importación real crea un conflicto una sola vez y no duplica la copia 
   };
   const storeInformes = {
     getAll: () => solicitud(registros.map(item => ({ ...item }))),
+    openCursor() {
+      const req = {};
+      Object.defineProperty(req, 'onsuccess', {
+        set(callback) {
+          solicitudesPendientes++;
+          let indice = 0;
+          const avanzar = () => queueMicrotask(() => {
+            if (txActual?.abortada) return;
+            if (indice >= registros.length) {
+              callback({ target: { result: null } });
+              solicitudesPendientes--;
+              if (solicitudesPendientes === 0 && txActual && !txActual.abortada) {
+                queueMicrotask(() => txActual.oncomplete && txActual.oncomplete());
+              }
+              return;
+            }
+            const cursor = {
+              value: { ...registros[indice] },
+              continue() { indice++; avanzar(); }
+            };
+            callback({ target: { result: cursor } });
+          });
+          avanzar();
+        }
+      });
+      return req;
+    },
     put(item) {
       const indice = registros.findIndex(actual => String(actual.id) === String(item.id));
       if (indice >= 0) registros[indice] = item;
