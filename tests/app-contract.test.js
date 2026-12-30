@@ -1326,7 +1326,7 @@ test('la preparación Blob convierte imágenes, conserva huellas y no persiste D
   }
   const windowStub = { crypto: webcrypto };
   const sandbox = {
-    window: windowStub, Blob, FileReader: FakeFileReader, Buffer, atob,
+    window: windowStub, Blob, FileReader: FakeFileReader, Buffer, atob, fetch: async url => ({ ok: true, blob: async () => new Blob([Buffer.from(String(url).split(',')[1] || '', 'base64')], { type: String(url).slice(5).split(';')[0] }) }),
     Uint8Array, Promise, Date, Error, String, Number, Array, Object, Map, Set,
     Math, encodeURIComponent, structuredClone
   };
@@ -1380,7 +1380,7 @@ test('guardarRegistroAtomico confirma o revierte informe y adjuntos como una sol
   }
   const windowStub = { crypto: webcrypto };
   const sandbox = {
-    window: windowStub, Blob, FileReader: FakeFileReader, Buffer, atob,
+    window: windowStub, Blob, FileReader: FakeFileReader, Buffer, atob, fetch: async url => ({ ok: true, blob: async () => new Blob([Buffer.from(String(url).split(',')[1] || '', 'base64')], { type: String(url).slice(5).split(';')[0] }) }),
     Uint8Array, Promise, Date, Error, String, Number, Array, Object, Map, Set,
     Math, encodeURIComponent, structuredClone,
     IDBKeyRange: { only: value => ({ value }) }, queueMicrotask
