@@ -898,16 +898,22 @@
     </section>
     <details class="knowledge-add-panel">
       <summary>＋ Incorporar una ficha a mi biblioteca personal</summary>
+      <div class="knowledge-document-import">
+        <label for="archivoBibliotecaDocumento">Importar documento de referencia (PDF o DOCX)
+          <input type="file" id="archivoBibliotecaDocumento" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </label>
+        <small id="estadoImportacionBiblioteca" role="status" aria-live="polite">Lectura local en el navegador. El archivo no se sube; el texto extraído queda pendiente de revisión.</small>
+      </div>
       <form id="formNuevaFichaBiblioteca" class="knowledge-add-form">
         <label>Categoría
           <select name="category" required>
             <option value="glosario">Glosario técnico-jurídico</option><option value="formalismo">Formalismo institucional</option><option value="razonamiento">Razonamiento técnico-pericial</option><option value="normativa">Normativa jurídica</option><option value="jurisprudencia">Jurisprudencia</option><option value="procedimiento">Procedimientos y actuaciones</option><option value="plazos">Plazos procesales</option><option value="bibliografia">Bibliografía y doctrina</option><option value="modelo">Modelos documentales</option>
           </select>
         </label>
-        <label>Título <input name="title" required maxlength="180" placeholder="Nombre de la norma, concepto o criterio"></label>
-        <label>Contenido / síntesis <textarea name="summary" required maxlength="12000" rows="4" placeholder="Síntesis propia, alcance, condiciones y límites de aplicación"></textarea></label>
+        <label>Título <input id="bibliotecaFichaTitulo" name="title" required maxlength="180" placeholder="Nombre de la norma, concepto o criterio"></label>
+        <label>Contenido / síntesis <textarea id="bibliotecaFichaContenido" name="summary" required maxlength="12000" rows="4" placeholder="Síntesis propia, alcance, condiciones y límites de aplicación"></textarea></label>
         <label>Etiquetas <input name="tags" placeholder="Ej.: CABA, tránsito, daños, plazo"></label>
-        <label>Fuente identificable <input name="source" required maxlength="500" placeholder="Organismo, publicación, documento y/o enlace oficial"></label>
+        <label>Fuente identificable <input id="bibliotecaFichaFuente" name="source" required maxlength="500" placeholder="Organismo, publicación, documento y/o enlace oficial"></label>
         <div class="knowledge-add-row">
           <label>Jurisdicción <input name="jurisdiction" maxlength="120" placeholder="CABA, Nación, Provincia de Buenos Aires…"></label>
           <label>Fecha de verificación <input name="verifiedAt" type="date"></label>
