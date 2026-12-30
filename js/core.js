@@ -290,7 +290,7 @@ async function iniciarNuevaPericiaDesdeMisPericias() {
 
 
 function cambiarTab(tab, btnEl) {
-  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias', 'herramientas'].forEach(t => {
+  ['editor', 'anexo', 'croquis', 'elevacion', 'plantillas', 'basedatos', 'mispericias', 'herramientas', 'biblioteca'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
   });
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -309,6 +309,7 @@ function cambiarTab(tab, btnEl) {
 }
   if (tab === 'basedatos') renderizarBD('basedatos');
   if (tab === 'mispericias') renderizarBD('mispericias');
+  if (tab === 'biblioteca') window.AutoPeritIABiblioteca?.render?.();
   if (tab === 'elevacion') actualizarNotaElevacion();
 
   const etapas = {
