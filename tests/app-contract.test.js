@@ -1636,8 +1636,8 @@ test('Mis pericias es una vista independiente y amplía la búsqueda sin alterar
   assert.match(db, /obtenerAnioNumeracionCOP\(r\)/);
   assert.match(db, /r\.fechaInformeInput/);
   assert.match(db, /r\.ocularDetalle/);
-  assert.match(db, /v\?\.dominio/);
+  assert.ok(db.includes('v?.dominio'));
   assert.match(db, /listaMisPericias/);
-  assert.match(auth, /20261230-mispericias-tab-v1/);
-  assert.match(auth, /20261230-mispericias-search-v1/);
+  assert.match(auth, /20261230-mispericias-tab-v2/);
+  assert.match(auth, /20261230-mispericias-search-v2/);
 });
