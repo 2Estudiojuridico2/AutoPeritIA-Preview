@@ -496,5 +496,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .knowledge-query-panel label { display:grid; gap:5px; font-size:.8rem; font-weight:700; color:#c6d8e8; }
 .knowledge-query-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
 .knowledge-query-actions [role="status"] { color:#b7d8eb; font-size:.78rem; }
-.knowledge-query-result { white-space:pre-wrap; overflow-wrap:anywhere; min-height:36px; max-height:420px; overflow:auto; margin:0; padding:12px; border:1px solid var(--ap-line); border-radius:9px; background:rgba(2,10,20,.52); color:#e6f1fb; font: .82rem/1.55 inherit; }
+.knowledge-query-result { white-space:pre-wrap; overflow-wrap:anywhere; min-height:36px; max-height:420px; overflow:auto; margin:0; padding:12px; border:1px solid var(--ap-line); border-radius:9px; background:rgba(2,10,20,.52); color:#e6f1fb; font-family:inherit; font-size:.82rem; line-height:1.55; }
 .knowledge-query-panel > small { color:#d5b77f; font-size:.72rem; line-height:1.45; }
