@@ -270,6 +270,17 @@
       }
       source.append(document.createTextNode((item.jurisdiction ? ' · Jurisdicción: ' + item.jurisdiction : '') + (item.verifiedAt ? ' · Verificada: ' + item.verifiedAt : '')));
       card.append(title, meta, body, source);
+      if (item.article || item.duration || item.trigger || item.computation) {
+        const deadline = document.createElement('small');
+        deadline.className = 'knowledge-deadline-meta';
+        deadline.textContent = [
+          item.article ? 'Disposición: ' + item.article : '',
+          item.duration ? 'Duración: ' + item.duration + ' ' + (item.durationUnit || '') : '',
+          item.trigger ? 'Inicio: ' + item.trigger : '',
+          item.computation ? 'Cómputo: ' + item.computation : ''
+        ].filter(Boolean).join(' · ');
+        card.appendChild(deadline);
+      }
       if (item.scope === 'personal') {
         const version = document.createElement('small');
         version.textContent = 'Versión ' + (item.version || 1) + ' · ' + (item.history?.length || 0) + ' versiones anteriores';
