@@ -681,31 +681,39 @@
         <button type="button" class="btn-warning" style="padding:7px 12px; font-size:0.85rem;" onclick="imprimirElevacion()">🖨️ Imprimir Nota</button>
       </div>
     </h2>
-    <div class="row-4">
-      <div>
-        <label>Día (dejar vacío para completar a mano):</label>
-        <input type="text" id="elevDia" placeholder="____" oninput="actualizarNotaElevacion()">
+    <div class="elevacion-workspace">
+      <section class="elevacion-data-panel" aria-labelledby="elevacionDatosTitle">
+        <h3 id="elevacionDatosTitle">Datos de remisión</h3>
+        <p>Completá la fecha, las fojas y el detalle de los elementos remitidos. La vista previa se actualiza con estos datos.</p>
+      <div class="row-4">
+        <div>
+          <label>Día (dejar vacío para completar a mano):</label>
+          <input type="text" id="elevDia" placeholder="____" oninput="actualizarNotaElevacion()">
+        </div>
+        <div>
+          <label>Mes (dejar vacío para completar a mano):</label>
+          <input type="text" id="elevMes" placeholder="____________" oninput="actualizarNotaElevacion()">
+        </div>
+        <div>
+          <label>Año:</label>
+          <input type="text" id="elevAnio" value="2026" oninput="actualizarNotaElevacion()">
+        </div>
+        <div>
+          <label>Fojas Útiles (Solo frentes: Informe + Anexos):</label>
+          <input type="number" id="cantFojas" value="2" min="1" max="50" oninput="actualizarNotaElevacion()">
+        </div>
       </div>
       <div>
-        <label>Mes (dejar vacío para completar a mano):</label>
-        <input type="text" id="elevMes" placeholder="____________" oninput="actualizarNotaElevacion()">
+        <label>Detalle por renglón (Vehículos peritados y Lugar de Relevamiento):</label>
+        <textarea id="elevacionResumenVehiculos" style="min-height:75px;" oninput="actualizarNotaElevacion()"></textarea>
       </div>
-      <div>
-        <label>Año:</label>
-        <input type="text" id="elevAnio" value="2026" oninput="actualizarNotaElevacion()">
-      </div>
-      <div>
-        <label>Fojas Útiles (Solo frentes: Informe + Anexos):</label>
-        <input type="number" id="cantFojas" value="2" min="1" max="50" oninput="actualizarNotaElevacion()">
-      </div>
-    </div>
-    <div>
-      <label>Detalle por renglón (Vehículos peritados y Lugar de Relevamiento):</label>
-      <textarea id="elevacionResumenVehiculos" style="min-height:75px;" oninput="actualizarNotaElevacion()"></textarea>
-    </div>
-    <div class="paper-sheet simetrica" id="hojaElevacion">
-      <div class="first-page-banner" id="bannerElevacion"></div>
-      <div class="body-content" id="vistaNotaElevacion" contenteditable="true"></div>
+        </section>
+      <section class="elevacion-preview-panel" aria-labelledby="elevacionVistaTitle">
+        <h3 id="elevacionVistaTitle">Vista previa de la nota</h3>
+      <div class="paper-sheet simetrica" id="hojaElevacion">
+        <div class="first-page-banner" id="bannerElevacion"></div>
+        <div class="body-content" id="vistaNotaElevacion" contenteditable="true"></div>
+      </div>      </section>
     </div>
   </div>
 
