@@ -86,13 +86,58 @@
       selector.appendChild(opcion);
     });
     selector.value = activo?.id || '';
+    actualizarSelectorVersionPersonal();
     if (estado) estado.textContent = activo
       ? 'Modelo activo: ' + activo.nombre + ' · versión ' + activo.versiones[activo.versiones.length - 1].numero
       : 'Configuración institucional/personal actual, sin modelo guardado en la biblioteca.';
     const activar = document.getElementById('activarModeloPersonal');
     const exportar = document.getElementById('exportarModeloPersonal');
+    const restaurar = document.getElementById('restaurarVersionModeloPersonal');
     if (activar) activar.disabled = !modelos.length;
     if (exportar) exportar.disabled = !activo;
+    if (restaurar) restaurar.disabled = !modelos.length;
+  }
+
+  function actualizarSelectorVersionPersonal() {
+    const selectorModelo = document.getElementById('selectorModeloPersonal');
+    const selectorVersion = document.getElementById('selectorVersionModeloPersonal');
+    if (!selectorVersion) return;
+    const modelo = obtenerModelos().find(item => item.id === selectorModelo?.value) || obtenerModeloActivo();
+    selectorVersion.replaceChildren();
+    if (!modelo) {
+      const opcion = document.createElement('option');
+      opcion.value = '';
+      opcion.textContent = 'Sin versiones';
+      selectorVersion.appendChild(opcion);
+      return;
+    }
+    modelo.versiones.forEach(version => {
+      const opcion = document.createElement('option');
+      opcion.value = String(version.numero);
+      opcion.textContent = 'Versión ' + version.numero + (version.fecha ? ' · ' + new Date(version.fecha).toLocaleDateString('es-AR') : '');
+      selectorVersion.appendChild(opcion);
+    });
+    selectorVersion.value = String(modelo.versiones[modelo.versiones.length - 1].numero);
+  }
+
+  function restaurarVersionModeloPersonal() {
+    const id = document.getElementById('selectorModeloPersonal')?.value || '';
+    const numero = Number(document.getElementById('selectorVersionModeloPersonal')?.value);
+    const modelo = obtenerModelos().find(item => item.id === id);
+    const version = modelo?.versiones.find(item => item.numero === numero);
+    if (!modelo || !version) {
+      alert('Seleccioná un modelo y una versión válida.');
+      return;
+    }
+    if (!confirm('¿Activar la versión ' + numero + ' de «' + modelo.nombre + '»? La versión actual se conservará en el historial.')) return;
+    try {
+      aplicarPlantillas(version.plantillas);
+      localStorage.setItem(storageKey(KEY_ACTIVO), modelo.id);
+      renderizarModelosPersonales();
+      alert('Se restauró la versión ' + numero + '. Podés guardar los cambios como una nueva versión.');
+    } catch (error) {
+      alert(error.message);
+    }
   }
 
   function guardarModeloPersonalActual() {
@@ -231,6 +276,8 @@
 
   function inicializar() {
     document.getElementById('activarModeloPersonal')?.addEventListener('click', activarModeloPersonal);
+    document.getElementById('restaurarVersionModeloPersonal')?.addEventListener('click', restaurarVersionModeloPersonal);
+    document.getElementById('selectorModeloPersonal')?.addEventListener('change', actualizarSelectorVersionPersonal);
     document.getElementById('guardarModeloPersonal')?.addEventListener('click', guardarModeloPersonalActual);
     document.getElementById('exportarModeloPersonal')?.addEventListener('click', exportarModeloPersonal);
     document.getElementById('importarModeloPersonal')?.addEventListener('change', importarModeloPersonal);
@@ -241,6 +288,7 @@
     renderizar: renderizarModelosPersonales,
     guardar: guardarModeloPersonalActual,
     activar: activarModeloPersonal,
+    restaurarVersion: restaurarVersionModeloPersonal,
     exportar: exportarModeloPersonal,
     importar: importarModeloPersonal
   });
