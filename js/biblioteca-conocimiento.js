@@ -21,6 +21,8 @@
     { value: 'modelo', label: 'Modelos documentales' }
   ]);
 
+  let editingId = null;
+
   const SEED = [
     { id:'tech-deformacion-estructural', category:'glosario', title:'Deformación estructural', summary:'Alteración geométrica que afecta componentes portantes o resistentes de una estructura vehicular. Su calificación requiere identificar el componente y describir lo efectivamente observado.', tags:['daños','estructura','vehículos'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
     { id:'tech-deformacion-plastica', category:'glosario', title:'Deformación plástica', summary:'Cambio permanente de forma que subsiste luego de retirar la carga que lo produjo. No debe utilizarse como sinónimo de rotura.', tags:['daños','materiales','deformación'], source:'Definición técnica orientativa de elaboración propia', status:'validado', scope:'institucional' },
@@ -108,7 +110,9 @@
       jurisdiction: String(item.jurisdiction || '').trim().slice(0, 120),
       verifiedAt: String(item.verifiedAt || '').trim(),
       status: item.status || 'pendiente',
-      scope: 'personal'
+      scope: 'personal',
+      version: 1,
+      history: []
     };
     if (!validarEntrada(entry)) throw new Error('Completá categoría, título, contenido, fuente y estado válido.');
     const current = leerPersonales();
@@ -116,6 +120,83 @@
     current.push(entry);
     localStorage.setItem(storageKey(), JSON.stringify(current));
     return entry;
+  }
+
+  function actualizarFicha(id, item) {
+    const current = leerPersonales();
+    const index = current.findIndex(entry => entry.id === id);
+    if (index < 0) throw new Error('La ficha personal ya no existe.');
+    const old = current[index];
+    const next = {
+      ...old,
+      category: item.category,
+      title: String(item.title || '').trim().slice(0, 180),
+      summary: String(item.summary || '').trim().slice(0, MAX_TEXT),
+      tags: String(item.tags || '').split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 20),
+      source: String(item.source || '').trim().slice(0, 500),
+      jurisdiction: String(item.jurisdiction || '').trim().slice(0, 120),
+      verifiedAt: String(item.verifiedAt || '').trim(),
+      status: item.status || 'pendiente',
+      version: (old.version || 1) + 1,
+      history: [...(Array.isArray(old.history) ? old.history : []), {
+        version: old.version || 1,
+        title: old.title,
+        summary: old.summary,
+        source: old.source,
+        status: old.status,
+        savedAt: old.updatedAt || null
+      }].slice(-10),
+      updatedAt: new Date().toISOString()
+    };
+    if (!validarEntrada(next)) throw new Error('Completá categoría, título, contenido, fuente y estado válido.');
+    current[index] = next;
+    localStorage.setItem(storageKey(), JSON.stringify(current));
+    return next;
+  }
+
+  function eliminarFicha(id) {
+    const current = leerPersonales();
+    const next = current.filter(entry => entry.id !== id);
+    if (next.length === current.length) return false;
+    localStorage.setItem(storageKey(), JSON.stringify(next));
+    if (editingId === id) cancelarEdicion();
+    return true;
+  }
+
+  function cargarEdicion(id) {
+    const entry = leerPersonales().find(item => item.id === id);
+    if (!entry) return;
+    const form = document.getElementById('formNuevaFichaBiblioteca');
+    if (!form) return;
+    form.elements.category.value = entry.category;
+    form.elements.title.value = entry.title;
+    form.elements.summary.value = entry.summary;
+    form.elements.tags.value = (entry.tags || []).join(', ');
+    form.elements.source.value = entry.source;
+    form.elements.jurisdiction.value = entry.jurisdiction || '';
+    form.elements.verifiedAt.value = entry.verifiedAt || '';
+    form.elements.status.value = entry.status;
+    editingId = id;
+    const submit = form.querySelector('[type="submit"]');
+    if (submit) submit.textContent = 'Guardar nueva versión';
+    const cancel = document.getElementById('cancelarEdicionFichaBiblioteca');
+    if (cancel) cancel.hidden = false;
+    const state = document.getElementById('estadoNuevaFichaBiblioteca');
+    if (state) state.textContent = 'Editando versión ' + (entry.version || 1) + ' · al guardar se conserva el historial.';
+    document.querySelector('.knowledge-add-panel')?.setAttribute('open', '');
+    form.scrollIntoView?.({ behavior:'smooth', block:'nearest' });
+  }
+
+  function cancelarEdicion() {
+    editingId = null;
+    const form = document.getElementById('formNuevaFichaBiblioteca');
+    form?.reset();
+    const submit = form?.querySelector('[type="submit"]');
+    if (submit) submit.textContent = 'Guardar ficha personal';
+    const cancel = document.getElementById('cancelarEdicionFichaBiblioteca');
+    if (cancel) cancel.hidden = true;
+    const state = document.getElementById('estadoNuevaFichaBiblioteca');
+    if (state) state.textContent = '';
   }
 
   function renderizar() {
@@ -153,6 +234,25 @@
       }
       source.append(document.createTextNode((item.jurisdiction ? ' · Jurisdicción: ' + item.jurisdiction : '') + (item.verifiedAt ? ' · Verificada: ' + item.verifiedAt : '')));
       card.append(title, meta, body, source);
+      if (item.scope === 'personal') {
+        const version = document.createElement('small');
+        version.textContent = 'Versión ' + (item.version || 1) + ' · ' + (item.history?.length || 0) + ' versiones anteriores';
+        const actions = document.createElement('div');
+        actions.className = 'knowledge-entry-actions';
+        const edit = document.createElement('button');
+        edit.type = 'button'; edit.textContent = 'Editar / nueva versión';
+        edit.addEventListener('click', () => cargarEdicion(item.id));
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.textContent = 'Eliminar';
+        remove.addEventListener('click', () => {
+          if (window.confirm('¿Eliminar esta ficha personal y sus versiones?')) {
+            eliminarFicha(item.id);
+            renderizar();
+          }
+        });
+        actions.append(edit, remove);
+        card.append(version, actions);
+      }
       list.appendChild(card);
     });
     if (status) status.textContent = rows.length + ' fichas visibles · ' + SEED.length + ' institucionales iniciales · ' + leerPersonales().length + ' personales';
@@ -233,15 +333,24 @@
       document.getElementById(id)?.addEventListener('input', renderizar));
     document.getElementById('archivoBibliotecaDocumento')?.addEventListener('change', importarDocumento);
     document.getElementById('btnConsultarBiblioteca')?.addEventListener('click', consultarIA);
+    document.getElementById('cancelarEdicionFichaBiblioteca')?.addEventListener('click', cancelarEdicion);
     document.getElementById('formNuevaFichaBiblioteca')?.addEventListener('submit', event => {
       event.preventDefault();
       const form = event.currentTarget;
       const data = Object.fromEntries(new FormData(form).entries());
       const status = document.getElementById('estadoNuevaFichaBiblioteca');
       try {
-        agregar(data);
+        const entry = editingId ? actualizarFicha(editingId, data) : agregar(data);
+        const wasEditing = Boolean(editingId);
+        editingId = null;
         form.reset();
-        if (status) status.textContent = 'Ficha guardada en la biblioteca personal como pendiente de revisión.';
+        const submit = form.querySelector('[type="submit"]');
+        if (submit) submit.textContent = 'Guardar ficha personal';
+        const cancel = document.getElementById('cancelarEdicionFichaBiblioteca');
+        if (cancel) cancel.hidden = true;
+        if (status) status.textContent = wasEditing
+          ? 'Nueva versión ' + entry.version + ' guardada. Verificá nuevamente su contenido antes de usarlo en IA.'
+          : 'Ficha guardada en la biblioteca personal. Revisá su fuente y estado.';
         renderizar();
       } catch (error) {
         if (status) status.textContent = error.message;
@@ -255,6 +364,8 @@
     list: obtenerTodas,
     retrieve: recuperar,
     add: agregar,
+    update: actualizarFicha,
+    remove: eliminarFicha,
     render: renderizar,
     consultar: consultarIA
   });
