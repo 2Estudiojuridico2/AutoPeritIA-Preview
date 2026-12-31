@@ -521,7 +521,7 @@ const nombreDBAutoPeritIA = typeof window.AUTOPERITIA_DB_NAME === 'string' &&
   /^PericiasVialesCABA_DB(?:_[A-Za-z0-9_-]+)?$/.test(window.AUTOPERITIA_DB_NAME)
   ? window.AUTOPERITIA_DB_NAME
   : 'PericiasVialesCABA_DB';
-const requestDB = indexedDB.open(nombreDBAutoPeritIA, 4);
+const requestDB = indexedDB.open(nombreDBAutoPeritIA, 5);
 requestDB.onupgradeneeded = (e) => {
   db = e.target.result;
   let storeInformes;
@@ -557,6 +557,14 @@ requestDB.onupgradeneeded = (e) => {
     const adjuntos = db.createObjectStore("adjuntos", { keyPath: "clave" });
     adjuntos.createIndex("periciaId", "periciaId", { unique: false });
     adjuntos.createIndex("rol", "rol", { unique: false });
+  }
+  // Área temporal para restauraciones progresivas. Cada expediente y sus Blob
+  // se preparan aquí antes de tocar informes/adjuntos definitivos. La clave de
+  // sesión permite descartar una importación interrumpida sin afectar la base.
+  if (!db.objectStoreNames.contains("importacionTemporal")) {
+    const temporal = db.createObjectStore("importacionTemporal", { keyPath: "clave" });
+    temporal.createIndex("sesion", "sesion", { unique: false });
+    temporal.createIndex("sesionOrden", ["sesion", "orden"], { unique: true });
   }
 };
 requestDB.onblocked = () => {
