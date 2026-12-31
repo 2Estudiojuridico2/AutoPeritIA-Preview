@@ -1300,7 +1300,7 @@ test('IndexedDB v5 conserva el almacén binario y agrega staging aislado sin mig
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
   const capa = fs.readFileSync('js/adjuntos-local.js', 'utf8');
 
-  assert.match(db, /indexedDB\.open\(nombreDBAutoPeritIA, 4\)/);
+  assert.match(db, /indexedDB\.open\(nombreDBAutoPeritIA, 5\)/);
   assert.match(db, /createObjectStore\("adjuntos", \{ keyPath: "clave" \}\)/);
   assert.match(db, /createIndex\("periciaId", "periciaId"/);
   assert.match(db, /no migra,[\s\S]*?elimina ni reescribe pericias existentes/);
