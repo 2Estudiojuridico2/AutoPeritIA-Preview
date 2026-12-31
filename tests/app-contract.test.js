@@ -2085,3 +2085,31 @@ test('el cómputo de fojas no suma las vueltas del informe y sí cada hoja de an
   assert.ok(source.includes('paginasFotosSeleccionadas + paginasCroquisSeleccionadas'));
   assert.equal(source.includes('Math.ceil(totalCarasImpresas / 2)'), false);
 });
+
+test('la firma profesional se construye en dos líneas con los datos del perfil autenticado', () => {
+  const source = fs.readFileSync('js/core.js', 'utf8');
+  const inicio = source.indexOf('function obtenerPerfilProfesionalActivo()');
+  const fin = source.indexOf('function construirPresentacionProfesionalInforme()', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el generador de firma profesional.');
+  const sandbox = {
+    window: {
+      AUTOPERITIA_PERFIL: {
+        hierarchy: 'Oficial Mayor',
+        legajo: '11500',
+        professionalName: 'Zurita Lionel Nicolas',
+        professionalTitle: 'Tec. Superior en Criminalística',
+        specialization: 'Accidentología Vial'
+      }
+    }
+  };
+  vm.runInNewContext(source.slice(inicio, fin) +
+    '\\nglobalThis.__firma = obtenerFirmaProfesionalActual();', sandbox);
+  assert.equal(
+    sandbox.__firma,
+    'OFICIAL MAYOR LP 11500 ZURITA LIONEL NICOLAS\\nTec. Superior en Criminalística con especialidad en Accidentología Vial'
+  );
+  assert.equal(sandbox.__firma.split('\\n').length, 2);
+  const exportSource = fs.readFileSync('js/export.js', 'utf8');
+  assert.match(exportSource, /identificacionProfesional = firmaProfesional/);
+  assert.match(exportSource, /\\$\\{firmaProfesional\\}/);
+});
