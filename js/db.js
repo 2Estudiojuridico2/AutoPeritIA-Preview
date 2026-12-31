@@ -2010,7 +2010,11 @@ async function importarBackupJSON(event) {
   let esTransferenciaDispositivos = false;
   let eliminacionesTransferidas = [];
   try {
-      datos = await leerJSONDesdeArchivo(file);
+      // Las restauraciones internas (p. ej. desde Drive) pueden entregar el
+      // objeto ya parseado. Evitamos volver a interpretar el mismo JSON completo.
+      datos = event.preparsedData !== undefined
+        ? event.preparsedData
+        : await leerJSONDesdeArchivo(file);
       if (!Array.isArray(datos) && datos && typeof datos === 'object' &&
           datos.aplicacion === 'AutoPeritIA' &&
           datos.tipo === 'transferencia-dispositivos' &&
