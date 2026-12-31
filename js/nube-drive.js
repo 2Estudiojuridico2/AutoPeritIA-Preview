@@ -1646,9 +1646,24 @@
       if (eliminadasRespaldo.length) {
         await window.autoperitiaIncorporarEliminacionesRemotas(eliminadasRespaldo);
       }
-      const archivoLocal = new File([JSON.stringify(registros)], archivo.name, { type: 'application/json' });
-      importarBackupJSON({ target: { files: [archivoLocal], value: '' } });
-      mostrarEstado('Respaldo descargado. Se inició la importación con las validaciones habituales de AutoPeritIA.');
+      // Reutilizar el JSON descargado evita una segunda serialización completa
+      // del conjunto antes de pasarlo al importador local.
+      const archivoLocal = new File([texto], archivo.name, { type: 'application/json' });
+      const resultadoImportacion = await new Promise(resolve => {
+        importarBackupJSON({
+          target: { files: [archivoLocal], value: '' },
+          silent: true,
+          onComplete: resolve
+        });
+      });
+      if (!resultadoImportacion?.ok) {
+        throw new Error(resultadoImportacion?.error || 'La base local no confirmó la restauración del respaldo.');
+      }
+      mostrarEstado(
+        'Restauración confirmada: ' + resultadoImportacion.importados + ' nuevas, ' +
+        resultadoImportacion.actualizados + ' actualizadas, ' +
+        resultadoImportacion.conflictos + ' conflictos conservados. La base local confirmó la escritura.'
+      );
     } catch (error) {
       mostrarEstado(error.message || 'No se pudo restaurar el respaldo.', true);
     }
