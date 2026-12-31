@@ -1675,6 +1675,105 @@ async function exportarPericiaIndividual(id) {
       alert('No se encontró la pericia seleccionada en la base local.');
       return;
     }
+    // En móvil y en descargas individuales de PC, el formato APX separa
+    // metadatos y fotografías originales para no hidratar cientos de MB Base64.
+    if (esDispositivoMovil || !directorioBaseSeleccionado) {
+      let registroAPX=registroLeido;
+      let adjuntosAPX=await leerAdjuntosExportacion(id);
+      const tieneDatosInline=Array.isArray(registroAPX.fotos)&&registroAPX.fotos.some(f=>f?.dataUrl||f?.dataUrlOriginal||f?.blobOriginal);
+      if(tieneDatosInline||registroAPX.croquisFijadoDataUrl||registroAPX.fondoPlanoDataUrl) {
+        const preparado=await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
+          registroAPX,{liberarDataUrlOrigen:true}
+        );
+        registroAPX=preparado.registro;
+        const porClave=new Map(adjuntosAPX.map(a=>[String(a.clave),a]));
+        preparado.adjuntos.forEach(a=>porClave.set(String(a.clave),a));
+        adjuntosAPX=Array.from(porClave.values());
+      }
+      const clavesReferenciadas=new Set();
+      (registroAPX.fotos||[]).forEach(foto=>{
+        Object.values(foto?.referenciasAdjuntos||{}).forEach(clave=>{
+          if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+        });
+      });
+      Object.values(registroAPX.referenciasAdjuntos||{}).forEach(clave=>{
+        if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+      });
+      adjuntosAPX=adjuntosAPX.filter(adjunto=>clavesReferenciadas.has(String(adjunto.clave)));
+      const disponibles=new Set(adjuntosAPX.map(adjunto=>String(adjunto.clave)));
+      const faltantes=[...clavesReferenciadas].filter(clave=>!disponibles.has(clave));
+      if(faltantes.length) throw new Error('La pericia tiene '+faltantes.length+
+        ' adjunto(s) referenciado(s) que no están disponibles. No se generó un archivo incompleto.');
+      if(!registroAPX.identidadRegistro) registroAPX.identidadRegistro=obtenerIdentidadLegadaPericia(registroAPX)||String(registroAPX.id);
+      if(!registroAPX.versionAlmacenamientoAdjuntos) registroAPX.versionAlmacenamientoAdjuntos=1;
+      if(!registroAPX.referenciasAdjuntos) registroAPX.referenciasAdjuntos={version:1};
+      const huella=await calcularHuellaSHA256(JSON.stringify(proyectarRegistroParaIntegridad(registroAPX)));
+      const entradas=[{nombre:APX_MANIFEST,blob:null}];
+      const manifiestoAdjuntos=[];
+      const manifiestoRegistro=[];
+      for(let indice=0;indice<adjuntosAPX.length;indice++) {
+        const adjunto=adjuntosAPX[indice];
+        if(!(adjunto?.blob instanceof Blob)||!adjunto.clave||!adjunto.rol||!adjunto.elementoId) {
+          throw new Error('Falta un archivo binario asociado a la pericia. No se generó el paquete.');
+        }
+        const ruta='adjuntos/'+String(indice).padStart(8,'0')+'.bin';
+        const descriptor={
+          ruta,clave:String(adjunto.clave),periciaId:String(adjunto.periciaId),
+          rol:String(adjunto.rol),elementoId:String(adjunto.elementoId),
+          mimeType:String(adjunto.mimeType||adjunto.blob.type||'application/octet-stream'),
+          tamano:Number(adjunto.tamano)||adjunto.blob.size,
+          sha256:String(adjunto.sha256||'').toLowerCase(),
+          actualizadoEn:Number(adjunto.actualizadoEn)||Date.now()
+        };
+        if(!descriptor.sha256) throw new Error('Un adjunto no tiene huella SHA-256.');
+        manifiestoAdjuntos.push(descriptor);
+        manifiestoRegistro.push({
+          rol:descriptor.rol,elementoId:descriptor.elementoId,
+          mimeType:descriptor.mimeType,tamano:descriptor.tamano,sha256:descriptor.sha256
+        });
+        entradas.push({nombre:ruta,blob:adjunto.blob});
+      }
+      registroAPX._integridad={
+        version:2,algoritmo:'SHA-256',huella,
+        registroId:String(registroAPX.id),
+        identidadRegistro:String(registroAPX.identidadRegistro||''),
+        claveExpediente:obtenerClaveNaturalPericia(registroAPX),
+        adjuntos:manifiestoRegistro
+      };
+      if(Array.isArray(registroAPX.fotos)) {
+        registroAPX.fotos=registroAPX.fotos.map(foto=>{
+          const copia={...foto};
+          delete copia.dataUrl; delete copia.dataUrlOriginal; delete copia.blobOriginal;
+          return copia;
+        });
+      }
+      delete registroAPX.croquisFijadoDataUrl; delete registroAPX.fondoPlanoDataUrl;
+      const manifiesto={
+        aplicacion:'AutoPeritIA',tipo:'respaldo-pericia-individual',
+        version:2,formato:'APX-1',cantidad:1,
+        informes:[registroAPX],adjuntos:manifiestoAdjuntos
+      };
+      entradas[0].blob=new Blob([JSON.stringify(manifiesto)],{type:'application/json'});
+      const archivo=await crearArchivoAPX(entradas);
+      const limpiarNombre=valor=>String(valor||'').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-')
+        .replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'sin-dato';
+      const anio=obtenerAnioNumeracionCOP(registroAPX);
+      const cop=limpiarNombre(registroAPX.numInforme||'sin-cop');
+      const sumario=limpiarNombre(registroAPX.sumario||'sin-sumario');
+      const fileName='Pericia_COP-'+cop+'_Sumario-'+sumario+'_Anio-'+anio+'.apx';
+      const file=new File([archivo],fileName,{type:APX_MIME});
+      if(navigator.canShare&&navigator.canShare({files:[file]})) {
+        try { await navigator.share({files:[file],title:'AutoPeritIA · Pericia individual',text:'Respaldo pericial con fotografías originales separadas.'}); return; }
+        catch(errorCompartir) {}
+      }
+      const url=URL.createObjectURL(file);
+      const link=document.createElement('a');
+      link.href=url; link.download=fileName;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      return;
+    }
     const registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, registroLeido, { incluirOriginales: true });
 
     // La huella se calcula sobre el contenido completo de una sola pericia.
