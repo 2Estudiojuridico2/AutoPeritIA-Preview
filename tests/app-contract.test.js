@@ -2321,3 +2321,23 @@ test('la importación desde archivo usa staging incremental y recupera cada paqu
   assert.match(importar, /event\.preparsedData === undefined/,
     'La ruta de restauración interna desde Drive debe conservar su compatibilidad.');
 });
+
+
+test('el cálculo de fojas mide el cuerpo A4 con las mismas dimensiones de impresión', () => {
+  const source = fs.readFileSync('js/export.js', 'utf8');
+  const inicio = source.indexOf('function medirPaginasInformeA4(');
+  const fin = source.indexOf('function recalcularFojasTotales(', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el medidor de páginas A4.');
+  const medidor = source.slice(inicio, fin);
+  assert.match(medidor, /width:\s*'17cm'/);
+  assert.match(medidor, /boxSizing:\s*'border-box'/);
+  assert.match(medidor, /display:\s*'flow-root'/);
+  assert.match(medidor, /fontSize:\s*'12pt'/);
+  assert.match(medidor, /lineHeight:\s*'1\.5'/);
+  assert.match(medidor, /23\.7\s*\*\s*96\s*\/\s*2\.54/);
+  const imprimir = source.slice(source.indexOf('function imprimirInformeSolo('));
+  assert.match(imprimir, /size:\s*A4 portrait/);
+  assert.match(imprimir, /margin:\s*4\.0cm 1\.0cm 2\.0cm 3\.0cm/);
+  assert.match(imprimir, /font-size:\s*12pt/);
+  assert.match(imprimir, /line-height:\s*1\.5/);
+});
