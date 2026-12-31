@@ -35,9 +35,18 @@ function obtenerTextoInformeParaExportar() {
   return document.getElementById('resultadoInforme')?.innerText || '';
 }
 
+function calcularFojasUtiles(paginasInforme, paginasAnexos) {
+  const carasInforme = Math.max(1, Math.ceil(Number(paginasInforme) || 1));
+  const hojasAnexos = Math.max(0, Math.floor(Number(paginasAnexos) || 0));
+
+  // En el informe, anverso y vuelta pertenecen a una misma foja.
+  // Cada página de un anexo comienza una hoja nueva y suma una foja correlativa.
+  return Math.max(1, Math.ceil(carasInforme / 2) + hojasAnexos);
+}
+
 function recalcularFojasTotales() {
   const texto = obtenerTextoInformeParaExportar();
-  const lineasEstimadas = texto.split('\n').reduce((acc, linea) => acc + Math.max(1, Math.ceil(linea.length / 72)), 0);
+  const lineasEstimadas = texto.split('\\n').reduce((acc, linea) => acc + Math.max(1, Math.ceil(linea.length / 72)), 0);
 
   // Solo se computan los anexos seleccionados para la elevación e impresión conjunta.
   const paginasInforme = texto.startsWith('Completá los datos')
@@ -49,15 +58,15 @@ function recalcularFojasTotales() {
   const hayCroquis = Boolean(croquisFijadoDataUrl || (Array.isArray(elementosCroquis) && elementosCroquis.length > 0));
   const paginasCroquisSeleccionadas = opciones.croquis && hayCroquis ? 1 : 0;
 
-  // Anverso y reverso son caras de una misma foja física.
-  const totalCarasImpresas = paginasInforme + paginasFotosSeleccionadas + paginasCroquisSeleccionadas;
-  const totalFojasFisicas = Math.max(1, Math.ceil(totalCarasImpresas / 2));
+  const totalFojasUtiles = calcularFojasUtiles(
+    paginasInforme,
+    paginasFotosSeleccionadas + paginasCroquisSeleccionadas
+  );
 
   const campoFojas = document.getElementById('cantFojas');
-  if (campoFojas) campoFojas.value = String(totalFojasFisicas);
+  if (campoFojas) campoFojas.value = String(totalFojasUtiles);
   actualizarNotaElevacion();
 }
-
 function numeroALetrasFojas(n) {
   const map = {1:"UNA (01)", 2:"DOS (02)", 3:"TRES (03)", 4:"CUATRO (04)", 5:"CINCO (05)", 6:"SEIS (06)", 7:"SIETE (07)", 8:"OCHO (08)", 9:"NUEVE (09)", 10:"DIEZ (10)", 11:"ONCE (11)", 12:"DOCE (12)"};
   return map[n] || `${n} (${n < 10 ? '0'+n : n})`;
