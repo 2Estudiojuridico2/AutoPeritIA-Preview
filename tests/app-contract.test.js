@@ -2476,6 +2476,6 @@ test('las descargas documentales liberan sus URLs temporales', () => {
   assert.match(source, /function descargarBlobTemporal\(blob, nombreArchivo\)/);
   assert.match(source, /const url = URL\.createObjectURL\(blob\)/);
   assert.match(source, /window\.setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 60000\)/);
-  assert.equal((source.match(/descargarBlobTemporal\(blob,/g) || []).length, 4,
+  assert.equal((source.match(/^  descargarBlobTemporal\(blob,/gm) || []).length, 4,
     'Informe, anexo fotográfico, croquis y nota de elevación deben usar el mismo flujo de descarga.');
 });
