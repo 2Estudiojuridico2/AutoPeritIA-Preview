@@ -2065,3 +2065,23 @@ test('el sello v2 verifica metadatos y huellas individuales de los anexos', () =
   assert.match(source, /sello\.version === 1[\s\S]*JSON\.stringify\(registro\)/);
   assert.match(source, /version: 2,[\s\S]*adjuntos: crearManifiestoAdjuntos\(paqueteIntegridad\)/);
 });
+
+test('el cómputo de fojas no suma las vueltas del informe y sí cada hoja de anexo', () => {
+  const source = fs.readFileSync('js/export.js', 'utf8');
+  const inicio = source.indexOf('function calcularFojasUtiles(');
+  const fin = source.indexOf('function recalcularFojasTotales(', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el cálculo aislado de fojas útiles.');
+  const sandbox = { Math, Number };
+  vm.runInNewContext(source.slice(inicio, fin) +
+    '\\nglobalThis.__calcularFojasUtiles = calcularFojasUtiles;', sandbox);
+  const calcular = sandbox.__calcularFojasUtiles;
+
+  assert.equal(calcular(4, 0), 2, 'Cuatro caras del informe equivalen a dos fojas, sin sumar las vueltas.');
+  assert.equal(calcular(4, 1), 3, 'La primera hoja del anexo continúa en la foja tres.');
+  assert.equal(calcular(4, 2), 4, 'Dos hojas fotográficas continúan en las fojas tres y cuatro.');
+  assert.equal(calcular(4, 3), 5, 'El croquis, si se agrega, suma una hoja correlativa más.');
+  assert.equal(calcular(3, 1), 3, 'Tres caras del informe ocupan dos fojas y el anexo comienza en la tercera.');
+  assert.equal(calcular(1, 0), 1, 'El informe conserva al menos una foja.');
+  assert.match(source, /paginasFotosSeleccionadas \\+ paginasCroquisSeleccionadas/);
+  assert.doesNotMatch(source, /Math\\.ceil\\(totalCarasImpresas \\/ 2\\)/);
+});
