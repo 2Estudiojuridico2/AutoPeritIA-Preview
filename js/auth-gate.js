@@ -346,6 +346,12 @@ if (!firebaseConfigEstaCompleta()) {
     db = getFirestore(app);
     onAuthStateChanged(auth, user => {
       const sequence = ++authStateSequence;
+      // Si cambia la identidad mientras se están cargando los módulos,
+      // no permitir que la inicialización pendiente termine usando la cuenta anterior.
+      if (appLoading && String(user?.uid || '') !== String(window.AUTOPERITIA_UID || '')) {
+        location.replace('./inicio.html');
+        return;
+      }
       validarCuenta(user, sequence);
     });
   } catch (error) {
