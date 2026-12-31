@@ -1165,6 +1165,21 @@ function actualizarContadorBD() {
   };
 }
 
+// Agrupa las pulsaciones de búsqueda para no releer, ordenar y filtrar
+// toda la base IndexedDB por cada tecla. Las actualizaciones de negocio
+// siguen llamando renderizarBD() directamente y se reflejan sin demora.
+const temporizadoresBusquedaBD = new Map();
+function programarRenderizadoBusquedaBD(vista = 'basedatos') {
+  const clave = vista === 'mispericias' ? 'mispericias' : 'basedatos';
+  const anterior = temporizadoresBusquedaBD.get(clave);
+  if (anterior) clearTimeout(anterior);
+  const temporizador = setTimeout(() => {
+    temporizadoresBusquedaBD.delete(clave);
+    renderizarBD(clave);
+  }, 180);
+  temporizadoresBusquedaBD.set(clave, temporizador);
+}
+
 function renderizarBD(vista = 'basedatos') {
   if (!db) return;
   const esMisPericias = vista === 'mispericias';
