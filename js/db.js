@@ -2136,6 +2136,190 @@ function eliminarSesionImportacionTemporal(sesion) {
   });
 }
 
+// Lector incremental de respaldos. Conserva en memoria únicamente el registro
+// actual; admite arrays históricos y envoltorios con informes/eliminadas.
+async function procesarJSONProgresivo(file, alLeerRegistro) {
+  if (!file || typeof alLeerRegistro !== 'function') {
+    throw new Error('Falta el archivo o el procesador de registros.');
+  }
+  const tamanoBloque = 1024 * 1024;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buffer = '';
+  let posicion = 0;
+  let terminado = false;
+  let lector = null;
+  let desplazamiento = 0;
+
+  if (typeof file.stream === 'function') {
+    lector = file.stream().getReader();
+  }
+
+  async function cargarMas() {
+    if (terminado) return false;
+    let texto = '';
+    if (lector) {
+      const resultado = await lector.read();
+      if (resultado.done) {
+        texto = decoder.decode();
+        terminado = true;
+      } else {
+        texto = decoder.decode(resultado.value, { stream: true });
+      }
+    } else {
+      if (desplazamiento >= file.size) {
+        texto = decoder.decode();
+        terminado = true;
+      } else {
+        const fragmento = await file.slice(desplazamiento, desplazamiento + tamanoBloque).arrayBuffer();
+        desplazamiento += fragmento.byteLength;
+        texto = decoder.decode(fragmento, { stream: desplazamiento < file.size });
+        if (desplazamiento >= file.size) {
+          texto += decoder.decode();
+          terminado = true;
+        }
+      }
+    }
+    if (posicion) {
+      buffer = buffer.slice(posicion);
+      posicion = 0;
+    }
+    buffer += texto;
+    return buffer.length > 0 || !terminado;
+  }
+
+  async function caracter() {
+    while (posicion >= buffer.length) {
+      if (!(await cargarMas())) return '';
+    }
+    return buffer[posicion++];
+  }
+
+  async function noEspacio() {
+    let c;
+    do { c = await caracter(); } while (c && /\s/.test(c));
+    return c;
+  }
+
+  async function valorCrudo(primerCaracter) {
+    let salida = primerCaracter || await noEspacio();
+    if (!salida) throw new Error('El JSON terminó antes de completar un valor.');
+    const apertura = salida === '{' || salida === '[';
+    if (apertura) {
+      let profundidad = 1;
+      let dentroCadena = false;
+      let escape = false;
+      while (profundidad > 0) {
+        const c = await caracter();
+        if (!c) throw new Error('El JSON terminó dentro de un objeto o array.');
+        salida += c;
+        if (dentroCadena) {
+          if (escape) escape = false;
+          else if (c === '\\') escape = true;
+          else if (c === '"') dentroCadena = false;
+        } else if (c === '"') {
+          dentroCadena = true;
+        } else if (c === '{' || c === '[') {
+          profundidad++;
+        } else if (c === '}' || c === ']') {
+          profundidad--;
+        }
+      }
+      return salida;
+    }
+    if (salida === '"') {
+      let escape = false;
+      while (true) {
+        const c = await caracter();
+        if (!c) throw new Error('El JSON terminó dentro de una cadena.');
+        salida += c;
+        if (escape) escape = false;
+        else if (c === '\\') escape = true;
+        else if (c === '"') return salida;
+      }
+    }
+    while (true) {
+      const c = await caracter();
+      if (!c) return salida;
+      if (c === ',' || c === ']' || c === '}' || /\s/.test(c)) {
+        posicion--;
+        return salida;
+      }
+      salida += c;
+    }
+  }
+
+  async function leerArray(callback) {
+    let c = await noEspacio();
+    if (c !== '[') throw new Error('Se esperaba un array JSON.');
+    let cantidad = 0;
+    c = await noEspacio();
+    if (c === ']') return cantidad;
+    while (c) {
+      const crudo = await valorCrudo(c);
+      const registro = JSON.parse(crudo);
+      await callback(registro, cantidad);
+      cantidad++;
+      c = await noEspacio();
+      if (c === ']') return cantidad;
+      if (c !== ',') throw new Error('Separador inválido entre registros del JSON.');
+      c = await noEspacio();
+      if (c === ']') throw new Error('El array JSON contiene una coma final no válida.');
+    }
+    throw new Error('El JSON terminó antes de cerrar el array.');
+  }
+
+  const primero = await noEspacio();
+  let cantidad = 0;
+  let eliminadas = [];
+  const metadatos = {};
+  if (primero === '[') {
+    cantidad = await leerArray(async registro => alLeerRegistro(registro, cantidad));
+  } else if (primero === '{') {
+    let c = await noEspacio();
+    if (c === '}') throw new Error('El respaldo está vacío.');
+    while (c) {
+      if (c !== '"') throw new Error('Clave inválida en el objeto JSON de respaldo.');
+      const clave = JSON.parse(await valorCrudo(c));
+      if (await noEspacio() !== ':') throw new Error('Falta el separador de una propiedad JSON.');
+      const inicioValor = await noEspacio();
+      if (clave === 'informes') {
+        cantidad = await leerArray(async registro => alLeerRegistro(registro, cantidad));
+      } else {
+        const crudo = await valorCrudo(inicioValor);
+        const valor = JSON.parse(crudo);
+        if (clave === 'eliminadas') {
+          if (!Array.isArray(valor)) throw new Error('La lista de eliminaciones no tiene un formato válido.');
+          eliminadas = valor;
+        } else {
+          metadatos[clave] = valor;
+        }
+      }
+      c = await noEspacio();
+      if (c === '}') break;
+      if (c !== ',') throw new Error('Separador inválido entre propiedades del respaldo.');
+      c = await noEspacio();
+      if (c === '}') throw new Error('El objeto JSON contiene una coma final no válida.');
+    }
+    if (!Object.prototype.hasOwnProperty.call(metadatos, 'tipo') &&
+        !Object.prototype.hasOwnProperty.call(metadatos, 'version') &&
+        cantidad === 0) {
+      throw new Error('El objeto no contiene una lista de informes reconocible.');
+    }
+    if (metadatos.cantidad != null && Number(metadatos.cantidad) !== cantidad) {
+      throw new Error('La cantidad declarada no coincide con los registros del respaldo.');
+    }
+  } else {
+    throw new Error('El respaldo debe comenzar con un array o un objeto JSON.');
+  }
+
+  const sobrante = await noEspacio();
+  if (sobrante) throw new Error('El archivo contiene contenido adicional después del JSON.');
+  if (lector) {
+    try { await lector.cancel(); } catch (_) {}
+  }
+  return { cantidad, eliminadas, metadatos };
+}
+
 async function leerJSONDesdeArchivo(file) {
   // Response.json() delega el parseo al lector nativo del navegador y evita
   // crear una cadena UTF-16 gigante con FileReader.readAsText antes de JSON.parse.
