@@ -2188,3 +2188,20 @@ test('el motor PDF se carga bajo demanda y no retrasa el inicio de la aplicació
   assert.match(archive, /unpkg\.com\/html2pdf\.js/);
   assert.match(archive, /await asegurarMotorPDF\(\)/);
 });
+
+
+test('IndexedDB reserva un almacén aislado para preparar importaciones progresivas', () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(source, /indexedDB\.open\(nombreDBAutoPeritIA, 5\)/,
+    'La ampliación de esquema debe avanzar de forma explícita a la versión 5.');
+  assert.match(source, /createObjectStore\("importacionTemporal", \{ keyPath: "clave" \}\)/,
+    'La preparación temporal debe usar un almacén separado de los informes definitivos.');
+  assert.match(source, /createIndex\("sesion", "sesion", \{ unique: false \}\)/);
+  assert.match(source, /createIndex\("sesionOrden", \["sesion", "orden"\], \{ unique: true \}\)/);
+  const inicio = source.indexOf('if (!db.objectStoreNames.contains("importacionTemporal"))');
+  const fin = source.indexOf('\n  }\n};', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo aislar la creación del almacén temporal.');
+  const migracion = source.slice(inicio, fin);
+  assert.doesNotMatch(migracion, /clear\(|delete\(|cursor\.update|storeInformes\.put/,
+    'La actualización del esquema no debe borrar ni reescribir pericias existentes.');
+});
