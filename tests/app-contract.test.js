@@ -2470,3 +2470,12 @@ test('el índice fotográfico limita la escala de captura para reducir memoria s
   assert.match(indice, /width:166mm;height:83mm;object-fit:contain/);
   assert.match(indice, /validarPDF\(blob, 'índice fotográfico'\)/);
 });
+
+test('las descargas documentales liberan sus URLs temporales', () => {
+  const source = fs.readFileSync('js/export.js', 'utf8');
+  assert.match(source, /function descargarBlobTemporal\(blob, nombreArchivo\)/);
+  assert.match(source, /const url = URL\.createObjectURL\(blob\)/);
+  assert.match(source, /window\.setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 60000\)/);
+  assert.equal((source.match(/descargarBlobTemporal\(blob,/g) || []).length, 4,
+    'Informe, anexo fotográfico, croquis y nota de elevación deben usar el mismo flujo de descarga.');
+});
