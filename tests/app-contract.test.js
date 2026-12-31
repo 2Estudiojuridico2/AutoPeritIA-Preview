@@ -2371,3 +2371,9 @@ test('el documento anticipa conexiones de Firebase y CDN antes de cargar recurso
   assert.match(head, /<link rel="preconnect" href="https:\/\/www\.gstatic\.com" crossorigin>/);
   assert.match(head, /<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net" crossorigin>/);
 });
+
+test('un cambio de cuenta durante la carga impide iniciar módulos con la identidad anterior', () => {
+  const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(gate, /if \(appLoading && String\(user\?\.uid \|\| ''\) !== String\(window\.AUTOPERITIA_UID \|\| ''\)\)/);
+  assert.match(gate, /location\.replace\('\.\/inicio\.html'\);\s*return;\s*\}\s*validarCuenta\(user, sequence\);/);
+});
