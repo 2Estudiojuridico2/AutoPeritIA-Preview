@@ -1935,29 +1935,40 @@ async function compartirBackupMovil() {
       tx.onerror = () => reject(tx.error || new Error("No se pudo completar la lectura del respaldo móvil."));
       tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura del respaldo móvil."));
     });
-    const informesCompletos = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(db, datosLocales.informes, { incluirOriginales: true });
     if (typeof window.autoperitiaNormalizarEliminaciones !== "function") {
       throw new Error("No está disponible el validador de eliminaciones. Actualizá AutoPeritIA y volvé a intentar.");
     }
-    const sobreRespaldo = {
-      aplicacion: "AutoPeritIA",
-      tipo: "transferencia-dispositivos",
-      version: 1,
-      cantidad: informesCompletos.length,
-      informes: informesCompletos,
-      eliminadas: window.autoperitiaNormalizarEliminaciones(datosLocales.eliminaciones)
-    };
-    const jsonStr = JSON.stringify(sobreRespaldo);
+
+    // Serializar una pericia por vez. No hidratar todas las fotografías originales
+    // en un único array ni construir además una cadena JSON monolítica.
+    const partesJSON = [
+      '{"aplicacion":"AutoPeritIA","tipo":"transferencia-dispositivos","version":1,"cantidad":',
+      String(datosLocales.informes.length),
+      ',"informes":['
+    ];
+    for (let indice = 0; indice < datosLocales.informes.length; indice++) {
+      const registro = datosLocales.informes[indice];
+      const informeCompleto = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(
+        db, registro, { incluirOriginales: true }
+      );
+      if (indice) partesJSON.push(',');
+      partesJSON.push(JSON.stringify(informeCompleto));
+      // Ceder el hilo periódicamente para que la interfaz no quede congelada
+      // mientras se preparan los originales de respaldos grandes.
+      if (indice % 2 === 1) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    const eliminadas = window.autoperitiaNormalizarEliminaciones(datosLocales.eliminaciones);
+    partesJSON.push('],"eliminadas":', JSON.stringify(eliminadas), '}');
+
     const fileName = `Backup_Pericias_CABA_${new Date().toISOString().slice(0,10)}.json`;
-    const file = new File([jsonStr], fileName, { type: "application/json" });
+    const file = new File(partesJSON, fileName, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: 'Backup Pericias CABA', text: 'Respaldo de informes y eliminaciones de AutoPeritIA para importar en PC.' });
         return;
       } catch (e) {}
     }
-    const blob = new Blob([jsonStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
