@@ -2405,3 +2405,18 @@ test('la base histórica permanece inactiva hasta que el operador abre su secci�
   assert.match(core, /if \(tab === 'mispericias'\) renderizarBD\('mispericias'\);/);
   assert.match(gate, /db\.js\?v=20261231-on-demand-db-v1/);
 });
+
+test('Drive difiere la sincronización automática mientras el operador redacta o procesa recursos', () => {
+  const drive = fs.readFileSync('js/nube-drive.js', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
+  assert.match(drive, /function puedeEjecutarSyncDriveEnSegundoPlano\(\)/);
+  assert.match(drive, /return !\(editor && !editor\.classList\.contains\('hidden'\)\) &&\s*!laboratorioIA\?\.open && !procesandoFotos;/);
+  assert.match(drive, /if \(!puedeEjecutarSyncDriveEnSegundoPlano\(\) \|\| !token \|\| Date\.now\(\) >= tokenExpira - 60000\) return;/);
+  assert.match(drive, /if \(puedeEjecutarSyncDriveEnSegundoPlano\(\) && !respaldoEnCurso\) sincronizarConDrive\(true\);/);
+  assert.match(drive, /autoperitia:workspace-tab-changed/);
+  assert.match(core, /autoperitia:workspace-tab-changed/);
+  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v1/);
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.match(html, /auth-gate\.js\?v=20261231-drive-idle-guard-v1/);
+});
