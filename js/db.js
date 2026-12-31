@@ -2355,12 +2355,67 @@ async function importarBackupJSON(event) {
     return;
   }
 
-  let datos;
+  let datos = [];
   let esTransferenciaDispositivos = false;
   let eliminacionesTransferidas = [];
+  let sesionImportacionTemporal = null;
+  const usarStagingTemporal = event.preparsedData === undefined &&
+    typeof Blob !== 'undefined' && file instanceof Blob &&
+    db.objectStoreNames?.contains('importacionTemporal');
+  const limpiarStaging = async () => {
+    if (!sesionImportacionTemporal) return;
+    const sesion = sesionImportacionTemporal;
+    sesionImportacionTemporal = null;
+    try { await eliminarSesionImportacionTemporal(sesion); }
+    catch (error) { console.error('No se pudo limpiar el staging de importación:', error); }
+  };
+  let metadatosRespaldo = {};
   try {
-      // Las restauraciones internas (p. ej. desde Drive) pueden entregar el
-      // objeto ya parseado. Evitamos volver a interpretar el mismo JSON completo.
+    if (usarStagingTemporal) {
+      sesionImportacionTemporal = crearIdSesionImportacion();
+      const resultadoLectura = await procesarJSONProgresivo(file, async (registroOriginal, orden) => {
+        if (!validarEstructuraRegistroPericia(registroOriginal)) {
+          throw new Error('El registro ' + (orden + 1) + ' no tiene una estructura válida.');
+        }
+        let registro = registroOriginal;
+        let selloV2 = null;
+        if (registroOriginal?._integridad) {
+          const resultado = await verificarSelloIntegridadPericia(registroOriginal);
+          registro = resultado.registro;
+          if (resultado.version === 2) selloV2 = resultado.sello;
+          registrosVerificados++;
+        } else {
+          registrosHeredados++;
+        }
+        const firma = obtenerFirmaPericia(registro);
+        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
+          registro, { liberarDataUrlOrigen: true }
+        );
+        if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
+        paquete.firma = firma;
+        paquete.registro._ordenImportacionTemporal = orden;
+        await guardarPaqueteImportacionTemporal(sesionImportacionTemporal, orden, paquete);
+        datos.push({ ...paquete.registro, _ordenImportacionTemporal: orden });
+      });
+      metadatosRespaldo = resultadoLectura.metadatos || {};
+      if (Object.keys(metadatosRespaldo).length) {
+        if (!(metadatosRespaldo.aplicacion === 'AutoPeritIA' &&
+              metadatosRespaldo.tipo === 'transferencia-dispositivos' &&
+              Number(metadatosRespaldo.version) === 1 &&
+              Array.isArray(resultadoLectura.eliminadas))) {
+          throw new Error('El formato del respaldo no es compatible con esta versión.');
+        }
+        if (typeof window.autoperitiaNormalizarEliminaciones !== 'function') {
+          throw new Error('No está disponible el validador de eliminaciones. Actualizá AutoPeritIA en ambos dispositivos.');
+        }
+        eliminacionesTransferidas = window.autoperitiaNormalizarEliminaciones(resultadoLectura.eliminadas);
+        esTransferenciaDispositivos = true;
+      }
+      if (metadatosRespaldo.cantidad != null && Number(metadatosRespaldo.cantidad) !== datos.length) {
+        throw new Error('La cantidad declarada no coincide con los registros del respaldo.');
+      }
+    } else {
+      // Restauraciones internas (p. ej. Drive) pueden entregar el objeto ya parseado.
       datos = event.preparsedData !== undefined
         ? event.preparsedData
         : await leerJSONDesdeArchivo(file);
@@ -2382,7 +2437,6 @@ async function importarBackupJSON(event) {
       }
       const estructuraValida = Array.isArray(datos) &&
         datos.every(validarEstructuraRegistroPericia);
-
       if (!estructuraValida) {
         const mensaje = 'El respaldo no tiene una estructura válida. No se importó ningún informe.';
         if (!event.silent) alert(mensaje);
@@ -2390,38 +2444,39 @@ async function importarBackupJSON(event) {
         completar({ ok: false, error: mensaje });
         return;
       }
-    } catch (err) {
-      const mensaje = 'Archivo de respaldo inválido. ' + (err?.message || 'No se importó ningún informe.');
-      if (!event.silent) alert(mensaje);
-      event.target.value = '';
-      completar({ ok: false, error: mensaje });
-      return;
     }
+  } catch (err) {
+    await limpiarStaging();
+    const mensaje = 'Archivo de respaldo inválido. ' + (err?.message || 'No se importó ningún informe.');
+    if (!event.silent) alert(mensaje);
+    event.target.value = '';
+    completar({ ok: false, error: mensaje });
+    return;
+  }
+
+  let registrosVerificados = 0;
+  let registrosHeredados = 0;
+  let registrosOmitidosPorEliminacion = 0;
+  let registrosRecreadosPorEliminacion = 0;
 
     let paquetesImportacion = new Map();
-    let registrosVerificados = 0;
-    let registrosHeredados = 0;
-    let registrosOmitidosPorEliminacion = 0;
-    let registrosRecreadosPorEliminacion = 0;
     try {
-      const registrosListos = [];
-      const sellosV2 = new Map();
-      for (const registroOriginal of datos) {
-        if (registroOriginal?._integridad) {
-          const resultado = await verificarSelloIntegridadPericia(registroOriginal);
-          registrosListos.push(resultado.registro);
-          if (resultado.version === 2) sellosV2.set(String(resultado.registro.id), resultado.sello);
-          registrosVerificados++;
-        } else {
-          // Compatibilidad deliberada con respaldos anteriores al sello SHA-256.
-          registrosListos.push(registroOriginal);
-          registrosHeredados++;
+      if (!usarStagingTemporal) {
+        const registrosListos = [];
+        const sellosV2 = new Map();
+        for (const registroOriginal of datos) {
+          if (registroOriginal?._integridad) {
+            const resultado = await verificarSelloIntegridadPericia(registroOriginal);
+            registrosListos.push(resultado.registro);
+            if (resultado.version === 2) sellosV2.set(String(resultado.registro.id), resultado.sello);
+            registrosVerificados++;
+          } else {
+            registrosListos.push(registroOriginal);
+            registrosHeredados++;
+          }
         }
+        datos = registrosListos;
       }
-      datos = registrosListos;
-      // Un respaldo restaurado permite decidir expresamente si recrear una identidad eliminada.
-      // En una transferencia entre dispositivos, en cambio, el tombstone prevalece automáticamente:
-      // no debe resucitarse una pericia borrada en el equipo emisor.
       if (!esTransferenciaDispositivos &&
           typeof window.autoperitiaPrepararRegistrosRestauracion === 'function') {
         const preparacion = await window.autoperitiaPrepararRegistrosRestauracion(datos);
@@ -2432,25 +2487,21 @@ async function importarBackupJSON(event) {
         registrosOmitidosPorEliminacion = Number(preparacion.omitidos) || 0;
         registrosRecreadosPorEliminacion = Number(preparacion.recreados) || 0;
       }
-      // Preparar todos los anexos binarios antes de abrir la transacción IndexedDB.
-      // Así la restauración y la transferencia no vuelven a guardar imágenes Base64
-      // dentro de la tabla de informes.
-      paquetesImportacion = new Map();
-      for (let indice = 0; indice < datos.length; indice++) {
-        const registro = datos[indice];
-        // Capturar la firma antes de retirar del objeto las cadenas Base64.
-        const firma = obtenerFirmaPericia(registro);
-        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(registro, { liberarDataUrlOrigen: true });
-        const selloV2 = sellosV2.get(String(registro.id));
-        if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
-        paquete.firma = firma;
-        paquetesImportacion.set(String(registro.id), paquete);
-        // El registro preparado ya no contiene Data URL. Reemplazar la
-        // referencia libera progresivamente el contenido Base64 del archivo.
-        datos[indice] = paquete.registro;
+      if (!usarStagingTemporal) {
+        for (let indice = 0; indice < datos.length; indice++) {
+          const registro = datos[indice];
+          const firma = obtenerFirmaPericia(registro);
+          const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
+            registro, { liberarDataUrlOrigen: true }
+          );
+          paquete.firma = firma;
+          paquetesImportacion.set(String(registro.id), paquete);
+          datos[indice] = paquete.registro;
+        }
       }
     } catch (errorIntegridad) {
       paquetesImportacion.clear();
+      await limpiarStaging();
       console.error('Falló la verificación de integridad del respaldo:', errorIntegridad);
       const mensaje = 'No se importó ningún registro. Falló la verificación de integridad: ' +
         (errorIntegridad?.message || 'sello inválido.');
@@ -2469,7 +2520,7 @@ async function importarBackupJSON(event) {
       // Todas las importaciones consultan las marcas de eliminación dentro de
       // la misma transacción que incorpora registros. Esto cierra la ventana
       // entre la preparación del respaldo y la escritura efectiva en IndexedDB.
-      const tx = db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite");
+      const tx = db.transaction(usarStagingTemporal ? ["informes", "eliminaciones", "adjuntos", "importacionTemporal"] : ["informes", "eliminaciones", "adjuntos"], "readwrite");
       const store = tx.objectStore("informes");
       // Recorrer los registros existentes uno por vez y conservar solo metadatos
       // necesarios para identidad/conflictos. getAll() copiaba a RAM todos los
@@ -2565,6 +2616,7 @@ async function importarBackupJSON(event) {
             const paquete = String(paqueteBase.registro.id) === String(idDestino)
               ? paqueteBase
               : window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paqueteBase, idDestino);
+            delete paquete.registro._ordenImportacionTemporal;
             paquete.registro.identidadRegistro = identidadDestino ||
               paquete.registro.identidadRegistro || String(idDestino);
             const claveCOPImportada = obtenerClaveUnicidadCOP(paquete.registro);
@@ -2587,9 +2639,8 @@ async function importarBackupJSON(event) {
             return paquete.registro;
           };
 
-          datosAImportar.forEach(itemOriginal => {
+          const procesarItemImportado = (itemOriginal, paqueteOriginal) => {
             const item = { ...itemOriginal };
-            const paqueteOriginal = paquetesImportacion.get(String(item.id));
             if (!paqueteOriginal) {
               throw new Error('Falta el paquete binario preparado para la pericia ' +
                 String(item.id) + '. Se canceló la importación completa.');
@@ -2677,7 +2728,42 @@ async function importarBackupJSON(event) {
             programarGuardadoImportado(paqueteOriginal, item.id, item.identidadRegistro);
             existentes.push(item);
             importados++;
-          });
+          };
+
+          const procesarSiguientePaquete = indice => {
+            if (indice >= datosAImportar.length) return;
+            const item = datosAImportar[indice];
+            if (!usarStagingTemporal) {
+              procesarItemImportado(item, paquetesImportacion.get(String(item.id)));
+              procesarSiguientePaquete(indice + 1);
+              return;
+            }
+            const orden = item._ordenImportacionTemporal;
+            if (!Number.isSafeInteger(orden) || orden < 0) {
+              throw new Error('Se perdió la referencia temporal de un registro importado.');
+            }
+            const clave = String(sesionImportacionTemporal) + ':' + String(orden).padStart(12, '0');
+            const solicitud = tx.objectStore('importacionTemporal').get(clave);
+            solicitud.onsuccess = () => {
+              try {
+                const temporal = solicitud.result;
+                if (!temporal || temporal.sesion !== sesionImportacionTemporal || temporal.orden !== orden) {
+                  throw new Error('Falta un paquete temporal de la pericia ' + String(item.id) + '. Se canceló la importación completa.');
+                }
+                const paquete = { registro: temporal.registro, adjuntos: temporal.adjuntos || [], firma: temporal.firma || '' };
+                procesarItemImportado(item, paquete);
+                procesarSiguientePaquete(indice + 1);
+              } catch (error) {
+                errorTransaccion = error;
+                try { tx.abort(); } catch (_) {}
+              }
+            };
+            solicitud.onerror = () => {
+              errorTransaccion = solicitud.error || new Error('No se pudo recuperar un paquete temporal de importación.');
+              try { tx.abort(); } catch (_) {}
+            };
+          };
+          procesarSiguientePaquete(0);
         } catch (error) {
           errorTransaccion = error;
           try { tx.abort(); } catch (_) {}
@@ -2724,8 +2810,9 @@ async function importarBackupJSON(event) {
         try { tx.abort(); } catch (err) {}
       };
 
-      tx.oncomplete = () => {
+      tx.oncomplete = async () => {
         paquetesImportacion.clear();
+        await limpiarStaging();
         actualizarContadorBD();
         renderizarBD();
         notificarCambioBaseLocal('importacion');
@@ -2745,8 +2832,9 @@ async function importarBackupJSON(event) {
       tx.onerror = () => {
         console.error('Error al importar el respaldo:', errorTransaccion || tx.error);
       };
-      tx.onabort = () => {
+      tx.onabort = async () => {
         paquetesImportacion.clear();
+        await limpiarStaging();
         console.error('Importación cancelada:', errorTransaccion || tx.error);
         const mensaje = errorTransaccion?.message || 'La base local revirtió la transacción completa.';
         if (!event.silent) alert('No se confirmó la importación. ' + mensaje);
