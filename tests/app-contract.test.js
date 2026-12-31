@@ -2341,3 +2341,16 @@ test('el cálculo de fojas mide el cuerpo A4 con las mismas dimensiones de impre
   assert.match(imprimir, /font-size:\s*12pt/);
   assert.match(imprimir, /line-height:\s*1\.5/);
 });
+
+test('los menús de navegación se expanden en una fila propia en tabletas y móviles', () => {
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  const navegacion = styles.slice(styles.indexOf('/* Menús de navegación tablet/móvil:'));
+  assert.match(navegacion, /\.tabs:has\(> \.management-menu\[open\]\)/);
+  assert.match(navegacion, /\.tabs:has\(> \.independent-modules-menu\[open\]\)/);
+  assert.match(navegacion, /flex-wrap:\s*wrap/);
+  assert.match(navegacion, /overflow-x:\s*visible/);
+  assert.match(navegacion, /\.tabs > \.management-menu\[open\][\s\S]*?flex:\s*1 0 100%/);
+  assert.match(navegacion, /\.tabs > \.independent-modules-menu\[open\][\s\S]*?flex:\s*1 0 100%/);
+  assert.match(navegacion, /mobile-tools-menu-items > \.tab-btn[\s\S]*?width:\s*100%/);
+  assert.match(navegacion, /@media \(max-width:\s*1239px\)/);
+});
