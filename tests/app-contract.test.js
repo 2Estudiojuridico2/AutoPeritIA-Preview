@@ -1342,8 +1342,12 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(capa, /hidratarRegistrosDesdeAdjuntos,/);
   assert.match(db, /req\.onsuccess = async \(\) => \{\s*let r;\s*try \{\s*r = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos/);
   assert.match(db, /const registro = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos\(db, registroLeido, \{ incluirOriginales: true \}\)/);
-  assert.match(db, /const informesCompletos = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistrosDesdeAdjuntos/);
-  assert.match(db, /informes: informesCompletos/);
+  const inicioBackupMovil = db.indexOf('async function compartirBackupMovil()');
+  const finBackupMovil = db.indexOf('async function leerJSONDesdeArchivo(file)', inicioBackupMovil);
+  assert.ok(inicioBackupMovil >= 0 && finBackupMovil > inicioBackupMovil);
+  const backupMovil = db.slice(inicioBackupMovil, finBackupMovil);
+  assert.match(backupMovil, /hidratarRegistroDesdeAdjuntos\(/);
+  assert.doesNotMatch(backupMovil, /hidratarRegistrosDesdeAdjuntos\(db, datosLocales\.informes/);
   assert.match(dispositivos, /hidratarRegistroDesdeAdjuntos\(db, local, \{ incluirOriginales: true \}\)/);
   const inicioDrive = drive.indexOf('async function obtenerInstantaneaLocalDrive()');
   const finDrive = drive.indexOf('function obtenerIdDispositivo()', inicioDrive);
