@@ -1912,56 +1912,132 @@ async function exportarPericiaIndividual(id) {
 async function compartirBackupMovil() {
   if (!db) return;
   try {
-    // El respaldo móvil debe representar una instantánea coherente de pericias
-    // y eliminaciones: exportar solo informes puede hacer reaparecer registros
-    // borrados al importar el archivo en otro dispositivo.
-    const tx = db.transaction(["informes", "eliminaciones"], "readonly");
-    const datosLocales = await new Promise((resolve, reject) => {
-      let informes = [];
+    // Capturar una instantánea liviana: solo IDs y metadatos de versión,
+    // nunca todos los informes ni sus fotografías dentro de un único array.
+    const instantanea = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["informes", "eliminaciones"], "readonly");
+      const store = tx.objectStore("informes");
+      const manifiesto = [];
       let eliminaciones = [];
-      const reqInformes = tx.objectStore("informes").getAll();
+      const cursor = store.openCursor();
       const reqEliminaciones = tx.objectStore("eliminaciones").getAll();
-      reqInformes.onsuccess = () => { informes = reqInformes.result || []; };
-      reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
-      reqInformes.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(reqInformes.error || new Error("No se pudieron leer las pericias para el respaldo móvil."));
+      cursor.onsuccess = evento => {
+        const actual = evento.target.result;
+        if (!actual) return;
+        const registro = actual.value || {};
+        manifiesto.push({
+          id: actual.primaryKey,
+          actualizadoEn: registro.actualizadoEn ?? null,
+          versionAlmacenamientoAdjuntos: registro.versionAlmacenamientoAdjuntos ?? null,
+          identidadRegistro: registro.identidadRegistro ?? null
+        });
+        actual.continue();
       };
+      cursor.onerror = () => {
+        try { tx.abort(); } catch (_) {}
+        reject(cursor.error || new Error("No se pudo enumerar la base local."));
+      };
+      reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
       reqEliminaciones.onerror = () => {
         try { tx.abort(); } catch (_) {}
-        reject(reqEliminaciones.error || new Error("No se pudieron leer las eliminaciones para el respaldo móvil."));
+        reject(reqEliminaciones.error || new Error("No se pudieron leer las eliminaciones."));
       };
-      tx.oncomplete = () => resolve({ informes, eliminaciones });
-      tx.onerror = () => reject(tx.error || new Error("No se pudo completar la lectura del respaldo móvil."));
-      tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura del respaldo móvil."));
+      tx.oncomplete = () => resolve({ manifiesto, eliminaciones });
+      tx.onerror = () => reject(tx.error || new Error("No se pudo capturar la instantánea local."));
+      tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura de la instantánea local."));
     });
+
     if (typeof window.autoperitiaNormalizarEliminaciones !== "function") {
       throw new Error("No está disponible el validador de eliminaciones. Actualizá AutoPeritIA y volvé a intentar.");
     }
 
-    // Serializar una pericia por vez. No hidratar todas las fotografías originales
-    // en un único array ni construir además una cadena JSON monolítica.
+    const leerRegistro = id => new Promise((resolve, reject) => {
+      const tx = db.transaction(["informes"], "readonly");
+      const req = tx.objectStore("informes").get(id);
+      let registro = null;
+      req.onsuccess = () => { registro = req.result || null; };
+      req.onerror = () => reject(req.error || new Error("No se pudo leer una pericia para el respaldo."));
+      tx.oncomplete = () => resolve(registro);
+      tx.onerror = () => reject(tx.error || new Error("Falló la lectura de una pericia."));
+      tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura de una pericia."));
+    });
+
+    // El formato sigue siendo transferencia-dispositivos v1. Cada expediente
+    // se serializa a un Blob independiente para no retener todas las cadenas
+    // JSON gigantes en el heap mientras se construye el archivo final.
     const partesJSON = [
       '{"aplicacion":"AutoPeritIA","tipo":"transferencia-dispositivos","version":1,"cantidad":',
-      String(datosLocales.informes.length),
+      String(instantanea.manifiesto.length),
       ',"informes":['
     ];
-    for (let indice = 0; indice < datosLocales.informes.length; indice++) {
-      const registro = datosLocales.informes[indice];
+    for (let indice = 0; indice < instantanea.manifiesto.length; indice++) {
+      const meta = instantanea.manifiesto[indice];
+      const registro = await leerRegistro(meta.id);
+      if (!registro ||
+          (registro.actualizadoEn ?? null) !== meta.actualizadoEn ||
+          (registro.versionAlmacenamientoAdjuntos ?? null) !== meta.versionAlmacenamientoAdjuntos ||
+          (registro.identidadRegistro ?? null) !== meta.identidadRegistro) {
+        throw new Error("La base local cambió durante la preparación del respaldo. No se generó un archivo posiblemente incompleto; volvé a intentarlo.");
+      }
       const informeCompleto = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(
         db, registro, { incluirOriginales: true }
       );
       if (indice) partesJSON.push(',');
-      partesJSON.push(JSON.stringify(informeCompleto));
-      // Ceder el hilo periódicamente para que la interfaz no quede congelada
-      // mientras se preparan los originales de respaldos grandes.
+      partesJSON.push(new Blob([JSON.stringify(informeCompleto)], { type: "application/json" }));
       if (indice % 2 === 1) await new Promise(resolve => setTimeout(resolve, 0));
     }
-    const eliminadas = window.autoperitiaNormalizarEliminaciones(datosLocales.eliminaciones);
+
+    const eliminadas = window.autoperitiaNormalizarEliminaciones(instantanea.eliminaciones);
     partesJSON.push('],"eliminadas":', JSON.stringify(eliminadas), '}');
+
+    // Comprobar que ningún registro ni marca de eliminación cambió mientras
+    // se leían los expedientes. Si hubo actividad concurrente, se cancela.
+    const estadoFinal = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["informes", "eliminaciones"], "readonly");
+      const manifiesto = [];
+      let eliminaciones = [];
+      const cursor = tx.objectStore("informes").openCursor();
+      const reqEliminaciones = tx.objectStore("eliminaciones").getAll();
+      cursor.onsuccess = evento => {
+        const actual = evento.target.result;
+        if (!actual) return;
+        const registro = actual.value || {};
+        manifiesto.push({
+          id: actual.primaryKey,
+          actualizadoEn: registro.actualizadoEn ?? null,
+          versionAlmacenamientoAdjuntos: registro.versionAlmacenamientoAdjuntos ?? null,
+          identidadRegistro: registro.identidadRegistro ?? null
+        });
+        actual.continue();
+      };
+      cursor.onerror = () => {
+        try { tx.abort(); } catch (_) {}
+        reject(cursor.error || new Error("No se pudo verificar la instantánea final."));
+      };
+      reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
+      reqEliminaciones.onerror = () => {
+        try { tx.abort(); } catch (_) {}
+        reject(reqEliminaciones.error || new Error("No se pudieron verificar las eliminaciones."));
+      };
+      tx.oncomplete = () => resolve({ manifiesto, eliminaciones });
+      tx.onerror = () => reject(tx.error || new Error("Falló la verificación final del respaldo."));
+      tx.onabort = () => reject(tx.error || new Error("Se canceló la verificación final del respaldo."));
+    });
+    const mismaInstantanea = estadoFinal.manifiesto.length === instantanea.manifiesto.length &&
+      estadoFinal.manifiesto.every((meta, indice) => {
+        const inicial = instantanea.manifiesto[indice];
+        return inicial && String(meta.id) === String(inicial.id) &&
+          meta.actualizadoEn === inicial.actualizadoEn &&
+          meta.versionAlmacenamientoAdjuntos === inicial.versionAlmacenamientoAdjuntos &&
+          meta.identidadRegistro === inicial.identidadRegistro;
+      }) && JSON.stringify(estadoFinal.eliminaciones) === JSON.stringify(instantanea.eliminaciones);
+    if (!mismaInstantanea) {
+      throw new Error("La base local cambió durante la exportación. No se generó un respaldo inconsistente; volvé a intentarlo.");
+    }
 
     const fileName = `Backup_Pericias_CABA_${new Date().toISOString().slice(0,10)}.json`;
     const file = new File(partesJSON, fileName, { type: "application/json" });
+    partesJSON.length = 0;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: 'Backup Pericias CABA', text: 'Respaldo de informes y eliminaciones de AutoPeritIA para importar en PC.' });
