@@ -248,7 +248,9 @@ test('la sincronización prepara documentos una sola vez antes de publicar refer
   const finSync = source.indexOf('async function sincronizarConDrive(', inicioSync);
   assert.ok(inicioSync >= 0 && finSync > inicioSync, 'No se pudo localizar el flujo de sincronización.');
   const sincronizacion = source.slice(inicioSync, finSync);
-  assert.match(sincronizacion, /hidratarRegistrosDesdeAdjuntos/, 'La fusión debe hidratar los Blob antes de comparar y fusionar registros.');
+  assert.match(sincronizacion, /const registrosLocales = await obtenerRegistrosLocales\(\);/);
+  assert.doesNotMatch(sincronizacion, /hidratarRegistrosDesdeAdjuntos\s*\(/,
+    'La fusión compara metadatos y no debe hidratar adjuntos históricos en bloque.');
   assert.match(sincronizacion, /db\.transaction\(\['informes', 'eliminaciones', 'adjuntos'\], 'readwrite'\)/,
     'La persistencia de informes, eliminaciones y adjuntos debe ser atómica.');
   assert.doesNotMatch(sincronizacion, /La fusión de sincronización todavía no admite registros con adjuntos Blob/);
@@ -1593,8 +1595,9 @@ test('la sincronización Drive fusiona registros Blob con hidratación y persist
   assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el flujo principal de sincronización Drive.');
   const rutina = drive.slice(inicio, fin);
 
-  assert.match(rutina, /const registrosLocalesAlmacenados = await obtenerRegistrosLocales\(\)/);
-  assert.match(rutina, /hidratarRegistrosDesdeAdjuntos\(\s*db,\s*registrosLocalesAlmacenados\s*\)/);
+  assert.match(rutina, /const registrosLocales = await obtenerRegistrosLocales\(\)/);
+  assert.doesNotMatch(rutina, /hidratarRegistrosDesdeAdjuntos\s*\(/,
+    'Los adjuntos se recuperan individualmente al preparar los documentos de Drive.');
   assert.doesNotMatch(rutina, /La fusión de sincronización todavía no admite registros con adjuntos Blob/);
   assert.match(rutina, /prepararRegistroParaPersistencia\(registroIndexado\)/);
   assert.match(rutina, /db\.transaction\(\['informes', 'eliminaciones', 'adjuntos'\], 'readwrite'\)/);
