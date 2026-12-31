@@ -1937,153 +1937,299 @@ async function exportarPericiaIndividual(id) {
   }
 }
 
-async function compartirBackupMovil() {
-  if (!db) return;
-  try {
-    // Capturar una instantánea liviana: solo IDs y metadatos de versión,
-    // nunca todos los informes ni sus fotografías dentro de un único array.
-    const instantanea = await new Promise((resolve, reject) => {
-      const tx = db.transaction(["informes", "eliminaciones"], "readonly");
-      const store = tx.objectStore("informes");
-      const manifiesto = [];
-      let eliminaciones = [];
-      const cursor = store.openCursor();
-      const reqEliminaciones = tx.objectStore("eliminaciones").getAll();
-      cursor.onsuccess = evento => {
-        const actual = evento.target.result;
-        if (!actual) return;
-        const registro = actual.value || {};
-        manifiesto.push({
-          id: actual.primaryKey,
-          actualizadoEn: registro.actualizadoEn ?? null,
-          versionAlmacenamientoAdjuntos: registro.versionAlmacenamientoAdjuntos ?? null,
-          identidadRegistro: registro.identidadRegistro ?? null
-        });
-        actual.continue();
-      };
-      cursor.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(cursor.error || new Error("No se pudo enumerar la base local."));
-      };
-      reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
-      reqEliminaciones.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(reqEliminaciones.error || new Error("No se pudieron leer las eliminaciones."));
-      };
-      tx.oncomplete = () => resolve({ manifiesto, eliminaciones });
-      tx.onerror = () => reject(tx.error || new Error("No se pudo capturar la instantánea local."));
-      tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura de la instantánea local."));
-    });
+// Paquete APX: ZIP sin compresión con manifiesto pequeño y adjuntos binarios separados.
+// Así se evita serializar fotografías originales como Base64 dentro de un JSON gigante.
+const APX_MIME = 'application/vnd.autoperitia.transfer';
+const APX_MANIFEST = 'manifest.json';
 
-    if (typeof window.autoperitiaNormalizarEliminaciones !== "function") {
-      throw new Error("No está disponible el validador de eliminaciones. Actualizá AutoPeritIA y volvé a intentar.");
-    }
+function crearTablaCRC32APX() {
+  const tabla = new Uint32Array(256);
+  for (let n=0;n<256;n++) {
+    let c=n;
+    for(let k=0;k<8;k++) c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);
+    tabla[n]=c>>>0;
+  }
+  return tabla;
+}
+const tablaCRC32APX = crearTablaCRC32APX();
 
-    const leerRegistro = id => new Promise((resolve, reject) => {
-      const tx = db.transaction(["informes"], "readonly");
-      const req = tx.objectStore("informes").get(id);
-      let registro = null;
-      req.onsuccess = () => { registro = req.result || null; };
-      req.onerror = () => reject(req.error || new Error("No se pudo leer una pericia para el respaldo."));
-      tx.oncomplete = () => resolve(registro);
-      tx.onerror = () => reject(tx.error || new Error("Falló la lectura de una pericia."));
-      tx.onabort = () => reject(tx.error || new Error("Se canceló la lectura de una pericia."));
-    });
-
-    // El formato sigue siendo transferencia-dispositivos v1. Cada expediente
-    // se serializa a un Blob independiente para no retener todas las cadenas
-    // JSON gigantes en el heap mientras se construye el archivo final.
-    const partesJSON = [
-      '{"aplicacion":"AutoPeritIA","tipo":"transferencia-dispositivos","version":1,"cantidad":',
-      String(instantanea.manifiesto.length),
-      ',"informes":['
-    ];
-    for (let indice = 0; indice < instantanea.manifiesto.length; indice++) {
-      const meta = instantanea.manifiesto[indice];
-      const registro = await leerRegistro(meta.id);
-      if (!registro ||
-          (registro.actualizadoEn ?? null) !== meta.actualizadoEn ||
-          (registro.versionAlmacenamientoAdjuntos ?? null) !== meta.versionAlmacenamientoAdjuntos ||
-          (registro.identidadRegistro ?? null) !== meta.identidadRegistro) {
-        throw new Error("La base local cambió durante la preparación del respaldo. No se generó un archivo posiblemente incompleto; volvé a intentarlo.");
+async function calcularCRC32BlobAPX(blob) {
+  let crc=0xffffffff;
+  const procesar=bytes=>{
+    for(let i=0;i<bytes.length;i++) crc=tablaCRC32APX[(crc^bytes[i])&255]^(crc>>>8);
+  };
+  if (typeof blob.stream === 'function') {
+    const lector=blob.stream().getReader();
+    try {
+      while(true) {
+        const parte=await lector.read();
+        if(parte.done) break;
+        procesar(parte.value);
       }
-      const informeCompleto = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(
-        db, registro, { incluirOriginales: true }
-      );
-      if (indice) partesJSON.push(',');
-      partesJSON.push(new Blob([JSON.stringify(informeCompleto)], { type: "application/json" }));
-      if (indice % 2 === 1) await new Promise(resolve => setTimeout(resolve, 0));
+    } finally {
+      try { lector.releaseLock(); } catch (_) {}
     }
+  } else {
+    procesar(new Uint8Array(await blob.arrayBuffer()));
+  }
+  return (crc^0xffffffff)>>>0;
+}
 
-    const eliminadas = window.autoperitiaNormalizarEliminaciones(instantanea.eliminaciones);
-    partesJSON.push('],"eliminadas":', JSON.stringify(eliminadas), '}');
+async function crearArchivoAPX(entradas) {
+  const codificador=new TextEncoder();
+  const partes=[], centrales=[];
+  let desplazamiento=0;
+  const fecha=new Date();
+  const anio=Math.max(1980,fecha.getFullYear());
+  const hora=(fecha.getHours()<<11)|(fecha.getMinutes()<<5)|Math.floor(fecha.getSeconds()/2);
+  const dia=((anio-1980)<<9)|((fecha.getMonth()+1)<<5)|fecha.getDate();
+  for(const entrada of entradas) {
+    const nombre=codificador.encode(entrada.nombre);
+    const blob=entrada.blob instanceof Blob?entrada.blob:new Blob([entrada.blob]);
+    if(nombre.length>65535||blob.size>0xffffffff||desplazamiento>0xffffffff) {
+      throw new Error('El paquete supera los límites del formato APX clásico.');
+    }
+    const crc=await calcularCRC32BlobAPX(blob);
+    const local=new Uint8Array(30+nombre.length);
+    const lv=new DataView(local.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true);
+    lv.setUint16(6,0x0800,true); lv.setUint16(8,0,true);
+    lv.setUint16(10,hora,true); lv.setUint16(12,dia,true);
+    lv.setUint32(14,crc,true); lv.setUint32(18,blob.size,true);
+    lv.setUint32(22,blob.size,true); lv.setUint16(26,nombre.length,true);
+    lv.setUint16(28,0,true); local.set(nombre,30);
+    partes.push(local,blob);
+    const central=new Uint8Array(46+nombre.length);
+    const cv=new DataView(central.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true);
+    cv.setUint16(6,20,true); cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true); cv.setUint16(12,hora,true);
+    cv.setUint16(14,dia,true); cv.setUint32(16,crc,true);
+    cv.setUint32(20,blob.size,true); cv.setUint32(24,blob.size,true);
+    cv.setUint16(28,nombre.length,true); cv.setUint16(30,0,true);
+    cv.setUint16(32,0,true); cv.setUint16(34,0,true);
+    cv.setUint16(36,0,true); cv.setUint32(38,0,true);
+    cv.setUint32(42,desplazamiento,true); central.set(nombre,46);
+    centrales.push(central);
+    desplazamiento+=local.length+blob.size;
+  }
+  if(entradas.length>65535||desplazamiento>0xffffffff) {
+    throw new Error('El paquete supera los límites del formato APX clásico.');
+  }
+  const inicioCentral=desplazamiento;
+  let tamanoCentral=0;
+  for(const central of centrales){partes.push(central);desplazamiento+=central.length;tamanoCentral+=central.length;}
+  const fin=new Uint8Array(22), fv=new DataView(fin.buffer);
+  fv.setUint32(0,0x06054b50,true); fv.setUint16(4,0,true);
+  fv.setUint16(6,0,true); fv.setUint16(8,entradas.length,true);
+  fv.setUint16(10,entradas.length,true); fv.setUint32(12,tamanoCentral,true);
+  fv.setUint32(16,inicioCentral,true); fv.setUint16(20,0,true);
+  partes.push(fin);
+  return new Blob(partes,{type:APX_MIME});
+}
 
-    // Comprobar que ningún registro ni marca de eliminación cambió mientras
-    // se leían los expedientes. Si hubo actividad concurrente, se cancela.
-    const estadoFinal = await new Promise((resolve, reject) => {
-      const tx = db.transaction(["informes", "eliminaciones"], "readonly");
-      const manifiesto = [];
-      let eliminaciones = [];
-      const cursor = tx.objectStore("informes").openCursor();
-      const reqEliminaciones = tx.objectStore("eliminaciones").getAll();
-      cursor.onsuccess = evento => {
-        const actual = evento.target.result;
-        if (!actual) return;
-        const registro = actual.value || {};
+async function leerArchivoAPX(file) {
+  if(!(file instanceof Blob)||file.size<22) throw new Error('El archivo APX está vacío o incompleto.');
+  const colaInicio=Math.max(0,file.size-65557);
+  const cola=new Uint8Array(await file.slice(colaInicio).arrayBuffer());
+  const vistaCola=new DataView(cola.buffer,cola.byteOffset,cola.byteLength);
+  let eocd=-1;
+  for(let i=cola.length-22;i>=0;i--) {
+    if(vistaCola.getUint32(i,true)===0x06054b50){eocd=i;break;}
+  }
+  if(eocd<0) throw new Error('No se reconoce el directorio ZIP del paquete APX.');
+  const cantidad=vistaCola.getUint16(eocd+10,true);
+  const tamanoCentral=vistaCola.getUint32(eocd+12,true);
+  const inicioCentral=vistaCola.getUint32(eocd+16,true);
+  if(cantidad<1||cantidad===0xffff||tamanoCentral===0xffffffff||inicioCentral===0xffffffff||
+     inicioCentral+tamanoCentral>file.size) throw new Error('El paquete APX usa límites ZIP no admitidos o está dañado.');
+  const central=new Uint8Array(await file.slice(inicioCentral,inicioCentral+tamanoCentral).arrayBuffer());
+  const vista=new DataView(central.buffer,central.byteOffset,central.byteLength);
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const entradas=new Map();
+  let pos=0;
+  for(let n=0;n<cantidad;n++) {
+    if(pos+46>central.length||vista.getUint32(pos,true)!==0x02014b50) {
+      throw new Error('El directorio de archivos del paquete APX está dañado.');
+    }
+    const flags=vista.getUint16(pos+8,true), metodo=vista.getUint16(pos+10,true);
+    const comprimido=vista.getUint32(pos+20,true), original=vista.getUint32(pos+24,true);
+    const largoNombre=vista.getUint16(pos+28,true), largoExtra=vista.getUint16(pos+30,true);
+    const largoComentario=vista.getUint16(pos+32,true), offsetLocal=vista.getUint32(pos+42,true);
+    const finNombre=pos+46+largoNombre;
+    if(flags&1||metodo!==0||comprimido!==original||original===0xffffffff||offsetLocal===0xffffffff) {
+      throw new Error('El paquete APX contiene compresión o cifrado no admitidos. Generá el paquete desde AutoPeritIA actualizado.');
+    }
+    if(finNombre>central.length) throw new Error('Nombre de archivo APX truncado.');
+    const nombre=decoder.decode(central.subarray(pos+46,finNombre));
+    if(!nombre||nombre.startsWith('/')||nombre.includes('..')||entradas.has(nombre)) {
+      throw new Error('El paquete APX contiene una ruta inválida o duplicada.');
+    }
+    const local=new DataView(await file.slice(offsetLocal,offsetLocal+30).arrayBuffer());
+    if(local.getUint32(0,true)!==0x04034b50) throw new Error('Cabecera de archivo APX inválida.');
+    const nombreLocal=local.getUint16(26,true), extraLocal=local.getUint16(28,true);
+    const inicioDatos=offsetLocal+30+nombreLocal+extraLocal;
+    if(inicioDatos+original>file.size) throw new Error('Un archivo interno del paquete APX está truncado.');
+    entradas.set(nombre,file.slice(inicioDatos,inicioDatos+original));
+    pos=finNombre+largoExtra+largoComentario;
+  }
+  if(pos!==central.length) throw new Error('El directorio central APX contiene datos inesperados.');
+  const manifiestoBlob=entradas.get(APX_MANIFEST);
+  if(!manifiestoBlob) throw new Error('El paquete no contiene manifest.json.');
+  let manifiesto;
+  try { manifiesto=JSON.parse(await manifiestoBlob.text()); }
+  catch (_) { throw new Error('El manifiesto del paquete APX no es un JSON válido.'); }
+  return {manifiesto,entradas};
+}
+
+async function huellaBlobAPX(blob) {
+  if(!window.crypto?.subtle) throw new Error('Se requiere HTTPS para verificar los adjuntos del paquete.');
+  const digest=await window.crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function leerRegistroExportacion(id) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['informes'],'readonly');
+    const req=tx.objectStore('informes').get(id);
+    req.onsuccess=()=>resolve(req.result||null);
+    req.onerror=()=>reject(req.error||new Error('No se pudo leer una pericia para el paquete.'));
+    tx.onabort=()=>reject(tx.error||new Error('Se canceló la lectura de la pericia.'));
+  });
+}
+
+function leerAdjuntosExportacion(id) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['adjuntos'],'readonly');
+    const req=tx.objectStore('adjuntos').index('periciaId').getAll(IDBKeyRange.only(String(id)));
+    req.onsuccess=()=>resolve(req.result||[]);
+    req.onerror=()=>reject(req.error||new Error('No se pudieron leer los adjuntos de la pericia.'));
+    tx.onabort=()=>reject(tx.error||new Error('Se canceló la lectura de los adjuntos.'));
+  });
+}
+
+async function compartirBackupMovil() {
+  if(!db) return;
+  try {
+    const instantanea=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(['informes','eliminaciones'],'readonly');
+      const manifiesto=[];
+      let eliminaciones=[];
+      const cursor=tx.objectStore('informes').openCursor();
+      const reqEliminaciones=tx.objectStore('eliminaciones').getAll();
+      cursor.onsuccess=evento=>{
+        const actual=evento.target.result;
+        if(!actual)return;
+        const registro=actual.value||{};
         manifiesto.push({
-          id: actual.primaryKey,
-          actualizadoEn: registro.actualizadoEn ?? null,
-          versionAlmacenamientoAdjuntos: registro.versionAlmacenamientoAdjuntos ?? null,
-          identidadRegistro: registro.identidadRegistro ?? null
+          id:actual.primaryKey,actualizadoEn:registro.actualizadoEn??null,
+          versionAlmacenamientoAdjuntos:registro.versionAlmacenamientoAdjuntos??null,
+          identidadRegistro:registro.identidadRegistro??null
         });
         actual.continue();
       };
-      cursor.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(cursor.error || new Error("No se pudo verificar la instantánea final."));
-      };
-      reqEliminaciones.onsuccess = () => { eliminaciones = reqEliminaciones.result || []; };
-      reqEliminaciones.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(reqEliminaciones.error || new Error("No se pudieron verificar las eliminaciones."));
-      };
-      tx.oncomplete = () => resolve({ manifiesto, eliminaciones });
-      tx.onerror = () => reject(tx.error || new Error("Falló la verificación final del respaldo."));
-      tx.onabort = () => reject(tx.error || new Error("Se canceló la verificación final del respaldo."));
+      cursor.onerror=()=>{try{tx.abort();}catch(_){} reject(cursor.error||new Error('No se pudo enumerar la base local.'));};
+      reqEliminaciones.onsuccess=()=>{eliminaciones=reqEliminaciones.result||[];};
+      reqEliminaciones.onerror=()=>{try{tx.abort();}catch(_){} reject(reqEliminaciones.error||new Error('No se pudieron leer las eliminaciones.'));};
+      tx.oncomplete=()=>resolve({manifiesto,eliminaciones});
+      tx.onerror=()=>reject(tx.error||new Error('No se pudo capturar la instantánea local.'));
+      tx.onabort=()=>reject(tx.error||new Error('Se canceló la lectura de la instantánea local.'));
     });
-    const mismaInstantanea = estadoFinal.manifiesto.length === instantanea.manifiesto.length &&
-      estadoFinal.manifiesto.every((meta, indice) => {
-        const inicial = instantanea.manifiesto[indice];
-        return inicial && String(meta.id) === String(inicial.id) &&
-          meta.actualizadoEn === inicial.actualizadoEn &&
-          meta.versionAlmacenamientoAdjuntos === inicial.versionAlmacenamientoAdjuntos &&
-          meta.identidadRegistro === inicial.identidadRegistro;
-      }) && JSON.stringify(estadoFinal.eliminaciones) === JSON.stringify(instantanea.eliminaciones);
-    if (!mismaInstantanea) {
-      throw new Error("La base local cambió durante la exportación. No se generó un respaldo inconsistente; volvé a intentarlo.");
+    if(typeof window.autoperitiaNormalizarEliminaciones!=='function') {
+      throw new Error('No está disponible el validador de eliminaciones. Actualizá AutoPeritIA.');
     }
-
-    const fileName = `Backup_Pericias_CABA_${new Date().toISOString().slice(0,10)}.json`;
-    const file = new File(partesJSON, fileName, { type: "application/json" });
-    partesJSON.length = 0;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: 'Backup Pericias CABA', text: 'Respaldo de informes y eliminaciones de AutoPeritIA para importar en PC.' });
-        return;
-      } catch (e) {}
+    const entradas=[];
+    const manifiestoAdjuntos=[];
+    let ordenAdjunto=0;
+    for(let indice=0;indice<instantanea.manifiesto.length;indice++) {
+      const meta=instantanea.manifiesto[indice];
+      const registroOriginal=await leerRegistroExportacion(meta.id);
+      if(!registroOriginal||
+        (registroOriginal.actualizadoEn??null)!==meta.actualizadoEn||
+        (registroOriginal.versionAlmacenamientoAdjuntos??null)!==meta.versionAlmacenamientoAdjuntos||
+        (registroOriginal.identidadRegistro??null)!==meta.identidadRegistro) {
+        throw new Error('La base local cambió durante la preparación. No se generó un paquete posiblemente incompleto.');
+      }
+      let registro=registroOriginal;
+      let adjuntos=await leerAdjuntosExportacion(meta.id);
+      const tieneDatosInline=Array.isArray(registro.fotos)&&registro.fotos.some(f=>f?.dataUrl||f?.dataUrlOriginal||f?.blobOriginal);
+      if(tieneDatosInline||registro.croquisFijadoDataUrl||registro.fondoPlanoDataUrl) {
+        const preparado=await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
+          registro,{liberarDataUrlOrigen:true}
+        );
+        registro=preparado.registro;
+        const porClave=new Map(adjuntos.map(a=>[String(a.clave),a]));
+        preparado.adjuntos.forEach(a=>porClave.set(String(a.clave),a));
+        adjuntos=Array.from(porClave.values());
+      }
+      if(!registro.identidadRegistro) registro.identidadRegistro=obtenerIdentidadLegadaPericia(registro)||String(registro.id);
+      const huella=await calcularHuellaSHA256(JSON.stringify(proyectarRegistroParaIntegridad(registro)));
+      const manifiestoRegistro=[];
+      for(const adjunto of adjuntos) {
+        if(!(adjunto?.blob instanceof Blob)||!adjunto.clave||!adjunto.rol||!adjunto.elementoId) {
+          throw new Error('Falta un archivo binario asociado a la pericia '+String(registro.numInforme||registro.id)+'.');
+        }
+        const ruta='adjuntos/'+String(ordenAdjunto++).padStart(8,'0')+'.bin';
+        const descriptor={
+          ruta,clave:String(adjunto.clave),periciaId:String(adjunto.periciaId),
+          rol:String(adjunto.rol),elementoId:String(adjunto.elementoId),
+          mimeType:String(adjunto.mimeType||adjunto.blob.type||'application/octet-stream'),
+          tamano:Number(adjunto.tamano)||adjunto.blob.size,
+          sha256:String(adjunto.sha256||'').toLowerCase(),
+          actualizadoEn:Number(adjunto.actualizadoEn)||Date.now()
+        };
+        if(!descriptor.sha256) throw new Error('Un adjunto no tiene huella SHA-256. No se generó el paquete.');
+        manifiestoAdjuntos.push(descriptor);
+        manifiestoRegistro.push({
+          rol:descriptor.rol,elementoId:descriptor.elementoId,
+          mimeType:descriptor.mimeType,tamano:descriptor.tamano,sha256:descriptor.sha256
+        });
+        entradas.push({nombre:ruta,blob:adjunto.blob});
+      }
+      registro._integridad={
+        version:2,algoritmo:'SHA-256',huella,
+        registroId:String(registro.id),
+        identidadRegistro:String(registro.identidadRegistro||''),
+        claveExpediente:obtenerClaveNaturalPericia(registro),
+        adjuntos:manifiestoRegistro
+      };
+      // No se incluyen Data URL ni bytes binarios en el manifiesto.
+      if(Array.isArray(registro.fotos)) {
+        registro.fotos=registro.fotos.map(foto=>{
+          const copia={...foto};
+          delete copia.dataUrl; delete copia.dataUrlOriginal; delete copia.blobOriginal;
+          return copia;
+        });
+      }
+      delete registro.croquisFijadoDataUrl; delete registro.fondoPlanoDataUrl;
+      registro._ordenPaquete=indice;
+      if(!registro.versionAlmacenamientoAdjuntos) registro.versionAlmacenamientoAdjuntos=1;
+      if(!registro.referenciasAdjuntos) registro.referenciasAdjuntos={version:1};
+      instantanea.manifiesto[indice]._registroPaquete=registro;
     }
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  } catch (error) {
-    console.error('Error al crear el respaldo móvil:', error);
-    alert('No se pudo crear el respaldo móvil. Los datos originales permanecen en la base local. ' +
-      (error?.message || 'Error desconocido.'));
+    const registros=instantanea.manifiesto.map(m=>m._registroPaquete);
+    const eliminadas=window.autoperitiaNormalizarEliminaciones(instantanea.eliminaciones);
+    const manifiesto={
+      aplicacion:'AutoPeritIA',tipo:'transferencia-dispositivos',version:2,
+      formato:'APX-1',cantidad:registros.length,informes:registros,
+      eliminadas,adjuntos:manifiestoAdjuntos
+    };
+    entradas.unshift({nombre:APX_MANIFEST,blob:new Blob([JSON.stringify(manifiesto)],{type:'application/json'})});
+    const archivo=await crearArchivoAPX(entradas);
+    const nombre='AutoPeritIA_Transferencia_'+new Date().toISOString().slice(0,10)+'.apx';
+    const file=new File([archivo],nombre,{type:APX_MIME});
+    if(navigator.canShare&&navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file],title:'AutoPeritIA · Transferencia',text:'Paquete de transferencia con informe y fotografías originales separados.'}); return; }
+      catch(e) {}
+    }
+    const url=URL.createObjectURL(file);
+    const link=document.createElement('a');
+    link.href=url; link.download=nombre;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  } catch(error) {
+    console.error('Error al crear el paquete de transferencia:',error);
+    alert('No se pudo crear el paquete APX. Los datos originales permanecen en la base local. '+(error?.message||'Error desconocido.'));
   }
 }
 
