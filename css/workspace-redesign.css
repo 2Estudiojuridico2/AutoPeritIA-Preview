@@ -524,13 +524,29 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .knowledge-deadline-meta { display:block; margin-top:8px; color:#b4d7e9 !important; line-height:1.5 !important; }
 @media (max-width:760px) { .knowledge-deadline-fields { grid-template-columns:1fr; } .knowledge-deadline-wide { grid-column:auto; } }
 
-/* Los menús de navegación se despliegan dentro del flujo para evitar que
-   el contenedor con scroll horizontal los recorte en tabletas y teléfonos. */
+/* Menús de navegación tablet/móvil: al abrirse ocupan una fila propia.
+   Así el panel queda completo y no ensancha la fila horizontal de pestañas. */
 @media (max-width: 1239px) {
+  .tabs:has(> .management-menu[open]),
+  .tabs:has(> .independent-modules-menu[open]) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    overflow-y: visible;
+  }
+
+  .tabs > .management-menu[open],
+  .tabs > .independent-modules-menu[open] {
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
   .tabs .management-menu .mobile-tools-menu-items,
   .tabs .independent-modules-menu .mobile-tools-menu-items {
     position: static;
     inset: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     min-width: 0;
     max-width: none;
@@ -540,5 +556,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     border-radius: 10px;
     background: rgba(7, 22, 38, .98);
     box-shadow: inset 0 1px rgba(255,255,255,.04);
+  }
+
+  .tabs .management-menu .mobile-tools-menu-items > .tab-btn,
+  .tabs .independent-modules-menu .mobile-tools-menu-items > .tab-btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
   }
 }
