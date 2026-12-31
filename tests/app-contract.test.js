@@ -2119,3 +2119,14 @@ test('los menús de navegación no quedan recortados por el scroll horizontal en
   assert.match(styles, /min-width: 0/);
   assert.match(styles, /max-width: none/);
 });
+
+test('el motor PDF se carga bajo demanda y no retrasa el inicio de la aplicación', () => {
+  const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
+  const archive = fs.readFileSync('js/archivo-fotografico.js', 'utf8');
+  assert.doesNotMatch(auth, /html2pdf\.js/);
+  assert.doesNotMatch(auth, /AUTOPERITIA_PDF_ERROR/);
+  assert.match(archive, /async function asegurarMotorPDF\(\)/);
+  assert.match(archive, /cdn\.jsdelivr\.net\/npm\/html2pdf\.js/);
+  assert.match(archive, /unpkg\.com\/html2pdf\.js/);
+  assert.match(archive, /await asegurarMotorPDF\(\)/);
+});
