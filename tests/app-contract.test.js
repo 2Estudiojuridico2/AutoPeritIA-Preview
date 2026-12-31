@@ -2112,3 +2112,10 @@ test('la firma profesional se construye en dos líneas con los datos del perfil 
   const exportSource = fs.readFileSync('js/export.js', 'utf8');
   assert.ok(exportSource.includes('${firmaProfesional}'));
 });
+
+test('los menús de navegación no quedan recortados por el scroll horizontal en tablet y móvil', () => {
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  assert.match(styles, /@media \(max-width: 1239px\)[\s\S]*?\.tabs \.management-menu \.mobile-tools-menu-items,[\s\S]*?\.tabs \.independent-modules-menu \.mobile-tools-menu-items[\s\S]*?position: static/);
+  assert.match(styles, /min-width: 0/);
+  assert.match(styles, /max-width: none/);
+});
