@@ -2103,12 +2103,12 @@ test('la firma profesional se construye en dos líneas con los datos del perfil 
     }
   };
   vm.runInNewContext(source.slice(inicio, fin) +
-    '\\nglobalThis.__firma = obtenerFirmaProfesionalActual();', sandbox);
+    '\nglobalThis.__firma = obtenerFirmaProfesionalActual();', sandbox);
   assert.equal(
     sandbox.__firma,
-    'OFICIAL MAYOR LP 11500 ZURITA LIONEL NICOLAS\\nTec. Superior en Criminalística con especialidad en Accidentología Vial'
+    'OFICIAL MAYOR LP 11500 ZURITA LIONEL NICOLAS\nTec. Superior en Criminalística con especialidad en Accidentología Vial'
   );
-  assert.equal(sandbox.__firma.split('\\n').length, 2);
+  assert.equal(sandbox.__firma.split('\n').length, 2);
   const exportSource = fs.readFileSync('js/export.js', 'utf8');
   assert.match(exportSource, /identificacionProfesional = firmaProfesional/);
   assert.match(exportSource, /\\$\\{firmaProfesional\\}/);
