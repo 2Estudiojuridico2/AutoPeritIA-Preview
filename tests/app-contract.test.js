@@ -329,36 +329,28 @@ test('la eliminación local y su marca de sincronización se confirman atómicam
 });
 
 
-test('el respaldo móvil conserva en una instantánea las pericias y sus eliminaciones', () => {
+test('el respaldo móvil conserva una instantánea y empaqueta adjuntos binarios sin Base64', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
   const inicio = source.indexOf('async function compartirBackupMovil() {');
-  const fin = source.indexOf('async function importarBackupJSON(event) {', inicio);
-  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el generador del respaldo móvil.');
+  const fin = source.indexOf('async function leerJSONDesdeArchivo(file)', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el generador del paquete móvil.');
   const respaldo = source.slice(inicio, fin);
-  assert.match(respaldo, /db\.transaction\(\["informes", "eliminaciones"\], "readonly"\)/,
-    'El respaldo debe leer pericias y tombstones en una sola transacción.');
-  assert.match(respaldo, /objectStore\("informes"\)\.openCursor\(\)/,
-    'El manifiesto debe recorrer registros sin cargar todos los informes en memoria.');
-  assert.match(respaldo, /objectStore\("eliminaciones"\)\.getAll\(\)/);
-  assert.match(respaldo, /const leerRegistro = id => new Promise/);
-  assert.match(respaldo, /const estadoFinal = await new Promise/);
+  assert.match(respaldo, /db\.transaction\(\['informes','eliminaciones'\],'readonly'\)/);
+  assert.match(respaldo, /objectStore\('informes'\)\.openCursor\(\)/);
+  assert.match(respaldo, /objectStore\('eliminaciones'\)\.getAll\(\)/);
+  assert.match(respaldo, /leerRegistroExportacion\(meta\.id\)/);
+  assert.match(respaldo, /leerAdjuntosExportacion\(meta\.id\)/);
+  assert.match(respaldo, /const estadoFinal=await new Promise/);
   assert.match(respaldo, /La base local cambió durante la exportación/);
-  assert.match(respaldo, /"tipo":"transferencia-dispositivos"/,
-    'El archivo exportado debe conservar el protocolo de transferencia y sus eliminaciones.');
-  assert.match(respaldo, /"informes":\[/);
-  assert.match(respaldo, /hidratarRegistroDesdeAdjuntos\([\s\S]*?incluirOriginales: true/);
-  assert.match(respaldo, /for \(let indice = 0; indice < instantanea\.manifiesto\.length; indice\+\+\)/,
-    'El respaldo debe hidratar y serializar cada pericia de forma individual.');
-  assert.match(respaldo, /partesJSON\.push\(new Blob\(\[JSON\.stringify\(informeCompleto\)\]/,
-    'Cada informe debe pasar a un Blob independiente para reducir cadenas JSON retenidas en el heap.');
-  assert.match(respaldo, /new File\(partesJSON/);
+  assert.match(respaldo, /formato:'APX-1'/);
+  assert.match(respaldo, /entradas\.unshift\(\{nombre:APX_MANIFEST/);
+  assert.match(respaldo, /crearArchivoAPX\(entradas\)/);
+  assert.doesNotMatch(respaldo, /hidratarRegistroDesdeAdjuntos\(/);
+  assert.doesNotMatch(respaldo, /JSON\.stringify\(informeCompleto\)/);
   assert.doesNotMatch(respaldo, /getAll\(\).*informes/);
   assert.doesNotMatch(respaldo, /datosLocales\.informes/);
-  assert.match(respaldo, /eliminadas/);
-  assert.match(source, /datos\.tipo === 'transferencia-dispositivos'[\s\S]*?Array\.isArray\(datos\.eliminadas\)/,
-    'El importador debe reconocer el sobre y aplicar sus marcas de eliminación.');
+  assert.match(source, /datos\.tipo === 'transferencia-dispositivos'[\s\S]*?Array\.isArray\(datos\.eliminadas\)/);
 });
-
 test('la transferencia directa procesa un expediente por vez y exige confirmación de la PC', () => {
   const source = fs.readFileSync('js/dispositivos.js', 'utf8');
   assert.ok(source.includes('const MAX_BYTES_POR_PERICIA = 128 * 1024 * 1024'));
@@ -1373,8 +1365,10 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   const finBackupMovil = db.indexOf('async function leerJSONDesdeArchivo(file)', inicioBackupMovil);
   assert.ok(inicioBackupMovil >= 0 && finBackupMovil > inicioBackupMovil);
   const backupMovil = db.slice(inicioBackupMovil, finBackupMovil);
-  assert.match(backupMovil, /hidratarRegistroDesdeAdjuntos\(/);
-  assert.doesNotMatch(backupMovil, /hidratarRegistrosDesdeAdjuntos\(db, datosLocales\.informes/);
+  assert.match(backupMovil, /leerAdjuntosExportacion\(meta\.id\)/);
+  assert.match(backupMovil, /crearArchivoAPX\(entradas\)/);
+  assert.doesNotMatch(backupMovil, /hidratarRegistroDesdeAdjuntos\(/,
+    'La transferencia APX toma los Blob locales sin convertirlos nuevamente a Base64.');
   assert.match(dispositivos, /hidratarRegistroDesdeAdjuntos\(db, local, \{ incluirOriginales: true \}\)/);
   const inicioDrive = drive.indexOf('async function obtenerInstantaneaLocalDrive()');
   const finDrive = drive.indexOf('function obtenerIdDispositivo()', inicioDrive);
@@ -2406,7 +2400,7 @@ test('la base histórica permanece inactiva hasta que el operador abre su secci�
   assert.match(db, /function renderizarBD\(vista = 'basedatos'\)\s*\{\s*const esMisPericias = vista === 'mispericias';\s*const seccion = document\.getElementById\(esMisPericias \? 'tab-mispericias' : 'tab-basedatos'\);\s*if \(!db \|\| !seccion \|\| seccion\.classList\.contains\('hidden'\)\) return;/);
   assert.match(core, /if \(tab === 'basedatos'\) \{\s*actualizarContadorBD\(\);\s*renderizarBD\('basedatos'\);\s*\}/);
   assert.match(core, /if \(tab === 'mispericias'\) renderizarBD\('mispericias'\);/);
-  assert.match(gate, /db\.js\?v=20261231-on-demand-db-v1/);
+  assert.match(gate, /db\\.js\\?v=20261231-apx-transfer-v1/);
 });
 
 test('Drive difiere la sincronización automática mientras el operador redacta o procesa recursos', () => {
@@ -2422,7 +2416,7 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   assert.match(core, /autoperitia:workspace-tab-changed/);
   assert.match(gate, /nube-drive\.js\?v=20261231-drive-lazy-attachments-v1/);
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /auth-gate\.js\?v=20261231-export-url-cleanup-v1/);
+  assert.match(html, /auth-gate\\.js\\?v=20261231-apx-transfer-v1/);
 });
 
 
@@ -2491,7 +2485,7 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
   assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
   assert.match(db, /function compartirBackupMovil\(\)/);
-  assert.match(db, /const ruta='adjuntos\/'+String\(ordenAdjunto\+\+\)/);
+  assert.match(db, /const ruta='adjuntos\/'\+String\(ordenAdjunto\+\+\)/);
   assert.match(db, /clavesReferenciadas/);
   assert.match(db, /const mismaInstantanea=/);
   assert.match(db, /tieneVistaReferenciada/);
