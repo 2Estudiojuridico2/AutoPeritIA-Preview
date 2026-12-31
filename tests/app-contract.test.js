@@ -1252,7 +1252,7 @@ test('Google Drive ofrece sincronización manual por defecto y modos automático
   assert.match(drive, /modo === 'automatic'\) return true/);
   assert.match(drive, /navigator\.connection\?\.type[^\n]*=== 'wifi'/,
     'El modo Wi-Fi no debe inferirse de la velocidad de red.');
-  assert.match(drive, /if \(!puedeSincronizarAutomaticamente\(\) \|\| !token/,
+  assert.match(drive, /if \(!puedeEjecutarSyncDriveEnSegundoPlano\(\) \|\| !token/,
     'Los cambios locales no deben programar sincronización si el modo no la permite.');
   assert.match(drive, /if \(obtenerModoSincronizacion\(\) === 'manual'\) return/,
     'El temporizador periódico debe quedar desactivado en modo manual.');
@@ -1265,7 +1265,7 @@ test('Google Drive ofrece sincronización manual por defecto y modos automático
   assert.match(drive, /addEventListener\('click', sincronizarConDrive\)/,
     'La sincronización manual debe seguir disponible independientemente de la preferencia.');
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
-  assert.match(gate, /nube-drive\.js\?v=20261231-drive-stream-per-record-v7/);
+  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v2/);
 });
 
 
