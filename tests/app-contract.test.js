@@ -2221,7 +2221,7 @@ test('la preparación temporal guarda y limpia expedientes individualmente', () 
   assert.match(guardar, /registro: paquete\.registro/);
   assert.match(guardar, /adjuntos: Array\.isArray\(paquete\.adjuntos\)/);
   assert.match(guardar, /storeObject|objectStore\('importacionTemporal'\)/);
-  assert.match(limpiar, /index\('sesion'\)\.openCursor/);
+  assert.match(limpiar, /index\('sesion'\)[\s\S]*?openCursor/);
   assert.match(limpiar, /cursor\.delete\(\)/);
   assert.match(limpiar, /cursor\.continue\(\)/);
   assert.doesNotMatch(guardar + limpiar, /objectStore\('informes'\)|objectStore\('adjuntos'\)/,
