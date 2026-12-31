@@ -332,7 +332,7 @@ test('la eliminación local y su marca de sincronización se confirman atómicam
 test('el respaldo móvil conserva una instantánea y empaqueta adjuntos binarios sin Base64', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
   const inicio = source.indexOf('async function compartirBackupMovil() {');
-  const fin = source.indexOf('async function leerJSONDesdeArchivo(file)', inicio);
+  const fin = source.indexOf('async function importarBackupJSON(event)', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el generador del paquete móvil.');
   const respaldo = source.slice(inicio, fin);
   assert.match(respaldo, /db\.transaction\(\['informes','eliminaciones'\],'readonly'\)/);
@@ -1362,7 +1362,7 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   assert.match(db, /req\.onsuccess = async \(\) => \{\s*let r;\s*try \{\s*r = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos/);
   assert.match(db, /const registro = await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistroDesdeAdjuntos\(db, registroLeido, \{ incluirOriginales: true \}\)/);
   const inicioBackupMovil = db.indexOf('async function compartirBackupMovil()');
-  const finBackupMovil = db.indexOf('async function leerJSONDesdeArchivo(file)', inicioBackupMovil);
+  const finBackupMovil = db.indexOf('async function importarBackupJSON(event)', inicioBackupMovil);
   assert.ok(inicioBackupMovil >= 0 && finBackupMovil > inicioBackupMovil);
   const backupMovil = db.slice(inicioBackupMovil, finBackupMovil);
   assert.match(backupMovil, /leerAdjuntosExportacion\(meta\.id\)/);
