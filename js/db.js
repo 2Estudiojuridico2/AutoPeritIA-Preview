@@ -2166,6 +2166,18 @@ async function compartirBackupMovil() {
         preparado.adjuntos.forEach(a=>porClave.set(String(a.clave),a));
         adjuntos=Array.from(porClave.values());
       }
+      // Exportar solo los binarios realmente referenciados por el expediente.
+      // Evita arrastrar adjuntos huérfanos de fotografías ya eliminadas.
+      const clavesReferenciadas=new Set();
+      (registro.fotos||[]).forEach(foto=>{
+        Object.values(foto?.referenciasAdjuntos||{}).forEach(clave=>{
+          if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+        });
+      });
+      Object.values(registro.referenciasAdjuntos||{}).forEach(clave=>{
+        if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+      });
+      adjuntos=adjuntos.filter(adjunto=>clavesReferenciadas.has(String(adjunto.clave)));
       if(!registro.identidadRegistro) registro.identidadRegistro=obtenerIdentidadLegadaPericia(registro)||String(registro.id);
       if(!registro.versionAlmacenamientoAdjuntos) registro.versionAlmacenamientoAdjuntos=1;
       if(!registro.referenciasAdjuntos) registro.referenciasAdjuntos={version:1};
@@ -2210,6 +2222,39 @@ async function compartirBackupMovil() {
       delete registro.croquisFijadoDataUrl; delete registro.fondoPlanoDataUrl;
       instantanea.manifiesto[indice]._registroPaquete=registro;
     }
+    // Verificación final de la instantánea: no se exporta si el operador modificó
+    // expedientes o eliminaciones mientras se armaba el paquete.
+    const estadoFinal=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(['informes','eliminaciones'],'readonly');
+      const manifiesto=[]; let eliminaciones=[];
+      const cursor=tx.objectStore('informes').openCursor();
+      const reqEliminaciones=tx.objectStore('eliminaciones').getAll();
+      cursor.onsuccess=evento=>{
+        const actual=evento.target.result;
+        if(!actual)return;
+        const registro=actual.value||{};
+        manifiesto.push({
+          id:actual.primaryKey,actualizadoEn:registro.actualizadoEn??null,
+          versionAlmacenamientoAdjuntos:registro.versionAlmacenamientoAdjuntos??null,
+          identidadRegistro:registro.identidadRegistro??null
+        });
+        actual.continue();
+      };
+      cursor.onerror=()=>{try{tx.abort();}catch(_){} reject(cursor.error||new Error('No se pudo verificar la instantánea final.'));};
+      reqEliminaciones.onsuccess=()=>{eliminaciones=reqEliminaciones.result||[];};
+      reqEliminaciones.onerror=()=>{try{tx.abort();}catch(_){} reject(reqEliminaciones.error||new Error('No se pudieron verificar las eliminaciones.'));};
+      tx.oncomplete=()=>resolve({manifiesto,eliminaciones});
+      tx.onerror=()=>reject(tx.error||new Error('Falló la verificación final.'));
+    });
+    const mismaInstantanea=estadoFinal.manifiesto.length===instantanea.manifiesto.length&&
+      estadoFinal.manifiesto.every((meta,indice)=>{
+        const inicial=instantanea.manifiesto[indice];
+        return inicial&&String(meta.id)===String(inicial.id)&&
+          meta.actualizadoEn===inicial.actualizadoEn&&
+          meta.versionAlmacenamientoAdjuntos===inicial.versionAlmacenamientoAdjuntos&&
+          meta.identidadRegistro===inicial.identidadRegistro;
+      })&&JSON.stringify(estadoFinal.eliminaciones)===JSON.stringify(instantanea.eliminaciones);
+    if(!mismaInstantanea) throw new Error('La base local cambió durante la exportación. No se generó un paquete inconsistente; volvé a intentarlo.');
     const registros=instantanea.manifiesto.map(m=>m._registroPaquete);
     const eliminadas=window.autoperitiaNormalizarEliminaciones(instantanea.eliminaciones);
     const manifiesto={
