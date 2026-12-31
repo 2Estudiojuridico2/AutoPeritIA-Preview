@@ -2227,3 +2227,61 @@ test('la preparación temporal guarda y limpia expedientes individualmente', () 
   assert.doesNotMatch(guardar + limpiar, /objectStore\('informes'\)|objectStore\('adjuntos'\)/,
     'La preparación y limpieza no deben modificar la base definitiva.');
 });
+
+
+test('el lector progresivo procesa arrays y respaldos envueltos sin parsear el archivo completo', async () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  const inicio = source.indexOf('async function procesarJSONProgresivo(file, alLeerRegistro)');
+  const fin = source.indexOf('async function leerJSONDesdeArchivo(file)', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el lector progresivo.');
+  const sandbox = { TextDecoder, JSON, Object, Number, Error };
+  vm.runInNewContext(source.slice(inicio, fin) +
+    '\nglobalThis.__procesar = procesarJSONProgresivo;', sandbox);
+
+  const registros = [
+    { id: 'uno', texto: 'comilla " y barra \\\\ y corchete ]', fotos: [{ dataUrl: 'data:image/jpeg;base64,AAAA' }] },
+    { id: 'dos', detalle: { niveles: [1, { valor: 'áéí' }] } }
+  ];
+  const recibidos = [];
+  const array = new Blob([JSON.stringify(registros)], { type: 'application/json' });
+  const resultadoArray = await sandbox.__procesar(array, async registro => recibidos.push(registro));
+  assert.equal(resultadoArray.cantidad, 2);
+  assert.deepEqual(recibidos.map(item => item.id), ['uno', 'dos']);
+  assert.equal(recibidos[0].texto, registros[0].texto);
+
+  const envoltorio = {
+    aplicacion: 'AutoPeritIA',
+    tipo: 'transferencia-dispositivos',
+    version: 1,
+    cantidad: 2,
+    informes: registros,
+    eliminadas: [{ id: 'borrada', identidadRegistro: 'identidad-borrada', eliminadoEn: 10 }]
+  };
+  const recibidosEnvuelto = [];
+  const resultadoEnvuelto = await sandbox.__procesar(
+    new Blob([JSON.stringify(envoltorio)], { type: 'application/json' }),
+    async registro => recibidosEnvuelto.push(registro)
+  );
+  assert.equal(resultadoEnvuelto.cantidad, 2);
+  assert.equal(resultadoEnvuelto.metadatos.tipo, 'transferencia-dispositivos');
+  assert.equal(resultadoEnvuelto.metadatos.version, 1);
+  assert.equal(resultadoEnvuelto.eliminadas.length, 1);
+  assert.deepEqual(recibidosEnvuelto.map(item => item.id), ['uno', 'dos']);
+
+  await assert.rejects(() => sandbox.__procesar(
+    new Blob(['[{"id":"incompleto"}'], { type: 'application/json' }),
+    async () => {}
+  ));
+  await assert.rejects(() => sandbox.__procesar(
+    new Blob(['[{"id":"uno"},]'], { type: 'application/json' }),
+    async () => {}
+  ));
+  await assert.rejects(() => sandbox.__procesar(
+    new Blob(['[] contenido-extra'], { type: 'application/json' }),
+    async () => {}
+  ));
+  await assert.rejects(() => sandbox.__procesar(
+    new Blob([JSON.stringify({ cantidad: 3, informes: registros })], { type: 'application/json' }),
+    async () => {}
+  ), /cantidad declarada/);
+});
