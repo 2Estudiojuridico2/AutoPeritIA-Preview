@@ -2167,6 +2167,8 @@ async function compartirBackupMovil() {
         adjuntos=Array.from(porClave.values());
       }
       if(!registro.identidadRegistro) registro.identidadRegistro=obtenerIdentidadLegadaPericia(registro)||String(registro.id);
+      if(!registro.versionAlmacenamientoAdjuntos) registro.versionAlmacenamientoAdjuntos=1;
+      if(!registro.referenciasAdjuntos) registro.referenciasAdjuntos={version:1};
       const huella=await calcularHuellaSHA256(JSON.stringify(proyectarRegistroParaIntegridad(registro)));
       const manifiestoRegistro=[];
       for(const adjunto of adjuntos) {
@@ -2206,9 +2208,6 @@ async function compartirBackupMovil() {
         });
       }
       delete registro.croquisFijadoDataUrl; delete registro.fondoPlanoDataUrl;
-      registro._ordenPaquete=indice;
-      if(!registro.versionAlmacenamientoAdjuntos) registro.versionAlmacenamientoAdjuntos=1;
-      if(!registro.referenciasAdjuntos) registro.referenciasAdjuntos={version:1};
       instantanea.manifiesto[indice]._registroPaquete=registro;
     }
     const registros=instantanea.manifiesto.map(m=>m._registroPaquete);
@@ -2670,7 +2669,7 @@ async function importarBackupJSON(event) {
           throw new Error('La cantidad declarada no coincide con los registros del respaldo.');
         }
       }
-else {
+    } else {
       // Restauraciones internas (p. ej. Drive) pueden entregar el objeto ya parseado.
       datos = event.preparsedData !== undefined
         ? event.preparsedData
