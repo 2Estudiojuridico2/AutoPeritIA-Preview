@@ -44,14 +44,50 @@ function calcularFojasUtiles(paginasInforme, paginasAnexos) {
   return Math.max(1, Math.ceil(carasInforme / 2) + hojasAnexos);
 }
 
+function medirPaginasInformeA4(texto) {
+  if (!texto || texto.startsWith('Completá los datos')) return 1;
+  if (!document.body || typeof document.createElement !== 'function') return 1;
+
+  // Reproduce el ancho útil y la altura imprimible de imprimirInformeSolo():
+  // A4, márgenes 4 cm superior, 1 cm derecho, 2 cm inferior y 3 cm izquierdo.
+  const zona = document.createElement('div');
+  Object.assign(zona.style, {
+    position: 'absolute',
+    left: '-100000px',
+    top: '0',
+    width: '17cm',
+    margin: '0',
+    padding: '0',
+    border: '0',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    fontFamily: '"Times New Roman", Times, serif',
+    fontSize: '12pt',
+    lineHeight: '1.5',
+    color: '#000'
+  });
+  zona.innerHTML = construirHTMLCuerpoInforme(texto);
+  document.body.appendChild(zona);
+
+  let altoContenido = 0;
+  try {
+    altoContenido = Math.max(zona.scrollHeight || 0, zona.getBoundingClientRect?.().height || 0);
+  } finally {
+    zona.remove();
+  }
+
+  // 1 cm = 96/2.54 CSS px. El margen imprimible vertical deja 23,7 cm.
+  const altoUtilA4 = 23.7 * 96 / 2.54;
+  if (!Number.isFinite(altoContenido) || altoContenido <= 0) return 1;
+  return Math.max(1, Math.ceil((altoContenido - 1) / altoUtilA4));
+}
+
 function recalcularFojasTotales() {
   const texto = obtenerTextoInformeParaExportar();
-  const lineasEstimadas = texto.split('\\n').reduce((acc, linea) => acc + Math.max(1, Math.ceil(linea.length / 72)), 0);
 
   // Solo se computan los anexos seleccionados para la elevación e impresión conjunta.
-  const paginasInforme = texto.startsWith('Completá los datos')
-    ? 1
-    : Math.max(1, Math.ceil((lineasEstimadas + 8) / 25));
+  // El informe se mide con su maquetación HTML A4, no contando caracteres o líneas estimadas.
+  const paginasInforme = medirPaginasInformeA4(texto);
   const { totalPagsAnexo } = calcularPaginacionFotos();
   const opciones = obtenerSeleccionDocumentalElevacion();
   const paginasFotosSeleccionadas = opciones.fotos ? totalPagsAnexo : 0;
