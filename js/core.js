@@ -24,7 +24,7 @@ function obtenerFirmaProfesionalActual() {
     ? titulo + ' con especialidad en ' + especialidad
     : (titulo || (especialidad ? 'Especialidad en ' + especialidad : ''));
   // El bloque profesional aprobado consta de dos líneas: identificación y credencial.
-  return [primera, segunda].filter(Boolean).join('\\n');
+  return [primera, segunda].filter(Boolean).join('\n');
 }
 
 function construirPresentacionProfesionalInforme() {
