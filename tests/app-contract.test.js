@@ -196,8 +196,26 @@ test('la restauración desde Drive valida el respaldo y aplica sus eliminaciones
   const respaldo = source.slice(inicioRespaldo, finRespaldo);
   assert.match(respaldo, /obtenerInstantaneaLocalDrive/);
   assert.match(respaldo, /instantaneaLocal\.eliminadas/);
+  assert.match(respaldo, /instantaneaLocal\.manifiesto/);
+  assert.match(respaldo, /leerRegistroParaRespaldoDrive\(meta\.id\)/,
+    'Drive debe leer y procesar una pericia por vez.');
+  assert.match(respaldo, /new Blob\(\[JSON\.stringify\(registro\)\]/,
+    'Cada informe debe incorporarse al archivo integral como Blob independiente.');
+  assert.match(respaldo, /archivarPericiasEnDrive\(\[registro\]/,
+    'Los anexos deben archivarse por pericia, sin acumular todos los registros.');
+  assert.match(respaldo, /const contenidoBlob = new Blob\(partesJSON/);
+  assert.match(respaldo, /'X-Upload-Content-Length': String\(contenidoBlob\.size\)/);
+  assert.match(respaldo, /mismaInstantaneaDrive\(instantaneaLocal, instantaneaFinal\)/,
+    'La copia se cancela si la base cambia durante la preparación.');
+  assert.doesNotMatch(respaldo, /registrosSellados|const registros = instantaneaLocal\.registros/);
+  const inicioSnapshot = source.indexOf('async function obtenerInstantaneaLocalDrive()');
+  const finSnapshot = source.indexOf('async function leerRegistroParaRespaldoDrive(', inicioSnapshot);
+  assert.ok(inicioSnapshot >= 0 && finSnapshot > inicioSnapshot);
+  const snapshot = source.slice(inicioSnapshot, finSnapshot);
+  assert.match(snapshot, /openCursor\(\)/);
+  assert.doesNotMatch(snapshot, /objectStore\('informes'\)\.getAll\(\)/);
   assert.match(source, /db\.transaction\(\['informes', 'eliminaciones'\], 'readonly'\)/,
-    'Las pericias y sus tombstones deben leerse en una única instantánea transaccional.');
+    'Las pericias y sus tombstones deben partir de una única instantánea transaccional.');
   assert.match(respaldo, /eliminadas/);
 });
 
@@ -1357,7 +1375,12 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   const inicioDrive = drive.indexOf('async function obtenerInstantaneaLocalDrive()');
   const finDrive = drive.indexOf('function obtenerIdDispositivo()', inicioDrive);
   assert.ok(inicioDrive >= 0 && finDrive > inicioDrive);
-  assert.match(drive.slice(inicioDrive, finDrive), /await window\.AutoPeritIAAdjuntosLocales\.hidratarRegistrosDesdeAdjuntos/);
+  const snapshotDrive = drive.slice(inicioDrive, finDrive);
+  assert.match(snapshotDrive, /openCursor\(\)/);
+  assert.match(snapshotDrive, /instantanea\.manifiesto\.push/);
+  assert.doesNotMatch(snapshotDrive, /hidratarRegistrosDesdeAdjuntos|getAll\(\)/,
+    'La instantánea Drive debe conservar solo metadatos, no informes ni fotografías.');
+  assert.match(drive, /async function leerRegistroParaRespaldoDrive\(id\)/);
 });
 
 
