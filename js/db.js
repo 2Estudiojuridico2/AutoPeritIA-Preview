@@ -2356,6 +2356,10 @@ async function importarBackupJSON(event) {
   }
 
   let datos = [];
+  let registrosVerificados = 0;
+  let registrosHeredados = 0;
+  let registrosOmitidosPorEliminacion = 0;
+  let registrosRecreadosPorEliminacion = 0;
   let esTransferenciaDispositivos = false;
   let eliminacionesTransferidas = [];
   let sesionImportacionTemporal = null;
@@ -2453,11 +2457,6 @@ async function importarBackupJSON(event) {
     completar({ ok: false, error: mensaje });
     return;
   }
-
-  let registrosVerificados = 0;
-  let registrosHeredados = 0;
-  let registrosOmitidosPorEliminacion = 0;
-  let registrosRecreadosPorEliminacion = 0;
 
     let paquetesImportacion = new Map();
     try {
