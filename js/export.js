@@ -1,6 +1,17 @@
 // ==========================================
 // 3. FOJAS, ANEXOS, NOTA DE ELEVACIÓN Y DOC/PDF
 // ==========================================
+// Descarga y libera la URL temporal después de que el navegador haya iniciado la descarga.
+function descargarBlobTemporal(blob, nombreArchivo) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nombreArchivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function calcularPaginacionFotos() {
   const modo = document.getElementById('fotosPorPagina')?.value || '6';
   const cols = Math.max(2, Math.min(3, parseInt(document.getElementById('columnasFoto')?.value || '2', 10)));
@@ -941,10 +952,7 @@ function descargarWordSoloInforme() {
   const docSource = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page SectionInforme { size: 21.0cm 29.7cm; margin: 4.0cm 1.0cm 2.0cm 3.0cm; } div.SectionInforme { page: SectionInforme; } body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: #000; }</style></head><body><div class="SectionInforme">${htmlInforme}</div></body></html>`;
   const numArchivo = (document.getElementById('numInforme').value || 'S-N').replace(/[^a-zA-Z0-9_-]/g, '-');
   const blob = new Blob(['\ufeff', docSource], { type: 'application/msword;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Informe_Tecnico_${numArchivo}_2026.doc`;
-  link.click();
+  descargarBlobTemporal(blob, `Informe_Tecnico_${numArchivo}_2026.doc`);
 }
 
 
@@ -1068,10 +1076,7 @@ function descargarWordSoloAnexo() {
   const mhtmlFinal = envolverEnMHTML(htmlCompleto, imgsMhtml);
   const numArchivo = (document.getElementById('numInforme').value || 'S-N').replace(/[^a-zA-Z0-9_-]/g, '-');
   const blob = new Blob([mhtmlFinal], { type: 'application/msword;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Anexo_Fotografico_${numArchivo}_2026.doc`;
-  link.click();
+  descargarBlobTemporal(blob, `Anexo_Fotografico_${numArchivo}_2026.doc`);
 }
 
 function descargarWordSoloCroquis() {
@@ -1105,10 +1110,7 @@ function descargarWordSoloCroquis() {
   }]);
   const numArchivo = (document.getElementById('numInforme').value || 'S-N').replace(/[^a-zA-Z0-9_-]/g, '-');
   const blob = new Blob([mhtmlFinal], { type: 'application/msword;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Anexo_II_Croquis_${numArchivo}_2026.doc`;
-  link.click();
+  descargarBlobTemporal(blob, `Anexo_II_Croquis_${numArchivo}_2026.doc`);
 }
 
 function descargarWordElevacion() {
@@ -1134,10 +1136,7 @@ function descargarWordElevacion() {
   const docSource = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page SectionElevacion { size: 21.0cm 29.7cm; margin: 2.5cm 2.0cm 2.0cm 2.5cm; } div.SectionElevacion { page: SectionElevacion; } body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: #000; }</style></head><body><div class="SectionElevacion">${htmlNota}</div></body></html>`;
   const numArchivo = (document.getElementById('numInforme').value || 'S-N').replace(/[^a-zA-Z0-9_-]/g, '-');
   const blob = new Blob(['\ufeff', docSource], { type: 'application/msword;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Nota_Elevacion_${numArchivo}_2026.doc`;
-  link.click();
+  descargarBlobTemporal(blob, `Nota_Elevacion_${numArchivo}_2026.doc`);
 }
 
 function imprimirPDFCompleto() {
