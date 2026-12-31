@@ -100,7 +100,7 @@ function actualizarNotaElevacion() {
     ? obtenerFirmaProfesionalActual()
     : '';
   const identificacionProfesional = firmaProfesional
-    ? firmaProfesional.split('\\n')[0]
+    ? firmaProfesional.split('\n')[0]
     : 'personal técnico actuante';
 
   const destinatario = document.getElementById('fiscalia')?.value === 'LIBRE' ? fisc : 'Fiscalía Flagrancia ' + document.getElementById('fiscalia').value;
