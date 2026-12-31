@@ -2422,7 +2422,7 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   assert.match(core, /autoperitia:workspace-tab-changed/);
   assert.match(gate, /nube-drive\.js\?v=20261231-drive-lazy-attachments-v1/);
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /auth-gate\.js\?v=20261231-photo-export-memory-v1/);
+  assert.match(html, /auth-gate\.js\?v=20261231-export-url-cleanup-v1/);
 });
 
 
