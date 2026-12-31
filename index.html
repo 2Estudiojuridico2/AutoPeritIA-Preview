@@ -1006,10 +1006,10 @@
       <div class="sync-accordion-content">
         <p style="font-size:.86rem;color:var(--muted);">Usá esta opción para compartir un archivo de respaldo o incorporar uno recibido. La importación aplica las validaciones y protecciones de AutoPeritIA.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-primary" onclick="compartirBackupMovil()">Enviar respaldo (.json)</button>
+          <button type="button" class="btn-primary" onclick="compartirBackupMovil()">Generar paquete de transferencia (.APX)</button>
           <label style="display:inline-flex;align-items:center;padding:9px 12px;background:#334155;color:white;border-radius:6px;cursor:pointer;margin:0;">
-            Importar respaldo (.json)
-            <input type="file" accept=".json" style="display:none;" onchange="importarBackupJSON(event)">
+            Importar paquete (.APX) o respaldo antiguo (.JSON)
+            <input type="file" accept=".apx,.json,.zip,application/vnd.autoperitia.transfer,application/json,application/zip" style="display:none;" onchange="importarBackupJSON(event)">
           </label>
         </div>
       </div>
