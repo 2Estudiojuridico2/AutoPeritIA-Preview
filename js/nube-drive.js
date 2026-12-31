@@ -50,8 +50,8 @@
     return String(navigator.connection?.type || '').toLowerCase() === 'wifi';
   }
 
-  // La sincronización automática es una tarea secundaria: nunca debe competir
-  // con el editor, una sesión de IA abierta o el procesamiento de fotografías.
+  // La sincronización automática es secundaria: cede recursos a los módulos de trabajo,
+  // a la IA abierta y al procesamiento de fotografías.
   function puedeEjecutarSyncDriveEnSegundoPlano() {
     if (!puedeSincronizarAutomaticamente()) return false;
     const seccionesDeTrabajo = [
@@ -2237,8 +2237,10 @@
         if (puedeEjecutarSyncDriveEnSegundoPlano()) {
           mostrarEstado('Google Drive conectado. La sincronización automática quedó en espera mientras se utiliza un módulo de trabajo.');
           await medirEtapaDrive('Sincronizar dispositivos vinculados', () => sincronizarConDrive(true));
-        } else {
+        } else if (modo === 'wifi' && !puedeSincronizarAutomaticamente()) {
           mostrarEstado('Google Drive conectado. La sincronización esperará a que el navegador confirme Wi-Fi.');
+        } else {
+          mostrarEstado('Google Drive conectado. La sincronización automática se reanudará cuando no haya módulos de trabajo activos.');
         }
       }
     } catch (error) {
