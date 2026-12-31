@@ -2364,3 +2364,10 @@ test('biblioteca y herramientas respetan el espacio de navegación en todos los 
     'la biblioteca debe integrarse en las reglas de escritorio, tableta y móvil');
   assert.match(styles, /\.tabs ~ #tab-herramientas, \.tabs ~ #tab-biblioteca\s*\{\s*width: 100%/);
 });
+
+test('el documento anticipa conexiones de Firebase y CDN antes de cargar recursos', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /<link rel="preconnect" href="https:\/\/www\.gstatic\.com" crossorigin>/);
+  assert.match(head, /<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net" crossorigin>/);
+});
