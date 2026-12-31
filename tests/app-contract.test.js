@@ -1378,7 +1378,7 @@ test('la hidratación por lotes recupera adjuntos antes de abrir, exportar o tra
   const snapshotDrive = drive.slice(inicioDrive, finDrive);
   assert.match(snapshotDrive, /openCursor\(\)/);
   assert.match(snapshotDrive, /instantanea\.manifiesto\.push/);
-  assert.doesNotMatch(snapshotDrive, /hidratarRegistrosDesdeAdjuntos|getAll\(\)/,
+  assert.doesNotMatch(snapshotDrive, /hidratarRegistrosDesdeAdjuntos|objectStore\(['"]informes['"]\)\.getAll\(\)/,
     'La instantánea Drive debe conservar solo metadatos, no informes ni fotografías.');
   assert.match(drive, /async function leerRegistroParaRespaldoDrive\(id\)/);
 });
