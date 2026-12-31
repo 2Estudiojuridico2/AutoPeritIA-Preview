@@ -962,7 +962,7 @@
     </div>
     <div class="mispericias-search">
       <label for="buscadorMisPericias">Buscar por COP, sumario, año, dominio, fecha, lugar o contenido</label>
-      <input type="search" id="buscadorMisPericias" autocomplete="off" placeholder="Ej.: 8177, 2026, AB123CD, Av. Rivadavia..." oninput="renderizarBD('mispericias')">
+      <input type="search" id="buscadorMisPericias" autocomplete="off" placeholder="Ej.: 8177, 2026, AB123CD, Av. Rivadavia..." oninput="programarRenderizadoBusquedaBD('mispericias')">
       <span class="mispericias-search-hint">La búsqueda se realiza sobre los registros de este operador en este dispositivo.</span>
     </div>
     <div class="mispericias-list-head">
@@ -1015,7 +1015,7 @@
       </div>
     </details>
 
-    <input type="text" id="buscadorDB" placeholder="🔍 Buscar por N° de Informe, Sumario, Patente o Calle..." onkeyup="renderizarBD()">
+    <input type="text" id="buscadorDB" placeholder="🔍 Buscar por N° de Informe, Sumario, Patente o Calle..." oninput="programarRenderizadoBusquedaBD('basedatos')">
     <div class="db-list" id="listaBD"></div>
   </div>
 </div>
