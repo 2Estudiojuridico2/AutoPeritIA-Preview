@@ -2205,3 +2205,25 @@ test('IndexedDB reserva un almacén aislado para preparar importaciones progresi
   assert.doesNotMatch(migracion, /clear\(|delete\(|cursor\.update|storeInformes\.put/,
     'La actualización del esquema no debe borrar ni reescribir pericias existentes.');
 });
+
+
+test('la preparación temporal guarda y limpia expedientes individualmente', () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  const inicioGuardar = source.indexOf('function guardarPaqueteImportacionTemporal(');
+  const finGuardar = source.indexOf('function eliminarSesionImportacionTemporal(', inicioGuardar);
+  const inicioLimpiar = finGuardar;
+  const finLimpiar = source.indexOf('async function leerJSONDesdeArchivo(', inicioLimpiar);
+  assert.ok(inicioGuardar >= 0 && finGuardar > inicioGuardar && finLimpiar > inicioLimpiar,
+    'No se pudieron localizar las operaciones de staging.');
+  const guardar = source.slice(inicioGuardar, finGuardar);
+  const limpiar = source.slice(inicioLimpiar, finLimpiar);
+  assert.match(guardar, /db\.transaction\(\['importacionTemporal'\], 'readwrite'\)/);
+  assert.match(guardar, /registro: paquete\.registro/);
+  assert.match(guardar, /adjuntos: Array\.isArray\(paquete\.adjuntos\)/);
+  assert.match(guardar, /storeObject|objectStore\('importacionTemporal'\)/);
+  assert.match(limpiar, /index\('sesion'\)\.openCursor/);
+  assert.match(limpiar, /cursor\.delete\(\)/);
+  assert.match(limpiar, /cursor\.continue\(\)/);
+  assert.doesNotMatch(guardar + limpiar, /objectStore\('informes'\)|objectStore\('adjuntos'\)/,
+    'La preparación y limpieza no deben modificar la base definitiva.');
+});
