@@ -2494,3 +2494,31 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(html, /Importar paquete \(\.APX\)/);
 });
 
+test('el contenedor APX escribe y vuelve a leer archivos binarios sin descomprimirlos en memoria', async () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  const inicio = db.indexOf('const APX_MIME =');
+  const fin = db.indexOf('function leerRegistroExportacion', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontraron las rutinas APX aislables.');
+  const sandbox = {
+    Blob, TextEncoder, TextDecoder, Uint8Array, Uint32Array, DataView,
+    Map, Date, Math, Number, String, Array, Promise
+  };
+  vm.runInNewContext(
+    db.slice(inicio, fin) + '\nglobalThis.__apx = { crearArchivoAPX, leerArchivoAPX };',
+    sandbox
+  );
+  const manifest = JSON.stringify({ aplicacion: 'AutoPeritIA', tipo: 'transferencia-dispositivos', version: 2, formato: 'APX-1' });
+  const bytes = new Uint8Array([0, 1, 2, 3, 127, 128, 254, 255]);
+  const archivo = await sandbox.__apx.crearArchivoAPX([
+    { nombre: 'manifest.json', blob: new Blob([manifest], { type: 'application/json' }) },
+    { nombre: 'adjuntos/00000000.bin', blob: new Blob([bytes], { type: 'image/jpeg' }) }
+  ]);
+  assert.equal(archivo.type, 'application/vnd.autoperitia.transfer');
+  const leido = await sandbox.__apx.leerArchivoAPX(archivo);
+  assert.equal(await leido.entradas.get('manifest.json').text(), manifest);
+  assert.deepEqual(
+    Array.from(new Uint8Array(await leido.entradas.get('adjuntos/00000000.bin').arrayBuffer())),
+    Array.from(bytes)
+  );
+});
+
