@@ -594,9 +594,9 @@ requestDB.onsuccess = (e) => {
   };
 
   actualizarEstadoSyncUI();
-  actualizarContadorBD();
+  // La base histórica permanece inactiva durante la redacción. El contador,
+  // las listas y la sincronización se consultan únicamente a pedido del operador.
   actualizarEstadoAlmacenamientoLocal();
-  sincronizarAhora(true);
 };
 
 async function actualizarEstadoAlmacenamientoLocal() {
@@ -685,7 +685,8 @@ function guardarConfigSync() {
   };
   localStorage.setItem(window.autoperitiaStorageKey ? window.autoperitiaStorageKey('pericias_caba_sync_cfg') : 'pericias_caba_sync_cfg', JSON.stringify(cfg));
   actualizarEstadoSyncUI();
-  sincronizarAhora(false);
+  // Guardar la configuración no inicia una lectura completa ni una transferencia.
+  // La sincronización queda reservada al botón explícito "Sincronizar ahora".
 }
 
 function actualizarEstadoSyncUI() {
@@ -979,7 +980,8 @@ async function sincronizarAhora(silencioso = false) {
     }
 
     actualizarContadorBD();
-    renderizarBD();
+    renderizarBD('basedatos');
+    renderizarBD('mispericias');
     if (!silencioso) alert('Sincronización completada. Los conflictos de identidad se conservaron como copias separadas para revisión.');
   } catch (e) {
     console.error('Error de sincronización:', e);
@@ -1157,7 +1159,8 @@ async function guardarEnBD(silencioso = false) {
   }
 }
 function actualizarContadorBD() {
-  if (!db) return;
+  const seccionBase = document.getElementById('tab-basedatos');
+  if (!db || !seccionBase || seccionBase.classList.contains('hidden')) return;
   const tx = db.transaction(["informes"], "readonly");
   const req = tx.objectStore("informes").count();
   req.onsuccess = () => {
@@ -1181,8 +1184,9 @@ function programarRenderizadoBusquedaBD(vista = 'basedatos') {
 }
 
 function renderizarBD(vista = 'basedatos') {
-  if (!db) return;
   const esMisPericias = vista === 'mispericias';
+  const seccion = document.getElementById(esMisPericias ? 'tab-mispericias' : 'tab-basedatos');
+  if (!db || !seccion || seccion.classList.contains('hidden')) return;
   const idBuscador = esMisPericias ? 'buscadorMisPericias' : 'buscadorDB';
   const idLista = esMisPericias ? 'listaMisPericias' : 'listaBD';
   const escaparTexto = valor => typeof escapeHTML === 'function'
@@ -1484,7 +1488,8 @@ function eliminarDeBD(id) {
     try { tx.abort(); } catch (_) {}
   };
   tx.oncomplete = () => {
-    renderizarBD();
+    renderizarBD('basedatos');
+    renderizarBD('mispericias');
     actualizarContadorBD();
     if (registroEliminado) notificarCambioBaseLocal('eliminacion', registroEliminado);
   };
@@ -2828,7 +2833,8 @@ async function importarBackupJSON(event) {
         paquetesImportacion.clear();
         await limpiarStaging();
         actualizarContadorBD();
-        renderizarBD();
+        renderizarBD('basedatos');
+        renderizarBD('mispericias');
         notificarCambioBaseLocal('importacion');
         if (!event.silent) {
           alert((esTransferenciaDispositivos ? 'Transferencia procesada: ' : 'Respaldo procesado: ') +
