@@ -2488,6 +2488,9 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(db, /reubicarRegistroPreparado\(paquete,registroPreparado\.id\)/);
   assert.match(db, /verificarManifiestoAdjuntos\(resultado\.sello,paquete\)/);
   assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
+  assert.match(db, /const esArchivoAPX =/);
+  assert.match(db, /file\.size > 64 \* 1024 \* 1024/);
+  assert.match(db, /no tiene el área temporal necesaria para importar paquetes APX/);
   assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
   assert.match(db, /function compartirBackupMovil\(\)/);
   const inicioIndividual = db.indexOf('async function exportarPericiaIndividual(id)');
