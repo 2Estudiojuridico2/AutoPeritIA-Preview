@@ -2082,6 +2082,6 @@ test('el cómputo de fojas no suma las vueltas del informe y sí cada hoja de an
   assert.equal(calcular(4, 3), 5, 'El croquis, si se agrega, suma una hoja correlativa más.');
   assert.equal(calcular(3, 1), 3, 'Tres caras del informe ocupan dos fojas y el anexo comienza en la tercera.');
   assert.equal(calcular(1, 0), 1, 'El informe conserva al menos una foja.');
-  assert.match(source, /paginasFotosSeleccionadas \\+ paginasCroquisSeleccionadas/);
+  assert.ok(source.includes('paginasFotosSeleccionadas + paginasCroquisSeleccionadas'));
   assert.equal(source.includes('Math.ceil(totalCarasImpresas / 2)'), false);
 });
