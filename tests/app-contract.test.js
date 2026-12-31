@@ -559,8 +559,8 @@ test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes 
   assert.ok(source.includes('async function leerJSONDesdeArchivo(file)'));
   assert.ok(source.includes('new Response(file).json()'),
     'Los JSON individuales deben parsearse de forma nativa sin crear una cadena UTF-16 completa.');
-  assert.ok(validacion.includes('datos = await leerJSONDesdeArchivo(file)'),
-    'El importador debe utilizar el lector incremental.');
+  assert.match(validacion, /event\.preparsedData !== undefined[\s\S]*?await leerJSONDesdeArchivo\(file\)/,
+    'El importador debe reutilizar datos preparseados o leer el archivo mediante el lector nativo.');
   assert.ok(validacion.includes('Number(datos.cantidad) !== datos.informes.length'),
     'La cantidad declarada debe coincidir con los registros reales.');
   assert.ok(validacion.includes('datos.every(validarEstructuraRegistroPericia)'),
