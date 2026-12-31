@@ -2674,6 +2674,23 @@ async function importarBackupJSON(event) {
     return;
   }
 
+  const esArchivoAPX = String(file.name || '').toLowerCase().endsWith('.apx') ||
+    (file.size >= 4 && new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0,true) === 0x04034b50);
+  if (esArchivoAPX && !db.objectStoreNames?.contains('importacionTemporal')) {
+    const mensaje = 'Esta versión de la base local no tiene el área temporal necesaria para importar paquetes APX. Actualizá AutoPeritIA y volvé a abrir la aplicación; no se modificó ninguna pericia.';
+    if (!event.silent) alert(mensaje);
+    event.target.value = '';
+    completar({ ok: false, error: mensaje });
+    return;
+  }
+  if (!esArchivoAPX && event.preparsedData === undefined && file.size > 64 * 1024 * 1024) {
+    const mensaje = 'Este respaldo JSON supera 64 MB y puede agotar la memoria del navegador. No se importó. Generá un paquete .APX desde el móvil actualizado.';
+    if (!event.silent) alert(mensaje);
+    event.target.value = '';
+    completar({ ok: false, error: mensaje });
+    return;
+  }
+
   let datos = [];
   let registrosVerificados = 0;
   let registrosHeredados = 0;
