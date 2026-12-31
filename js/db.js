@@ -2581,6 +2581,7 @@ async function importarBackupJSON(event) {
   let registrosOmitidosPorEliminacion = 0;
   let registrosRecreadosPorEliminacion = 0;
   let esTransferenciaDispositivos = false;
+  let restauracionAPXPreparada = false;
   let eliminacionesTransferidas = [];
   let sesionImportacionTemporal = null;
   const usarStagingTemporal = event.preparsedData === undefined &&
@@ -2603,12 +2604,15 @@ async function importarBackupJSON(event) {
       if (pareceAPX) {
         const paqueteAPX = await leerArchivoAPX(file);
         const manifiesto = paqueteAPX.manifiesto;
+        const esTransferenciaAPX = manifiesto?.tipo === 'transferencia-dispositivos' &&
+          Array.isArray(manifiesto.eliminadas);
+        const esPericiaIndividualAPX = manifiesto?.tipo === 'respaldo-pericia-individual' &&
+          Array.isArray(manifiesto.informes) && manifiesto.informes.length === 1;
         if (!(manifiesto?.aplicacion === 'AutoPeritIA' &&
-              manifiesto.tipo === 'transferencia-dispositivos' &&
+              (esTransferenciaAPX || esPericiaIndividualAPX) &&
               Number(manifiesto.version) === 2 && manifiesto.formato === 'APX-1' &&
-              Array.isArray(manifiesto.informes) && Array.isArray(manifiesto.adjuntos) &&
-              Array.isArray(manifiesto.eliminadas))) {
-          throw new Error('El archivo ZIP no es un paquete APX válido. El ZIP antiguo que contiene un JSON Base64 debe volver a generarse desde el móvil actualizado.');
+              Array.isArray(manifiesto.informes) && Array.isArray(manifiesto.adjuntos))) {
+          throw new Error('El archivo ZIP no es un paquete APX válido. El ZIP antiguo que contiene un JSON Base64 debe volver a generarse desde AutoPeritIA actualizado.');
         }
         if (Number(manifiesto.cantidad) !== manifiesto.informes.length) {
           throw new Error('La cantidad declarada no coincide con los registros del paquete APX.');
@@ -2656,6 +2660,7 @@ async function importarBackupJSON(event) {
           if (!adjuntosPorPericia.has(adjunto.periciaId)) adjuntosPorPericia.set(adjunto.periciaId, []);
           adjuntosPorPericia.get(adjunto.periciaId).push(adjunto);
         }
+        const paquetesAPX = [];
         for (let orden=0; orden<manifiesto.informes.length; orden++) {
           const registroSellado = manifiesto.informes[orden];
           if (!validarEstructuraRegistroPericia(registroSellado)) {
@@ -2687,12 +2692,53 @@ async function importarBackupJSON(event) {
           const paquete = {registro:resultado.registro,adjuntos};
           verificarManifiestoAdjuntos(resultado.sello,paquete);
           paquete.firma = obtenerFirmaPericia(paquete.registro);
-          paquete.registro._ordenImportacionTemporal = orden;
-          await guardarPaqueteImportacionTemporal(sesionImportacionTemporal,orden,paquete);
-          datos.push({...paquete.registro,_ordenImportacionTemporal:orden});
+          paquetesAPX.push({registro:paquete.registro,paquete,orden});
           registrosVerificados++;
           if (orden % 2 === 1) await new Promise(resolve=>setTimeout(resolve,0));
         }
+        if (esPericiaIndividualAPX) {
+          if (typeof window.autoperitiaPrepararRegistrosRestauracion !== 'function') {
+            throw new Error('No está disponible la protección de identidades eliminadas. Actualizá AutoPeritIA antes de importar.');
+          }
+          const preparacion=await window.autoperitiaPrepararRegistrosRestauracion(paquetesAPX.map(item=>item.registro));
+          if(!preparacion||!Array.isArray(preparacion.registros)) {
+            throw new Error('No se pudo aplicar la protección de identidades eliminadas. No se importó la pericia.');
+          }
+          registrosOmitidosPorEliminacion=Number(preparacion.omitidos)||0;
+          registrosRecreadosPorEliminacion=Number(preparacion.recreados)||0;
+          for(let indice=0;indice<preparacion.registros.length;indice++) {
+            const registroPreparado=preparacion.registros[indice];
+            const original=paquetesAPX.find(item=>String(item.registro.id)===String(registroPreparado.id)) ||
+              (paquetesAPX.length===1?paquetesAPX[0]:null);
+            if(!original) throw new Error('No se pudo asociar el registro restaurado con sus fotografías originales.');
+            let paquete=original.paquete;
+            if(String(paquete.registro.id)!==String(registroPreparado.id)) {
+              paquete=window.AutoPeritIAAdjuntosLocales.reubicarRegistroPreparado(paquete,registroPreparado.id);
+              paquete.registro={
+                ...paquete.registro,
+                ...registroPreparado,
+                fotos:paquete.registro.fotos,
+                referenciasAdjuntos:paquete.registro.referenciasAdjuntos
+              };
+            } else {
+              paquete.registro=registroPreparado;
+            }
+            paquete.firma=obtenerFirmaPericia(paquete.registro);
+            paquete.registro._ordenImportacionTemporal=indice;
+            await guardarPaqueteImportacionTemporal(sesionImportacionTemporal,indice,paquete);
+            datos.push({...paquete.registro,_ordenImportacionTemporal:indice});
+          }
+          restauracionAPXPreparada=true;
+        } else {
+          for(const item of paquetesAPX) {
+            item.paquete.registro._ordenImportacionTemporal=item.orden;
+            await guardarPaqueteImportacionTemporal(sesionImportacionTemporal,item.orden,item.paquete);
+            datos.push({...item.paquete.registro,_ordenImportacionTemporal:item.orden});
+          }
+          eliminacionesTransferidas=window.autoperitiaNormalizarEliminaciones(manifiesto.eliminadas);
+          esTransferenciaDispositivos=true;
+        }
+        metadatosRespaldo = {aplicacion:manifiesto.aplicacion,tipo:manifiesto.tipo,version:manifiesto.version};
         if (adjuntosPorPericia.size > manifiesto.informes.length) {
           throw new Error('El paquete contiene adjuntos sin una pericia asociada.');
         }
@@ -2805,7 +2851,7 @@ async function importarBackupJSON(event) {
         }
         datos = registrosListos;
       }
-      if (!esTransferenciaDispositivos &&
+      if (!esTransferenciaDispositivos && !restauracionAPXPreparada &&
           typeof window.autoperitiaPrepararRegistrosRestauracion === 'function') {
         const preparacion = await window.autoperitiaPrepararRegistrosRestauracion(datos);
         if (!preparacion || !Array.isArray(preparacion.registros)) {
