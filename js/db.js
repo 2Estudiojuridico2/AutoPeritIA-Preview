@@ -2248,8 +2248,8 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
     }
   }
 
-  async function leerArray(callback) {
-    let c = await noEspacio();
+  async function leerArray(primerCaracter, callback) {
+    let c = primerCaracter || await noEspacio();
     if (c !== '[') throw new Error('Se esperaba un array JSON.');
     let cantidad = 0;
     c = await noEspacio();
@@ -2273,7 +2273,7 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
   let eliminadas = [];
   const metadatos = {};
   if (primero === '[') {
-    cantidad = await leerArray(async registro => alLeerRegistro(registro, cantidad));
+    cantidad = await leerArray(primero, async (registro, indice) => alLeerRegistro(registro, indice));
   } else if (primero === '{') {
     let c = await noEspacio();
     if (c === '}') throw new Error('El respaldo está vacío.');
@@ -2283,7 +2283,7 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
       if (await noEspacio() !== ':') throw new Error('Falta el separador de una propiedad JSON.');
       const inicioValor = await noEspacio();
       if (clave === 'informes') {
-        cantidad = await leerArray(async registro => alLeerRegistro(registro, cantidad));
+        cantidad = await leerArray(inicioValor, async (registro, indice) => alLeerRegistro(registro, indice));
       } else {
         const crudo = await valorCrudo(inicioValor);
         const valor = JSON.parse(crudo);
