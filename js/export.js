@@ -56,6 +56,8 @@ function medirPaginasInformeA4(texto) {
     left: '-100000px',
     top: '0',
     width: '17cm',
+    boxSizing: 'border-box',
+    display: 'flow-root',
     margin: '0',
     padding: '0',
     border: '0',
