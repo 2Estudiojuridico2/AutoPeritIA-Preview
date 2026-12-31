@@ -308,7 +308,10 @@ function cambiarTab(tab, btnEl) {
     }
   });
 }
-  if (tab === 'basedatos') renderizarBD('basedatos');
+  if (tab === 'basedatos') {
+    actualizarContadorBD();
+    renderizarBD('basedatos');
+  }
   if (tab === 'mispericias') renderizarBD('mispericias');
   if (tab === 'biblioteca') window.AutoPeritIABiblioteca?.render?.();
   if (tab === 'elevacion') actualizarNotaElevacion();
