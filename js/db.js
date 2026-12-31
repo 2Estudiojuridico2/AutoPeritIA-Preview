@@ -2178,6 +2178,12 @@ async function compartirBackupMovil() {
         if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
       });
       adjuntos=adjuntos.filter(adjunto=>clavesReferenciadas.has(String(adjunto.clave)));
+      const clavesDisponibles=new Set(adjuntos.map(adjunto=>String(adjunto.clave)));
+      const referenciasFaltantes=[...clavesReferenciadas].filter(clave=>!clavesDisponibles.has(clave));
+      if(referenciasFaltantes.length) {
+        throw new Error('La pericia '+String(registro.numInforme||registro.id)+' tiene '+referenciasFaltantes.length+
+          ' adjunto(s) referenciado(s) que no están disponibles. No se generó una transferencia incompleta.');
+      }
       if(!registro.identidadRegistro) registro.identidadRegistro=obtenerIdentidadLegadaPericia(registro)||String(registro.id);
       if(!registro.versionAlmacenamientoAdjuntos) registro.versionAlmacenamientoAdjuntos=1;
       if(!registro.referenciasAdjuntos) registro.referenciasAdjuntos={version:1};
@@ -2610,15 +2616,24 @@ async function importarBackupJSON(event) {
         if (paqueteAPX.entradas.size !== manifiesto.adjuntos.length + 1) {
           throw new Error('El paquete APX contiene archivos faltantes o elementos no declarados.');
         }
+        const idsInformesAPX = new Set(manifiesto.informes.map(registro=>String(registro?.id??'')));
+        const clavesAdjuntosAPX = new Set();
+        const rutasAdjuntosAPX = new Set();
         const adjuntosPorPericia = new Map();
         for (const descriptor of manifiesto.adjuntos) {
           if (!descriptor || typeof descriptor.ruta !== 'string' ||
               typeof descriptor.clave !== 'string' || typeof descriptor.periciaId !== 'string' ||
               typeof descriptor.rol !== 'string' || typeof descriptor.elementoId !== 'string' ||
-              typeof descriptor.mimeType !== 'string' || !Number.isSafeInteger(Number(descriptor.tamano)) ||
-              Number(descriptor.tamano) <= 0 || !/^[a-f0-9]{64}$/i.test(String(descriptor.sha256 || ''))) {
-            throw new Error('El manifiesto contiene un adjunto con metadatos inválidos.');
+              !/^image\/(?:jpeg|png|webp)$/i.test(String(descriptor.mimeType||'')) ||
+              !Number.isSafeInteger(Number(descriptor.tamano)) || Number(descriptor.tamano) <= 0 ||
+              !/^adjuntos\/[0-9]{8}\.bin$/.test(descriptor.ruta) ||
+              !/^[a-f0-9]{64}$/i.test(String(descriptor.sha256 || '')) ||
+              !idsInformesAPX.has(descriptor.periciaId) ||
+              clavesAdjuntosAPX.has(descriptor.clave) || rutasAdjuntosAPX.has(descriptor.ruta)) {
+            throw new Error('El manifiesto contiene un adjunto con metadatos inválidos, duplicados o sin expediente.');
           }
+          clavesAdjuntosAPX.add(descriptor.clave);
+          rutasAdjuntosAPX.add(descriptor.ruta);
           const blob = paqueteAPX.entradas.get(descriptor.ruta);
           if (!blob || blob.size !== Number(descriptor.tamano)) {
             throw new Error('Falta un archivo binario o su tamaño no coincide: ' + descriptor.ruta);
@@ -2646,11 +2661,29 @@ async function importarBackupJSON(event) {
           if (!validarEstructuraRegistroPericia(registroSellado)) {
             throw new Error('El registro ' + (orden+1) + ' no tiene una estructura válida.');
           }
+          if ((registroSellado.fotos||[]).some(foto=>foto?.dataUrl||foto?.dataUrlOriginal||foto?.blobOriginal)) {
+            throw new Error('El manifiesto APX contiene imágenes Base64 incrustadas. El paquete no usa el formato binario esperado.');
+          }
           const resultado = await verificarSelloIntegridadPericia(registroSellado);
           if (!resultado.verificado || resultado.version !== 2) {
             throw new Error('El registro ' + (orden+1) + ' no tiene un sello de integridad APX v2 válido.');
           }
           const adjuntos = adjuntosPorPericia.get(String(resultado.registro.id)) || [];
+          const clavesReferenciadas=new Set();
+          (resultado.registro.fotos||[]).forEach(foto=>{
+            Object.values(foto?.referenciasAdjuntos||{}).forEach(clave=>{
+              if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+            });
+          });
+          Object.values(resultado.registro.referenciasAdjuntos||{}).forEach(clave=>{
+            if(typeof clave==='string'&&clave)clavesReferenciadas.add(clave);
+          });
+          const clavesIncluidas=new Set(adjuntos.map(adjunto=>String(adjunto.clave)));
+          if(clavesReferenciadas.size!==clavesIncluidas.size ||
+             [...clavesReferenciadas].some(clave=>!clavesIncluidas.has(clave))) {
+            throw new Error('Las referencias de fotografías del registro '+String(resultado.registro.id)+
+              ' no coinciden con los archivos del paquete APX.');
+          }
           const paquete = {registro:resultado.registro,adjuntos};
           verificarManifiestoAdjuntos(resultado.sello,paquete);
           paquete.firma = obtenerFirmaPericia(paquete.registro);
