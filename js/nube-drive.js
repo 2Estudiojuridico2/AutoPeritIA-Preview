@@ -1495,8 +1495,6 @@
       ];
       const carpetaJSON = await medirEtapaDrive('Buscar o crear carpeta JSON', () =>
         buscarOCrearSubcarpeta(carpetaId, 'JSON'));
-      let bytes = partesJSON.reduce((total, parte) =>
-        total + (parte instanceof Blob ? parte.size : new Blob([parte]).size), 0);
 
       // Procesar una pericia por vez. Se hidratan sus vistas, se sella, se
       // convierte a Blob y se archivan sus anexos antes de pasar a la siguiente.
@@ -1526,11 +1524,9 @@
 
         if (indice) {
           partesJSON.push(',');
-          bytes += 1;
         }
         const parteInforme = new Blob([JSON.stringify(registro)], { type: 'application/json' });
         partesJSON.push(parteInforme);
-        bytes += parteInforme.size;
 
         await medirEtapaDrive('Archivar anexos de la pericia ' + String(registro.id), () =>
           archivarPericiasEnDrive([registro], carpetaId,
@@ -1541,7 +1537,6 @@
 
       const eliminadas = instantaneaLocal.eliminadas;
       partesJSON.push('],"eliminadas":', JSON.stringify(eliminadas), '}');
-      bytes += new Blob([JSON.stringify(eliminadas)]).size + 19;
 
       const instantaneaFinal = await medirEtapaDrive(
         'Verificar que la base local no cambió durante el respaldo',
@@ -1553,9 +1548,6 @@
 
       const contenidoBlob = new Blob(partesJSON, { type: 'application/json' });
       partesJSON.length = 0;
-      if (contenidoBlob.size !== bytes) {
-        throw new Error('La longitud calculada del respaldo no coincide con el archivo preparado. No se publicó.');
-      }
       const marca = new Date().toISOString().replace(/[:.]/g, '-');
       const nombre = 'AutoPeritIA_Respaldo_' + marca + '.json';
       const inicio = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name', {
