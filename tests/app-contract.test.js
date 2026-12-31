@@ -317,18 +317,23 @@ test('el respaldo móvil conserva en una instantánea las pericias y sus elimina
   const respaldo = source.slice(inicio, fin);
   assert.match(respaldo, /db\.transaction\(\["informes", "eliminaciones"\], "readonly"\)/,
     'El respaldo debe leer pericias y tombstones en una sola transacción.');
-  assert.match(respaldo, /objectStore\("informes"\)\.getAll\(\)/);
+  assert.match(respaldo, /objectStore\("informes"\)\.openCursor\(\)/,
+    'El manifiesto debe recorrer registros sin cargar todos los informes en memoria.');
   assert.match(respaldo, /objectStore\("eliminaciones"\)\.getAll\(\)/);
+  assert.match(respaldo, /const leerRegistro = id => new Promise/);
+  assert.match(respaldo, /const estadoFinal = await new Promise/);
+  assert.match(respaldo, /La base local cambió durante la exportación/);
   assert.match(respaldo, /"tipo":"transferencia-dispositivos"/,
     'El archivo exportado debe conservar el protocolo de transferencia y sus eliminaciones.');
   assert.match(respaldo, /"informes":\[/);
   assert.match(respaldo, /hidratarRegistroDesdeAdjuntos\([\s\S]*?incluirOriginales: true/);
-  assert.match(respaldo, /for \(let indice = 0; indice < datosLocales\.informes\.length; indice\+\+\)/,
+  assert.match(respaldo, /for \(let indice = 0; indice < instantanea\.manifiesto\.length; indice\+\+\)/,
     'El respaldo debe hidratar y serializar cada pericia de forma individual.');
-  assert.match(respaldo, /partesJSON\.push\(JSON\.stringify\(informeCompleto\)\)/,
-    'El JSON debe construirse en partes sin materializar un segundo texto monolítico.');
+  assert.match(respaldo, /partesJSON\.push\(new Blob\(\[JSON\.stringify\(informeCompleto\)\]/,
+    'Cada informe debe pasar a un Blob independiente para reducir cadenas JSON retenidas en el heap.');
   assert.match(respaldo, /new File\(partesJSON/);
-  assert.doesNotMatch(respaldo, /hidratarRegistrosDesdeAdjuntos\(db, datosLocales\.informes/);
+  assert.doesNotMatch(respaldo, /getAll\(\).*informes/);
+  assert.doesNotMatch(respaldo, /datosLocales\.informes/);
   assert.match(respaldo, /eliminadas/);
   assert.match(source, /datos\.tipo === 'transferencia-dispositivos'[\s\S]*?Array\.isArray\(datos\.eliminadas\)/,
     'El importador debe reconocer el sobre y aplicar sus marcas de eliminación.');
