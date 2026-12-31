@@ -2400,7 +2400,7 @@ test('la base histórica permanece inactiva hasta que el operador abre su secci�
   assert.match(db, /function renderizarBD\(vista = 'basedatos'\)\s*\{\s*const esMisPericias = vista === 'mispericias';\s*const seccion = document\.getElementById\(esMisPericias \? 'tab-mispericias' : 'tab-basedatos'\);\s*if \(!db \|\| !seccion \|\| seccion\.classList\.contains\('hidden'\)\) return;/);
   assert.match(core, /if \(tab === 'basedatos'\) \{\s*actualizarContadorBD\(\);\s*renderizarBD\('basedatos'\);\s*\}/);
   assert.match(core, /if \(tab === 'mispericias'\) renderizarBD\('mispericias'\);/);
-  assert.match(gate, /db\\.js\\?v=20261231-apx-transfer-v1/);
+  assert.match(gate, /db\.js\?v=20261231-apx-transfer-v1/);
 });
 
 test('Drive difiere la sincronización automática mientras el operador redacta o procesa recursos', () => {
@@ -2416,7 +2416,7 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   assert.match(core, /autoperitia:workspace-tab-changed/);
   assert.match(gate, /nube-drive\.js\?v=20261231-drive-lazy-attachments-v1/);
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /auth-gate\\.js\\?v=20261231-apx-transfer-v1/);
+  assert.match(html, /auth-gate\.js\?v=20261231-apx-transfer-v1/);
 });
 
 
