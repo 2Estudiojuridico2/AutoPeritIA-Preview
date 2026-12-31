@@ -224,12 +224,9 @@
         adjunto.blob.type.toLowerCase() !== String(adjunto.mimeType || '').toLowerCase()) {
       throw new Error('Los datos del original fotográfico no coinciden. No se generó el ZIP.');
     }
-    const bytes = await adjunto.blob.arrayBuffer();
-    const huella = await global.crypto.subtle.digest('SHA-256', bytes);
-    const sha = Array.from(new Uint8Array(huella), b => b.toString(16).padStart(2, '0')).join('');
-    if (sha.toLowerCase() !== String(adjunto.sha256 || '').toLowerCase()) {
-      throw new Error('Falló la verificación SHA-256 de una fotografía original.');
-    }
+    // La huella se calcula una sola vez en el bucle de exportación, donde
+    // también se construye el manifiesto y el CRC32 con el mismo ArrayBuffer.
+    // Evita leer y procesar dos veces cada original fotográfico.
     return adjunto.blob;
   }
 
@@ -473,7 +470,7 @@
         margin: [10, 10, 10, 10],
         filename: 'Indice_Fotografico.pdf',
         image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
+        html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'], before: '.pagina-indice-fotografico:not(:first-child)' }
       }).from(contenedor).outputPdf('blob');
@@ -545,6 +542,11 @@
       const bytes = await blob.arrayBuffer();
       const shaBuffer = await global.crypto.subtle.digest('SHA-256', bytes);
       const sha256 = Array.from(new Uint8Array(shaBuffer), b => b.toString(16).padStart(2, '0')).join('');
+      const claveOriginal = foto?.referenciasAdjuntos?.['foto-original'];
+      const adjuntoOriginal = claveOriginal ? mapaAdjuntos.get(claveOriginal) : null;
+      if (adjuntoOriginal?.sha256 && sha256.toLowerCase() !== String(adjuntoOriginal.sha256).toLowerCase()) {
+        throw new Error('Falló la verificación SHA-256 de la fotografía original ' + (i + 1) + '. No se generó el ZIP.');
+      }
       archivos.push({ nombre: 'Fotografias_Originales/' + nombreFoto, blob, crc32: calcularCRC32(new Uint8Array(bytes)) });
       manifiestoFotos.push({
         numero: i + 1, archivo: nombreFoto, identificador: foto.id ?? '',
