@@ -2479,3 +2479,24 @@ test('las descargas documentales liberan sus URLs temporales', () => {
   assert.equal((source.match(/^  descargarBlobTemporal\(blob,/gm) || []).length, 4,
     'Informe, anexo fotográfico, croquis y nota de elevación deben usar el mismo flujo de descarga.');
 });
+
+test('la transferencia móvil usa paquetes APX con binarios separados y protege la importación JSON pesada', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(db, /function crearArchivoAPX\(entradas\)/);
+  assert.match(db, /async function leerArchivoAPX\(file\)/);
+  assert.match(db, /formato:'APX-1'/);
+  assert.match(db, /version:2/);
+  assert.match(db, /async function huellaBlobAPX\(blob\)/);
+  assert.match(db, /verificarManifiestoAdjuntos\(resultado\.sello,paquete\)/);
+  assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
+  assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
+  assert.match(db, /function compartirBackupMovil\(\)/);
+  assert.match(db, /adjuntos\/' \+ String\(ordenAdjunto\+\+\)/);
+  assert.match(db, /clavesReferenciadas/);
+  assert.match(db, /const mismaInstantanea=/);
+  assert.match(db, /tieneVistaReferenciada/);
+  assert.match(html, /Generar paquete de transferencia \(\.APX\)/);
+  assert.match(html, /accept="\.apx,\.json,\.zip/);
+  assert.match(html, /Importar paquete \(\.APX\)/);
+});
+
