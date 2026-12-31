@@ -2285,3 +2285,24 @@ test('el lector progresivo procesa arrays y respaldos envueltos sin parsear el a
     async () => {}
   ), /cantidad declarada/);
 });
+
+
+test('la importación desde archivo usa staging incremental y recupera cada paquete por turno', () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  const inicio = source.indexOf('async function importarBackupJSON(event)');
+  const fin = source.indexOf('\n}', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el importador principal.');
+  const importar = source.slice(inicio, fin);
+  assert.match(importar, /procesarJSONProgresivo\(file, async \(registroOriginal, orden\) =>/);
+  assert.match(importar, /guardarPaqueteImportacionTemporal\(sesionImportacionTemporal, orden, paquete\)/);
+  assert.match(importar, /datos\.push\(\{ \.\.\.paquete\.registro, _ordenImportacionTemporal: orden \}\)/);
+  assert.match(importar, /db\.transaction\(usarStagingTemporal \? \["informes", "eliminaciones", "adjuntos", "importacionTemporal"\]/);
+  assert.match(importar, /tx\.objectStore\('importacionTemporal'\)\.get\(clave\)/);
+  assert.match(importar, /const procesarSiguientePaquete = indice =>/);
+  assert.match(importar, /procesarSiguientePaquete\(indice \+ 1\)/);
+  assert.match(importar, /await limpiarStaging\(\)/);
+  assert.doesNotMatch(importar, /paquetesImportacion\.set\(/,
+    'La ruta progresiva no debe acumular paquetes binarios en un Map.');
+  assert.match(importar, /event\.preparsedData === undefined/,
+    'La ruta de restauración interna desde Drive debe conservar su compatibilidad.');
+});
