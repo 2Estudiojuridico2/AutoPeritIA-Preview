@@ -2,6 +2,70 @@
 (function instalarArchivoFotografico(global) {
   'use strict';
 
+  let promesaMotorPDF = null;
+
+  // El motor PDF se carga bajo demanda: la aplicación de campo no necesita
+  // descargar html2pdf hasta que el operador genere el archivo pericial ZIP.
+  async function asegurarMotorPDF() {
+    if (typeof global.html2pdf === 'function') return;
+    if (promesaMotorPDF) return promesaMotorPDF;
+
+    promesaMotorPDF = (async () => {
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',
+        'https://unpkg.com/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
+      ];
+      const errores = [];
+
+      for (const url of urls) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            let finalizado = false;
+            const finalizar = error => {
+              if (finalizado) return;
+              finalizado = true;
+              clearTimeout(limite);
+              if (error) {
+                script.remove();
+                reject(error);
+              } else if (typeof global.html2pdf === 'function') {
+                resolve();
+              } else {
+                script.remove();
+                reject(new Error('El archivo cargó sin registrar html2pdf.'));
+              }
+            };
+            const limite = setTimeout(
+              () => finalizar(new Error('Tiempo de espera agotado al cargar el motor PDF.')),
+              20000
+            );
+            script.src = url;
+            script.async = true;
+            script.onload = () => finalizar();
+            script.onerror = () => finalizar(new Error('No se pudo descargar el motor PDF.'));
+            (document.head || document.body).appendChild(script);
+          });
+          global.AUTOPERITIA_PDF_ERROR = '';
+          global.AUTOPERITIA_PDF_URL = url;
+          return;
+        } catch (error) {
+          errores.push(url + ': ' + String(error?.message || error));
+        }
+      }
+
+      global.AUTOPERITIA_PDF_ERROR = errores.join(' | ') || 'No se pudo inicializar html2pdf.';
+      throw new Error('No está disponible el motor PDF. ' + global.AUTOPERITIA_PDF_ERROR);
+    })();
+
+    try {
+      await promesaMotorPDF;
+    } catch (error) {
+      promesaMotorPDF = null;
+      throw error;
+    }
+  }
+
   const MIME_EXTENSION = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -459,6 +523,7 @@
       : registro;
     const fotos = Array.isArray(registro.fotos) ? registro.fotos : [];
     if (!fotos.length) throw new Error('Esta pericia todavía no tiene fotografías.');
+    await asegurarMotorPDF();
     const mapaAdjuntos = new Map(adjuntos.map(adjunto => [adjunto.clave, adjunto]));
     const cop = nombreSeguro(registro.numInforme, 'sin-COP');
     const sumario = nombreSeguro(registro.sumario, 'sin-sumario');
