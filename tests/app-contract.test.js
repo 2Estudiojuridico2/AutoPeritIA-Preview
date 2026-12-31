@@ -2387,3 +2387,21 @@ test('la búsqueda de pericias agrupa pulsaciones antes de consultar IndexedDB',
   assert.match(index, /id="buscadorMisPericias"[\s\S]*?oninput="programarRenderizadoBusquedaBD\('mispericias'\)"/);
   assert.match(index, /id="buscadorDB"[\s\S]*?oninput="programarRenderizadoBusquedaBD\('basedatos'\)"/);
 });
+
+
+test('la base histórica permanece inactiva hasta que el operador abre su sección', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  const core = fs.readFileSync('js/core.js', 'utf8');
+  const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
+  const apertura = db.slice(db.indexOf('requestDB.onsuccess ='), db.indexOf('async function actualizarEstadoAlmacenamientoLocal'));
+  assert.doesNotMatch(apertura, /actualizarContadorBD\s*\(|sincronizarAhora\s*\(/,
+    'Abrir IndexedDB no debe contar informes ni iniciar sincronización histórica.');
+  const guardarConfig = db.slice(db.indexOf('function guardarConfigSync()'), db.indexOf('function actualizarEstadoSyncUI()'));
+  assert.doesNotMatch(guardarConfig, /sincronizarAhora\s*\(/,
+    'Guardar configuración no debe disparar una lectura/transferencia masiva.');
+  assert.match(db, /function actualizarContadorBD\(\)\s*\{\s*const seccionBase = document\.getElementById\('tab-basedatos'\);\s*if \(!db \|\| !seccionBase \|\| seccionBase\.classList\.contains\('hidden'\)\) return;/);
+  assert.match(db, /function renderizarBD\(vista = 'basedatos'\)\s*\{\s*const esMisPericias = vista === 'mispericias';\s*const seccion = document\.getElementById\(esMisPericias \? 'tab-mispericias' : 'tab-basedatos'\);\s*if \(!db \|\| !seccion \|\| seccion\.classList\.contains\('hidden'\)\) return;/);
+  assert.match(core, /if \(tab === 'basedatos'\) \{\s*actualizarContadorBD\(\);\s*renderizarBD\('basedatos'\);\s*\}/);
+  assert.match(core, /if \(tab === 'mispericias'\) renderizarBD\('mispericias'\);/);
+  assert.match(gate, /db\.js\?v=20261231-on-demand-db-v1/);
+});
