@@ -173,6 +173,19 @@ test('la restauración desde Drive valida el respaldo y aplica sus eliminaciones
   assert.match(source, /normalizarEliminaciones\(datos\.eliminadas\)/);
   assert.match(source, /autoperitiaIncorporarEliminacionesRemotas\(eliminadasRespaldo\)/);
   assert.match(source, /importarBackupJSON\(/);
+  const inicioRestauracion = source.indexOf('async function restaurarRespaldo()');
+  const finRestauracion = source.indexOf('async function ejecutarSincronizacionDrive(', inicioRestauracion);
+  assert.ok(inicioRestauracion >= 0 && finRestauracion > inicioRestauracion,
+    'No se pudo aislar la restauración desde Drive.');
+  const restauracion = source.slice(inicioRestauracion, finRestauracion);
+  assert.match(restauracion, /new File\(\[texto\]/,
+    'La restauración debe reutilizar el JSON descargado y evitar una segunda serialización integral.');
+  assert.match(restauracion, /await new Promise\(resolve =>[\s\S]*?onComplete: resolve/,
+    'Drive debe esperar el resultado final del importador local.');
+  assert.match(restauracion, /if \(!resultadoImportacion\?\.ok\)/,
+    'Un fallo de escritura local no puede mostrarse como restauración exitosa.');
+  assert.match(restauracion, /La base local confirmó la escritura/,
+    'El estado final debe indicar confirmación y no solo inicio de importación.');
 
   const inicioRespaldo = source.indexOf('async function ejecutarRespaldoDrive(');
   const finRespaldo = source.indexOf('async function listarRespaldos(', inicioRespaldo);
@@ -458,6 +471,10 @@ test('toda importacion consulta y respeta tombstones dentro de la transaccion In
   const inicio = source.indexOf('async function importarBackupJSON(event)');
   assert.ok(inicio >= 0, 'No se pudo localizar el importador.');
   const importar = source.slice(inicio);
+  assert.match(importar, /const completar = resultado =>[\s\S]*?event\.onComplete\(resultado\)/,
+    'El importador debe devolver un resultado también cuando falla antes de abrir IndexedDB.');
+  assert.match(importar, /completar\(\{ ok: false, error: mensaje \}\)/,
+    'Los errores de validación y preparación deben cerrar el flujo de restauración.');
   assert.ok(importar.includes('db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite")'),
     'Toda importación debe consultar ambas tablas dentro de una única transacción.');
   assert.ok(importar.includes("storeAdjuntos.index('periciaId').getAllKeys") &&
