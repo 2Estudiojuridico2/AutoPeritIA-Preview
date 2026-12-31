@@ -319,8 +319,9 @@ test('el respaldo móvil conserva en una instantánea las pericias y sus elimina
     'El respaldo debe leer pericias y tombstones en una sola transacción.');
   assert.match(respaldo, /objectStore\("informes"\)\.getAll\(\)/);
   assert.match(respaldo, /objectStore\("eliminaciones"\)\.getAll\(\)/);
-  assert.match(respaldo, /tipo:\s*"transferencia-dispositivos"/,
-    'El archivo exportado debe poder ser reconocido por el importador con su protocolo de eliminaciones.');
+  assert.match(respaldo, /"tipo":"transferencia-dispositivos"/,
+    'El archivo exportado debe conservar el protocolo de transferencia y sus eliminaciones.');
+  assert.match(respaldo, /"informes":\[/);
   assert.match(respaldo, /hidratarRegistroDesdeAdjuntos\([\s\S]*?incluirOriginales: true/);
   assert.match(respaldo, /for \(let indice = 0; indice < datosLocales\.informes\.length; indice\+\+\)/,
     'El respaldo debe hidratar y serializar cada pericia de forma individual.');
