@@ -2481,6 +2481,11 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(db, /formato:'APX-1'/);
   assert.match(db, /version:2/);
   assert.match(db, /async function huellaBlobAPX\(blob\)/);
+  assert.match(db, /tipo:'respaldo-pericia-individual'/);
+  assert.match(db, /esPericiaIndividualAPX/);
+  assert.match(db, /restauracionAPXPreparada/);
+  assert.match(db, /autoperitiaPrepararRegistrosRestauracion/);
+  assert.match(db, /reubicarRegistroPreparado\(paquete,registroPreparado\.id\)/);
   assert.match(db, /verificarManifiestoAdjuntos\(resultado\.sello,paquete\)/);
   assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
   assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
