@@ -2073,7 +2073,7 @@ test('el cómputo de fojas no suma las vueltas del informe y sí cada hoja de an
   assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el cálculo aislado de fojas útiles.');
   const sandbox = { Math, Number };
   vm.runInNewContext(source.slice(inicio, fin) +
-    '\\nglobalThis.__calcularFojasUtiles = calcularFojasUtiles;', sandbox);
+    '\nglobalThis.__calcularFojasUtiles = calcularFojasUtiles;', sandbox);
   const calcular = sandbox.__calcularFojasUtiles;
 
   assert.equal(calcular(4, 0), 2, 'Cuatro caras del informe equivalen a dos fojas, sin sumar las vueltas.');
