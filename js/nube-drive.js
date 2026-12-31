@@ -54,12 +54,18 @@
   // con el editor, una sesión de IA abierta o el procesamiento de fotografías.
   function puedeEjecutarSyncDriveEnSegundoPlano() {
     if (!puedeSincronizarAutomaticamente()) return false;
-    const editor = document.getElementById('tab-editor');
+    const seccionesDeTrabajo = [
+      'tab-editor', 'tab-anexo', 'tab-elevacion', 'tab-plantillas',
+      'tab-herramientas', 'tab-biblioteca', 'tab-croquis'
+    ];
+    const operadorTrabajando = seccionesDeTrabajo.some(id => {
+      const seccion = document.getElementById(id);
+      return seccion && !seccion.classList.contains('hidden');
+    });
     const laboratorioIA = document.getElementById('aiLabDialog');
     const procesandoFotos = typeof fotosPendientesProcesamiento !== 'undefined' &&
       Number(fotosPendientesProcesamiento) > 0;
-    return !(editor && !editor.classList.contains('hidden')) &&
-      !laboratorioIA?.open && !procesandoFotos;
+    return !operadorTrabajando && !laboratorioIA?.open && !procesandoFotos;
   }
 
   function configurarModoSincronizacion(modo) {
@@ -2229,7 +2235,7 @@
       } else {
         iniciarSincronizacionAutomatica();
         if (puedeEjecutarSyncDriveEnSegundoPlano()) {
-          mostrarEstado('Google Drive conectado. La sincronización automática esperará a que el redactor esté libre.');
+          mostrarEstado('Google Drive conectado. La sincronización automática quedó en espera mientras se utiliza un módulo de trabajo.');
           await medirEtapaDrive('Sincronizar dispositivos vinculados', () => sincronizarConDrive(true));
         } else {
           mostrarEstado('Google Drive conectado. La sincronización esperará a que el navegador confirme Wi-Fi.');
