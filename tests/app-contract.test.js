@@ -507,8 +507,10 @@ test('toda importacion consulta y respeta tombstones dentro de la transaccion In
     'El importador debe aceptar un objeto ya parseado para evitar mantener dos árboles JSON del mismo respaldo.');
   assert.match(importar, /completar\(\{ ok: false, error: mensaje \}\)/,
     'Los errores de validación y preparación deben cerrar el flujo de restauración.');
-  assert.ok(importar.includes('db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite")'),
-    'Toda importación debe consultar ambas tablas dentro de una única transacción.');
+  assert.match(importar, /db\.transaction\(usarStagingTemporal \? \["informes", "eliminaciones", "adjuntos", "importacionTemporal"\]/,
+    'La importación desde archivo debe incluir staging en la misma transacción definitiva.');
+  assert.match(importar, /db\.transaction\(usarStagingTemporal \? \[[\s\S]*?\] : \["informes", "eliminaciones", "adjuntos"\], "readwrite"\)/,
+    'La ruta heredada también debe mantener la transacción atómica de informes, eliminaciones y adjuntos.');
   assert.ok(importar.includes("storeAdjuntos.index('periciaId').getAllKeys") &&
     importar.includes('(consultaAdjuntos.result || []).forEach(clave => storeAdjuntos.delete(clave))'),
     'La restauración debe retirar los adjuntos anteriores del destino antes de escribir el paquete nuevo.');
@@ -581,7 +583,7 @@ test('una transferencia truncada no se confirma y el receptor importa solo exped
 test('un respaldo truncado o con cantidad declarada incorrecta se rechaza antes de escribir', () => {
   const source = fs.readFileSync('js/db.js', 'utf8');
   const inicio = source.indexOf('async function importarBackupJSON(event)');
-  const fin = source.indexOf('let registrosVerificados', inicio);
+  const fin = source.indexOf('let paquetesImportacion', inicio);
   assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar la validación previa a la importación.');
   const validacion = source.slice(inicio, fin);
   assert.ok(source.includes('async function leerJSONDesdeArchivo(file)'));
