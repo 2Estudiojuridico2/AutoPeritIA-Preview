@@ -2301,8 +2301,8 @@ test('la importación desde archivo usa staging incremental y recupera cada paqu
   assert.match(importar, /const procesarSiguientePaquete = indice =>/);
   assert.match(importar, /procesarSiguientePaquete\(indice \+ 1\)/);
   assert.match(importar, /await limpiarStaging\(\)/);
-  assert.doesNotMatch(importar, /paquetesImportacion\.set\(/,
-    'La ruta progresiva no debe acumular paquetes binarios en un Map.');
+  assert.match(importar, /if \(!usarStagingTemporal\) \{[\s\S]*?paquetesImportacion\.set\(/,
+    'El Map solo debe conservarse para la compatibilidad de datos ya parseados.');
   assert.match(importar, /event\.preparsedData === undefined/,
     'La ruta de restauración interna desde Drive debe conservar su compatibilidad.');
 });
