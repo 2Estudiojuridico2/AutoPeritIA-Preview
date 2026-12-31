@@ -50,6 +50,18 @@
     return String(navigator.connection?.type || '').toLowerCase() === 'wifi';
   }
 
+  // La sincronización automática es una tarea secundaria: nunca debe competir
+  // con el editor, una sesión de IA abierta o el procesamiento de fotografías.
+  function puedeEjecutarSyncDriveEnSegundoPlano() {
+    if (!puedeSincronizarAutomaticamente()) return false;
+    const editor = document.getElementById('tab-editor');
+    const laboratorioIA = document.getElementById('aiLabDialog');
+    const procesandoFotos = typeof fotosPendientesProcesamiento !== 'undefined' &&
+      Number(fotosPendientesProcesamiento) > 0;
+    return !(editor && !editor.classList.contains('hidden')) &&
+      !laboratorioIA?.open && !procesandoFotos;
+  }
+
   function configurarModoSincronizacion(modo) {
     if (!MODOS_SINCRONIZACION.includes(modo)) modo = 'manual';
     try {
@@ -1433,10 +1445,10 @@
   }
 
   function programarSincronizacionAutomatica() {
-    if (!puedeSincronizarAutomaticamente() || !token || Date.now() >= tokenExpira - 60000) return;
+    if (!puedeEjecutarSyncDriveEnSegundoPlano() || !token || Date.now() >= tokenExpira - 60000) return;
     clearTimeout(temporizadorDebounce);
     temporizadorDebounce = setTimeout(() => {
-      if (puedeSincronizarAutomaticamente() && !respaldoEnCurso) sincronizarConDrive(true);
+      if (puedeEjecutarSyncDriveEnSegundoPlano() && !respaldoEnCurso) sincronizarConDrive(true);
     }, 1200);
   }
 
@@ -1457,7 +1469,7 @@
     if (obtenerModoSincronizacion() === 'manual') return;
     temporizadorSync = setInterval(() => {
       if (document.visibilityState !== 'visible' || !token || respaldoEnCurso ||
-          !puedeSincronizarAutomaticamente()) return;
+          !puedeEjecutarSyncDriveEnSegundoPlano()) return;
       if (Date.now() >= tokenExpira - 10 * 60 * 1000) solicitarRenovacionToken();
       if (Date.now() < tokenExpira - 60000) sincronizarConDrive(true);
     }, 60000);
@@ -2216,8 +2228,8 @@
         mostrarEstado('Google Drive conectado. La sincronización está en modo manual; la base local no depende de la nube.');
       } else {
         iniciarSincronizacionAutomatica();
-        if (puedeSincronizarAutomaticamente()) {
-          mostrarEstado('Google Drive conectado. Iniciando sincronización según la modalidad elegida…');
+        if (puedeEjecutarSyncDriveEnSegundoPlano()) {
+          mostrarEstado('Google Drive conectado. La sincronización automática esperará a que el redactor esté libre.');
           await medirEtapaDrive('Sincronizar dispositivos vinculados', () => sincronizarConDrive(true));
         } else {
           mostrarEstado('Google Drive conectado. La sincronización esperará a que el navegador confirme Wi-Fi.');
@@ -2378,6 +2390,14 @@
     return { registros: preparados, omitidos: 0, recreados };
   };
 
+  window.addEventListener('autoperitia:workspace-tab-changed', evento => {
+    if (evento.detail?.tab === 'editor' || !puedeEjecutarSyncDriveEnSegundoPlano()) {
+      clearTimeout(temporizadorDebounce);
+      return;
+    }
+    if (token && Date.now() < tokenExpira - 60000) programarSincronizacionAutomatica();
+  });
+
   window.addEventListener('autoperitia:base-local-modificada', evento => {
     if (evento.detail?.origen === 'eliminacion') {
       // El tombstone ya quedó confirmado en la misma transacción IndexedDB que el borrado.
@@ -2395,7 +2415,7 @@
     }
   });
   window.addEventListener('online', () => {
-    if (puedeSincronizarAutomaticamente()) programarSincronizacionAutomatica();
+    if (puedeEjecutarSyncDriveEnSegundoPlano()) programarSincronizacionAutomatica();
   });
   if (navigator.connection && typeof navigator.connection.addEventListener === 'function') {
     navigator.connection.addEventListener('change', () => {
