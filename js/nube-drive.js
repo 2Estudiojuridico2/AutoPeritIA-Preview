@@ -403,24 +403,35 @@
 
   async function obtenerInstantaneaLocalDrive() {
     if (!db) throw new Error('La base local todavía se está inicializando.');
+    const instantanea = { manifiesto: [], eliminadas: [] };
     const tx = db.transaction(['informes', 'eliminaciones'], 'readonly');
-    const instantanea = { informes: null, eliminaciones: null };
     await new Promise((resolve, reject) => {
-      const reqInformes = tx.objectStore('informes').getAll();
+      const cursor = tx.objectStore('informes').openCursor();
       const reqEliminaciones = tx.objectStore('eliminaciones').getAll();
-      reqInformes.onsuccess = () => { instantanea.informes = reqInformes.result || []; };
-      reqEliminaciones.onsuccess = () => { instantanea.eliminaciones = reqEliminaciones.result || []; };
-      reqInformes.onerror = () => {
-        try { tx.abort(); } catch (_) {}
-        reject(reqInformes.error || new Error('No se pudieron leer las pericias para el respaldo.'));
+      cursor.onsuccess = evento => {
+        const actual = evento.target.result;
+        if (!actual) return;
+        const registro = actual.value || {};
+        instantanea.manifiesto.push({
+          id: actual.primaryKey,
+          actualizadoEn: registro.actualizadoEn ?? null,
+          versionAlmacenamientoAdjuntos: registro.versionAlmacenamientoAdjuntos ?? null,
+          identidadRegistro: registro.identidadRegistro ?? null
+        });
+        actual.continue();
       };
+      cursor.onerror = () => {
+        try { tx.abort(); } catch (_) {}
+        reject(cursor.error || new Error('No se pudieron enumerar las pericias para el respaldo.'));
+      };
+      reqEliminaciones.onsuccess = () => { instantanea.eliminadas = reqEliminaciones.result || []; };
       reqEliminaciones.onerror = () => {
         try { tx.abort(); } catch (_) {}
         reject(reqEliminaciones.error || new Error('No se pudieron leer las eliminaciones para el respaldo.'));
       };
       tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error || new Error('Falló la lectura atómica de la base local.'));
-      tx.onabort = () => reject(tx.error || new Error('Se canceló la lectura atómica de la base local.'));
+      tx.onerror = () => reject(tx.error || new Error('Falló la lectura de la instantánea local.'));
+      tx.onabort = () => reject(tx.error || new Error('Se canceló la lectura de la instantánea local.'));
     });
 
     let textoLegado = null;
@@ -437,14 +448,38 @@
         throw new Error('El registro histórico de eliminaciones está dañado. Se canceló el respaldo para evitar una copia incompleta. ' + (error?.message || ''));
       }
     }
-    const registrosCompletos = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(
-      db,
-      instantanea.informes || []
-    );
-    return {
-      registros: registrosCompletos,
-      eliminadas: normalizarEliminaciones([...instantanea.eliminaciones, ...eliminacionesLegadas])
-    };
+    instantanea.eliminadas = normalizarEliminaciones([
+      ...instantanea.eliminadas,
+      ...eliminacionesLegadas
+    ]);
+    return instantanea;
+  }
+
+  async function leerRegistroParaRespaldoDrive(id) {
+    if (!db) throw new Error('La base local todavía no está disponible.');
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(['informes'], 'readonly');
+      const req = tx.objectStore('informes').get(id);
+      let registro = null;
+      req.onsuccess = () => { registro = req.result || null; };
+      req.onerror = () => reject(req.error || new Error('No se pudo leer una pericia para el respaldo de Drive.'));
+      tx.oncomplete = () => resolve(registro);
+      tx.onerror = () => reject(tx.error || new Error('Falló la lectura de una pericia para Drive.'));
+      tx.onabort = () => reject(tx.error || new Error('Se canceló la lectura de una pericia para Drive.'));
+    });
+  }
+
+  function mismaInstantaneaDrive(a, b) {
+    return !!a && !!b &&
+      a.manifiesto.length === b.manifiesto.length &&
+      a.manifiesto.every((meta, indice) => {
+        const otro = b.manifiesto[indice];
+        return otro && String(meta.id) === String(otro.id) &&
+          meta.actualizadoEn === otro.actualizadoEn &&
+          meta.versionAlmacenamientoAdjuntos === otro.versionAlmacenamientoAdjuntos &&
+          meta.identidadRegistro === otro.identidadRegistro;
+      }) &&
+      JSON.stringify(a.eliminadas) === JSON.stringify(b.eliminadas);
   }
 
   function obtenerIdDispositivo() {
@@ -1444,38 +1479,83 @@
       mostrarEstado('Verificando acceso a Google Drive…');
       const carpetaId = await medirEtapaDrive('Buscar o crear carpeta principal autoperitia', buscarOCrearCarpeta);
       const instantaneaLocal = await medirEtapaDrive(
-        'Leer pericias y eliminaciones en una única instantánea local',
+        'Capturar manifiesto liviano de pericias y eliminaciones',
         obtenerInstantaneaLocalDrive
       );
-      const registros = instantaneaLocal.registros;
-      if (!registros.length) throw new Error('La base local no contiene pericias para respaldar.');
-      const registrosSellados = [];
-      for (const registroOriginal of registros) {
-        const registro = { ...registroOriginal };
+      const manifiesto = instantaneaLocal.manifiesto;
+      if (!manifiesto.length) throw new Error('La base local no contiene pericias para respaldar.');
+
+      const creadoEn = new Date().toISOString();
+      const partesJSON = [
+        '{"aplicacion":"AutoPeritIA","versionRespaldo":1,"creadoEn":',
+        JSON.stringify(creadoEn),
+        ',"cantidad":',
+        String(manifiesto.length),
+        ',"informes":['
+      ];
+      const carpetaJSON = await medirEtapaDrive('Buscar o crear carpeta JSON', () =>
+        buscarOCrearSubcarpeta(carpetaId, 'JSON'));
+      let bytes = partesJSON.reduce((total, parte) =>
+        total + (parte instanceof Blob ? parte.size : new Blob([parte]).size), 0);
+
+      // Procesar una pericia por vez. Se hidratan sus vistas, se sella, se
+      // convierte a Blob y se archivan sus anexos antes de pasar a la siguiente.
+      for (let indice = 0; indice < manifiesto.length; indice++) {
+        const meta = manifiesto[indice];
+        let registro = await leerRegistroParaRespaldoDrive(meta.id);
+        if (!registro ||
+            (registro.actualizadoEn ?? null) !== meta.actualizadoEn ||
+            (registro.versionAlmacenamientoAdjuntos ?? null) !== meta.versionAlmacenamientoAdjuntos ||
+            (registro.identidadRegistro ?? null) !== meta.identidadRegistro) {
+          throw new Error('La base local cambió durante la preparación del respaldo. No se publicó una copia posiblemente incompleta; volvé a intentarlo.');
+        }
+        registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos(db, registro);
         delete registro._integridad;
         registro.identidadRegistro = registro.identidadRegistro ||
           (typeof obtenerIdentidadLegadaPericia === 'function' ? obtenerIdentidadLegadaPericia(registro) : '') || '';
         const huella = await calcularHuellaSHA256(JSON.stringify(registro));
+        if (!huella) throw new Error('No se pudo calcular la huella documental de la pericia ' + registro.id + '.');
         registro._integridad = {
           version: 1,
           algoritmo: 'SHA-256',
-          huella: huella,
+          huella,
           registroId: String(registro.id),
           identidadRegistro: String(registro.identidadRegistro || ''),
           claveExpediente: obtenerClaveNaturalPericia(registro)
         };
-        registrosSellados.push(registro);
+
+        if (indice) {
+          partesJSON.push(',');
+          bytes += 1;
+        }
+        const parteInforme = new Blob([JSON.stringify(registro)], { type: 'application/json' });
+        partesJSON.push(parteInforme);
+        bytes += parteInforme.size;
+
+        await medirEtapaDrive('Archivar anexos de la pericia ' + String(registro.id), () =>
+          archivarPericiasEnDrive([registro], carpetaId,
+            new Map([[String(registro.id), huella]])));
+        registro = null;
+        if (indice % 2 === 1) await new Promise(resolve => setTimeout(resolve, 0));
       }
+
       const eliminadas = instantaneaLocal.eliminadas;
-      const contenido = JSON.stringify({
-        aplicacion: 'AutoPeritIA',
-        versionRespaldo: 1,
-        creadoEn: new Date().toISOString(),
-        cantidad: registrosSellados.length,
-        informes: registrosSellados,
-        eliminadas
-      });
-      const bytes = new TextEncoder().encode(contenido).length;
+      partesJSON.push('],"eliminadas":', JSON.stringify(eliminadas), '}');
+      bytes += new Blob([JSON.stringify(eliminadas)]).size + 19;
+
+      const instantaneaFinal = await medirEtapaDrive(
+        'Verificar que la base local no cambió durante el respaldo',
+        obtenerInstantaneaLocalDrive
+      );
+      if (!mismaInstantaneaDrive(instantaneaLocal, instantaneaFinal)) {
+        throw new Error('La base local cambió durante el respaldo. No se publicó el JSON integral; volvé a intentarlo.');
+      }
+
+      const contenidoBlob = new Blob(partesJSON, { type: 'application/json' });
+      partesJSON.length = 0;
+      if (contenidoBlob.size !== bytes) {
+        throw new Error('La longitud calculada del respaldo no coincide con el archivo preparado. No se publicó.');
+      }
       const marca = new Date().toISOString().replace(/[:.]/g, '-');
       const nombre = 'AutoPeritIA_Respaldo_' + marca + '.json';
       const inicio = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name', {
@@ -1483,12 +1563,12 @@
         headers: {
           'Content-Type': 'application/json; charset=UTF-8',
           'X-Upload-Content-Type': 'application/json',
-          'X-Upload-Content-Length': String(bytes)
+          'X-Upload-Content-Length': String(contenidoBlob.size)
         },
         body: JSON.stringify({
           name: nombre,
           mimeType: 'application/json',
-          parents: [await medirEtapaDrive('Buscar o crear carpeta JSON', () => buscarOCrearSubcarpeta(carpetaId, 'JSON'))],
+          parents: [carpetaJSON],
           appProperties: { aplicacion: 'AutoPeritIA', tipo: 'respaldo-integral' }
         })
       });
@@ -1500,21 +1580,13 @@
           Authorization: 'Bearer ' + token,
           'Content-Type': 'application/json'
         },
-        body: new Blob([contenido], { type: 'application/json' })
+        body: contenidoBlob
       }));
       if (!carga.ok) {
         const detalle = await carga.text().catch(() => '');
         throw new Error('No se pudo completar la carga en Drive (' + carga.status + '). ' + detalle.slice(0, 250));
       }
-      try {
-        await medirEtapaDrive('Organizar carpetas y archivos individuales de las pericias', () =>
-          archivarPericiasEnDrive(registros, carpetaId));
-      } catch (errorArchivo) {
-        mostrarEstado('El respaldo integral JSON quedó guardado, pero la organización de carpetas por pericia quedó incompleta: ' +
-          (errorArchivo?.message || 'error al guardar anexos.'), true);
-        return false;
-      }
-      mostrarEstado('Respaldo completo en Drive: ' + registros.length +
+      mostrarEstado('Respaldo completo en Drive: ' + manifiesto.length +
         ' pericias, datos individuales, fotografías y croquis. Se conservaron también los respaldos históricos.');
       await medirEtapaDrive('Actualizar lista de respaldos', () => listarRespaldos(carpetaId, { silencioso: true }));
       return true;
