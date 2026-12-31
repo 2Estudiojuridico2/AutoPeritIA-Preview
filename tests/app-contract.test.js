@@ -2354,3 +2354,13 @@ test('los menús de navegación se expanden en una fila propia en tabletas y mó
   assert.match(navegacion, /mobile-tools-menu-items > \.tab-btn[\s\S]*?width:\s*100%/);
   assert.match(navegacion, /@media \(max-width:\s*1239px\)/);
 });
+
+test('biblioteca y herramientas respetan el espacio de navegación en todos los tamaños', () => {
+  const styles = fs.readFileSync('css/workspace-redesign.css', 'utf8');
+  const index = fs.readFileSync('index.html', 'utf8');
+  assert.match(index, /id="tab-biblioteca"/);
+  assert.match(styles, /#tab-biblioteca\s*\{\s*scroll-margin-top:/);
+  assert.ok((styles.match(/\.tabs ~ #tab-biblioteca/g) || []).length >= 3,
+    'la biblioteca debe integrarse en las reglas de escritorio, tableta y móvil');
+  assert.match(styles, /\.tabs ~ #tab-herramientas, \.tabs ~ #tab-biblioteca\s*\{\s*width: 100%/);
+});
