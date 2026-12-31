@@ -2439,3 +2439,34 @@ test('la sincronización de Drive no hidrata todos los adjuntos locales antes de
   assert.match(publicacion, /for \(const registroOriginal of registros\)/);
   assert.match(publicacion, /hidratarOriginalesDeRegistroDesdeAdjuntos\(db, registro\)/);
 });
+
+
+test('la exportación fotográfica calcula una sola huella por original y reutiliza sus bytes', () => {
+  const source = fs.readFileSync('js/archivo-fotografico.js', 'utf8');
+  const inicio = source.indexOf('async function blobDesdeFoto(');
+  const fin = source.indexOf('function agregarTextoAjustado(', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el recuperador de originales.');
+  const recuperador = source.slice(inicio, fin);
+  assert.doesNotMatch(recuperador, /subtle\.digest\s*\(/,
+    'La recuperación no debe calcular una huella que luego se vuelve a calcular para el manifiesto.');
+  assert.match(recuperador, /adjunto\.blob\.size !== Number\(adjunto\.tamano\)/);
+  assert.match(recuperador, /adjunto\.blob\.type\.toLowerCase\(\)/);
+  const exportacion = source.slice(source.indexOf('for (let i = 0; i < fotos.length; i++)'),
+    source.indexOf("informar('Generando informe PDF…')"));
+  assert.match(exportacion, /const bytes = await blob\.arrayBuffer\(\)/);
+  assert.match(exportacion, /subtle\.digest\('SHA-256', bytes\)/);
+  assert.match(exportacion, /adjuntoOriginal\?\.sha256[\s\S]*?sha256\.toLowerCase\(\) !== String\(adjuntoOriginal\.sha256\)/);
+  assert.match(exportacion, /calcularCRC32\(new Uint8Array\(bytes\)\)/,
+    'SHA-256 y CRC32 deben reutilizar el mismo bloque de bytes.');
+});
+
+test('el índice fotográfico limita la escala de captura para reducir memoria sin alterar los originales', () => {
+  const source = fs.readFileSync('js/archivo-fotografico.js', 'utf8');
+  const inicio = source.indexOf('async function crearPDFIndice(');
+  const fin = source.indexOf('function limpiarParaJSON(', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el generador del índice fotográfico.');
+  const indice = source.slice(inicio, fin);
+  assert.match(indice, /html2canvas:\s*\{\s*scale:\s*1\.5/);
+  assert.match(indice, /width:166mm;height:83mm;object-fit:contain/);
+  assert.match(indice, /validarPDF\(blob, 'índice fotográfico'\)/);
+});
