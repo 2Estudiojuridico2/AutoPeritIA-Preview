@@ -2377,3 +2377,13 @@ test('un cambio de cuenta durante la carga impide iniciar módulos con la identi
   assert.match(gate, /if \(appLoading && String\(user\?\.uid \|\| ''\) !== String\(window\.AUTOPERITIA_UID \|\| ''\)\)/);
   assert.match(gate, /location\.replace\('\.\/inicio\.html'\);\s*return;\s*\}\s*validarCuenta\(user, sequence\);/);
 });
+
+test('la búsqueda de pericias agrupa pulsaciones antes de consultar IndexedDB', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  const index = fs.readFileSync('index.html', 'utf8');
+  assert.match(db, /function programarRenderizadoBusquedaBD\(vista = 'basedatos'\)/);
+  assert.match(db, /if \(anterior\) clearTimeout\(anterior\)/);
+  assert.match(db, /renderizarBD\(clave\);\s*\}, 180\)/);
+  assert.match(index, /id="buscadorMisPericias"[\s\S]*?oninput="programarRenderizadoBusquedaBD\('mispericias'\)"/);
+  assert.match(index, /id="buscadorDB"[\s\S]*?oninput="programarRenderizadoBusquedaBD\('basedatos'\)"/);
+});
