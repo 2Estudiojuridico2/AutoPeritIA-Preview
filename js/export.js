@@ -96,15 +96,11 @@ function actualizarNotaElevacion() {
     documentacion.push('[✓] ' + (detalleOtros || 'Otra documentación complementaria (se adjunta por separado)'));
   }
 
-  const perfilProfesional = window.AUTOPERITIA_PERFIL && typeof window.AUTOPERITIA_PERFIL === 'object'
-    ? window.AUTOPERITIA_PERFIL
-    : null;
-  const identificacionProfesional = perfilProfesional
-    ? [
-        perfilProfesional.hierarchy,
-        perfilProfesional.legajo ? 'Legajo Nº ' + perfilProfesional.legajo : '',
-        perfilProfesional.displayName
-      ].map(valor => String(valor || '').trim()).filter(Boolean).join(', ')
+  const firmaProfesional = typeof obtenerFirmaProfesionalActual === 'function'
+    ? obtenerFirmaProfesionalActual()
+    : '';
+  const identificacionProfesional = firmaProfesional
+    ? firmaProfesional.split('\\n')[0]
     : 'personal técnico actuante';
 
   const destinatario = document.getElementById('fiscalia')?.value === 'LIBRE' ? fisc : 'Fiscalía Flagrancia ' + document.getElementById('fiscalia').value;
@@ -123,7 +119,7 @@ ${resumenLineas}
 Documentación que se eleva:
 ${documentacion.join('\n')}
 
-En tal sentido se adjunta un Informe Técnico, el cual consta de ${numeroALetrasFojas(fojas)} fojas útiles. Sin otro particular, saludo a Ud. muy atte.-`;
+En tal sentido se adjunta un Informe Técnico, el cual consta de ${numeroALetrasFojas(fojas)} fojas útiles. Sin otro particular, saludo a Ud. muy atte.-\n\n${firmaProfesional}`;
 
   document.getElementById('vistaNotaElevacion').innerText = nota;
 }
