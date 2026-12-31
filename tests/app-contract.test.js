@@ -1265,7 +1265,7 @@ test('Google Drive ofrece sincronización manual por defecto y modos automático
   assert.match(drive, /addEventListener\('click', sincronizarConDrive\)/,
     'La sincronización manual debe seguir disponible independientemente de la preferencia.');
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
-  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v2/);
+  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v3/);
 });
 
 
@@ -2417,7 +2417,7 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   assert.match(drive, /if \(puedeEjecutarSyncDriveEnSegundoPlano\(\) && !respaldoEnCurso\) sincronizarConDrive\(true\);/);
   assert.match(drive, /autoperitia:workspace-tab-changed/);
   assert.match(core, /autoperitia:workspace-tab-changed/);
-  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v2/);
+  assert.match(gate, /nube-drive\.js\?v=20261231-drive-idle-guard-v3/);
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /auth-gate\.js\?v=20261231-drive-idle-guard-v2/);
+  assert.match(html, /auth-gate\.js\?v=20261231-drive-idle-guard-v3/);
 });
