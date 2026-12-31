@@ -23,7 +23,8 @@ function obtenerFirmaProfesionalActual() {
   const segunda = titulo && especialidad
     ? titulo + ' con especialidad en ' + especialidad
     : (titulo || (especialidad ? 'Especialidad en ' + especialidad : ''));
-  return [primera, segunda, 'POLICÍA DE LA CIUDAD'].filter(Boolean).join('\n');
+  // El bloque profesional aprobado consta de dos líneas: identificación y credencial.
+  return [primera, segunda].filter(Boolean).join('\\n');
 }
 
 function construirPresentacionProfesionalInforme() {
