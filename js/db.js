@@ -2841,6 +2841,7 @@ async function importarBackupJSON(event) {
         event.target.value = '';
       };
     } catch (err) {
+      await limpiarStaging();
       console.error('No se pudo iniciar la importación:', err);
       const mensaje = 'No se pudo iniciar la importación del respaldo. ' + (err?.message || '');
       if (!event.silent) alert(mensaje);
