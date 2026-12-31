@@ -2064,7 +2064,20 @@ test('la biblioteca amplía metodología de inspección, fotografía, medición 
     'razonamiento-fotogrametria-alcance',
     'razonamiento-descripcion-danos-estructurada',
     'razonamiento-referencia-espacial-croquis',
-    'razonamiento-revision-documental'
+    'razonamiento-revision-documental',
+    'metodo-identificacion-rodado',
+    'metodo-condiciones-examen',
+    'metodo-inspeccion-por-sectores',
+    'metodo-descripcion-componente',
+    'metodo-orientacion-dano',
+    'metodo-dimension-dano',
+    'metodo-referencia-medicion',
+    'metodo-incertidumbre-medicion',
+    'metodo-fotografia-dano',
+    'metodo-correlacion-foto-descripcion',
+    'metodo-sector-no-examinado',
+    'metodo-dato-fuente',
+    'metodo-control-coherencia-danos'
   ];
   const bibliography = [
     'bibliografia-iso-21043-2-2018',
