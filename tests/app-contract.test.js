@@ -2491,7 +2491,7 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
   assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
   assert.match(db, /function compartirBackupMovil\(\)/);
-  assert.match(db, /adjuntos\/' \+ String\(ordenAdjunto\+\+\)/);
+  assert.match(db, /const ruta='adjuntos\/'+String\(ordenAdjunto\+\+\)/);
   assert.match(db, /clavesReferenciadas/);
   assert.match(db, /const mismaInstantanea=/);
   assert.match(db, /tieneVistaReferenciada/);
