@@ -1615,8 +1615,9 @@
         throw new Error('El archivo seleccionado no es un documento JSON. No se inició la restauración.');
       }
       const respuesta = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media');
-      const texto = await respuesta.text();
-      const datos = JSON.parse(texto);
+      // Parsear una sola vez: el importador recibe el objeto ya validado y no
+      // vuelve a construir otra copia completa del respaldo en memoria.
+      const datos = await respuesta.json();
       const esListaLegada = Array.isArray(datos);
       const registros = esListaLegada ? datos : datos?.informes;
       if (!Array.isArray(registros)) {
@@ -1646,12 +1647,13 @@
       if (eliminadasRespaldo.length) {
         await window.autoperitiaIncorporarEliminacionesRemotas(eliminadasRespaldo);
       }
-      // Reutilizar el JSON descargado evita una segunda serialización completa
-      // del conjunto antes de pasarlo al importador local.
-      const archivoLocal = new File([texto], archivo.name, { type: 'application/json' });
+      // El contenido ya fue parseado arriba. El archivo vacío conserva el
+      // contrato del selector; preparsedData evita volver a parsear el respaldo.
+      const archivoLocal = new File([], archivo.name, { type: 'application/json' });
       const resultadoImportacion = await new Promise(resolve => {
         importarBackupJSON({
           target: { files: [archivoLocal], value: '' },
+          preparsedData: datos,
           silent: true,
           onComplete: resolve
         });
