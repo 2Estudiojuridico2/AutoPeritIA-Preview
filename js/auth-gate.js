@@ -25,7 +25,7 @@ const APP_SCRIPTS = [
   { src: './js/db.js?v=20261231-on-demand-db-v1' },
   { src: './js/archivo-fotografico.js?v=20261227-pdf-render-v3' },
   { src: './js/dispositivos.js?v=20261230-transfer-por-expediente-v1' },
-  { src: './js/nube-drive.js?v=20261231-drive-idle-guard-v1' },
+  { src: './js/nube-drive.js?v=20261231-drive-idle-guard-v2' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
 ];
 
