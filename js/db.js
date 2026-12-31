@@ -1990,11 +1990,19 @@ async function leerJSONDesdeArchivo(file) {
 }
 
 async function importarBackupJSON(event) {
+  const completar = resultado => {
+    if (typeof event?.onComplete === 'function') event.onComplete(resultado);
+  };
   const file = event.target.files?.[0];
-  if (!file) return;
+  if (!file) {
+    completar({ ok: false, error: 'No se seleccionó ningún archivo.' });
+    return;
+  }
   if (!db) {
-    alert('La base de datos local todavía no está disponible.');
+    const mensaje = 'La base de datos local todavía no está disponible.';
+    if (!event.silent) alert(mensaje);
     event.target.value = '';
+    completar({ ok: false, error: mensaje });
     return;
   }
 
@@ -2023,13 +2031,17 @@ async function importarBackupJSON(event) {
         datos.every(validarEstructuraRegistroPericia);
 
       if (!estructuraValida) {
-        alert('El respaldo no tiene una estructura válida. No se importó ningún informe.');
+        const mensaje = 'El respaldo no tiene una estructura válida. No se importó ningún informe.';
+        if (!event.silent) alert(mensaje);
         event.target.value = '';
+        completar({ ok: false, error: mensaje });
         return;
       }
     } catch (err) {
-      alert('Archivo de respaldo inválido. ' + (err?.message || 'No se importó ningún informe.'));
+      const mensaje = 'Archivo de respaldo inválido. ' + (err?.message || 'No se importó ningún informe.');
+      if (!event.silent) alert(mensaje);
       event.target.value = '';
+      completar({ ok: false, error: mensaje });
       return;
     }
 
@@ -2087,9 +2099,11 @@ async function importarBackupJSON(event) {
     } catch (errorIntegridad) {
       paquetesImportacion.clear();
       console.error('Falló la verificación de integridad del respaldo:', errorIntegridad);
-      alert('No se importó ningún registro. Falló la verificación de integridad: ' +
-        (errorIntegridad?.message || 'sello inválido.'));
+      const mensaje = 'No se importó ningún registro. Falló la verificación de integridad: ' +
+        (errorIntegridad?.message || 'sello inválido.');
+      if (!event.silent) alert(mensaje);
       event.target.value = '';
+      completar({ ok: false, error: mensaje });
       return;
     }
 
@@ -2388,7 +2402,9 @@ async function importarBackupJSON(event) {
       };
     } catch (err) {
       console.error('No se pudo iniciar la importación:', err);
-      alert('No se pudo iniciar la importación del respaldo. ' + (err?.message || ''));
+      const mensaje = 'No se pudo iniciar la importación del respaldo. ' + (err?.message || '');
+      if (!event.silent) alert(mensaje);
       event.target.value = '';
+      completar({ ok: false, error: mensaje });
     }
 }
