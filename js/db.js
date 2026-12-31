@@ -375,10 +375,14 @@ function validarEstructuraRegistroPericia(item) {
   const esIdValido = id =>
     (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) ||
     (typeof id === 'string' && id.trim().length > 0);
-  const esFotoValida = foto =>
-    foto && typeof foto === 'object' && !Array.isArray(foto) &&
-    typeof foto.dataUrl === 'string' &&
-    /^data:image\/(?:jpeg|png|webp);base64,/i.test(foto.dataUrl);
+  const esFotoValida = foto => {
+    if (!foto || typeof foto !== 'object' || Array.isArray(foto)) return false;
+    const tieneVistaInline = typeof foto.dataUrl === 'string' &&
+      /^data:image\/(?:jpeg|png|webp);base64,/i.test(foto.dataUrl);
+    const tieneVistaReferenciada = typeof foto.referenciasAdjuntos?.['foto-preview'] === 'string' &&
+      foto.referenciasAdjuntos['foto-preview'].length > 0;
+    return tieneVistaInline || tieneVistaReferenciada;
+  };
 
   return Boolean(
     item && typeof item === 'object' && !Array.isArray(item) &&
@@ -2543,48 +2547,130 @@ async function importarBackupJSON(event) {
   try {
     if (usarStagingTemporal) {
       sesionImportacionTemporal = crearIdSesionImportacion();
-      const resultadoLectura = await procesarJSONProgresivo(file, async (registroOriginal, orden) => {
-        if (!validarEstructuraRegistroPericia(registroOriginal)) {
-          throw new Error('El registro ' + (orden + 1) + ' no tiene una estructura válida.');
+      const nombreArchivo = String(file.name || '').toLowerCase();
+      const pareceAPX = nombreArchivo.endsWith('.apx') ||
+        (file.size >= 4 && new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0,true) === 0x04034b50);
+      if (pareceAPX) {
+        const paqueteAPX = await leerArchivoAPX(file);
+        const manifiesto = paqueteAPX.manifiesto;
+        if (!(manifiesto?.aplicacion === 'AutoPeritIA' &&
+              manifiesto.tipo === 'transferencia-dispositivos' &&
+              Number(manifiesto.version) === 2 && manifiesto.formato === 'APX-1' &&
+              Array.isArray(manifiesto.informes) && Array.isArray(manifiesto.adjuntos) &&
+              Array.isArray(manifiesto.eliminadas))) {
+          throw new Error('El archivo ZIP no es un paquete APX válido. El ZIP antiguo que contiene un JSON Base64 debe volver a generarse desde el móvil actualizado.');
         }
-        let registro = registroOriginal;
-        let selloV2 = null;
-        if (registroOriginal?._integridad) {
-          const resultado = await verificarSelloIntegridadPericia(registroOriginal);
-          registro = resultado.registro;
-          if (resultado.version === 2) selloV2 = resultado.sello;
+        if (Number(manifiesto.cantidad) !== manifiesto.informes.length) {
+          throw new Error('La cantidad declarada no coincide con los registros del paquete APX.');
+        }
+        if (paqueteAPX.entradas.size !== manifiesto.adjuntos.length + 1) {
+          throw new Error('El paquete APX contiene archivos faltantes o elementos no declarados.');
+        }
+        const adjuntosPorPericia = new Map();
+        for (const descriptor of manifiesto.adjuntos) {
+          if (!descriptor || typeof descriptor.ruta !== 'string' ||
+              typeof descriptor.clave !== 'string' || typeof descriptor.periciaId !== 'string' ||
+              typeof descriptor.rol !== 'string' || typeof descriptor.elementoId !== 'string' ||
+              typeof descriptor.mimeType !== 'string' || !Number.isSafeInteger(Number(descriptor.tamano)) ||
+              Number(descriptor.tamano) <= 0 || !/^[a-f0-9]{64}$/i.test(String(descriptor.sha256 || ''))) {
+            throw new Error('El manifiesto contiene un adjunto con metadatos inválidos.');
+          }
+          const blob = paqueteAPX.entradas.get(descriptor.ruta);
+          if (!blob || blob.size !== Number(descriptor.tamano)) {
+            throw new Error('Falta un archivo binario o su tamaño no coincide: ' + descriptor.ruta);
+          }
+          const huella = await huellaBlobAPX(blob);
+          if (huella.toLowerCase() !== descriptor.sha256.toLowerCase()) {
+            throw new Error('La huella SHA-256 no coincide para ' + descriptor.ruta + '. El paquete pudo dañarse.');
+          }
+          const adjunto = {
+            clave: descriptor.clave,
+            periciaId: descriptor.periciaId,
+            rol: descriptor.rol,
+            elementoId: descriptor.elementoId,
+            mimeType: descriptor.mimeType,
+            tamano: Number(descriptor.tamano),
+            sha256: descriptor.sha256.toLowerCase(),
+            actualizadoEn: Number(descriptor.actualizadoEn) || Date.now(),
+            blob
+          };
+          if (!adjuntosPorPericia.has(adjunto.periciaId)) adjuntosPorPericia.set(adjunto.periciaId, []);
+          adjuntosPorPericia.get(adjunto.periciaId).push(adjunto);
+        }
+        for (let orden=0; orden<manifiesto.informes.length; orden++) {
+          const registroSellado = manifiesto.informes[orden];
+          if (!validarEstructuraRegistroPericia(registroSellado)) {
+            throw new Error('El registro ' + (orden+1) + ' no tiene una estructura válida.');
+          }
+          const resultado = await verificarSelloIntegridadPericia(registroSellado);
+          if (!resultado.verificado || resultado.version !== 2) {
+            throw new Error('El registro ' + (orden+1) + ' no tiene un sello de integridad APX v2 válido.');
+          }
+          const adjuntos = adjuntosPorPericia.get(String(resultado.registro.id)) || [];
+          const paquete = {registro:resultado.registro,adjuntos};
+          verificarManifiestoAdjuntos(resultado.sello,paquete);
+          paquete.firma = obtenerFirmaPericia(paquete.registro);
+          paquete.registro._ordenImportacionTemporal = orden;
+          await guardarPaqueteImportacionTemporal(sesionImportacionTemporal,orden,paquete);
+          datos.push({...paquete.registro,_ordenImportacionTemporal:orden});
           registrosVerificados++;
-        } else {
-          registrosHeredados++;
+          if (orden % 2 === 1) await new Promise(resolve=>setTimeout(resolve,0));
         }
-        const firma = obtenerFirmaPericia(registro);
-        const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
-          registro, { liberarDataUrlOrigen: true }
-        );
-        if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
-        paquete.firma = firma;
-        paquete.registro._ordenImportacionTemporal = orden;
-        await guardarPaqueteImportacionTemporal(sesionImportacionTemporal, orden, paquete);
-        datos.push({ ...paquete.registro, _ordenImportacionTemporal: orden });
-      });
-      metadatosRespaldo = resultadoLectura.metadatos || {};
-      if (Object.keys(metadatosRespaldo).length) {
-        if (!(metadatosRespaldo.aplicacion === 'AutoPeritIA' &&
-              metadatosRespaldo.tipo === 'transferencia-dispositivos' &&
-              Number(metadatosRespaldo.version) === 1 &&
-              Array.isArray(resultadoLectura.eliminadas))) {
-          throw new Error('El formato del respaldo no es compatible con esta versión.');
+        if (adjuntosPorPericia.size > manifiesto.informes.length) {
+          throw new Error('El paquete contiene adjuntos sin una pericia asociada.');
         }
-        if (typeof window.autoperitiaNormalizarEliminaciones !== 'function') {
-          throw new Error('No está disponible el validador de eliminaciones. Actualizá AutoPeritIA en ambos dispositivos.');
-        }
-        eliminacionesTransferidas = window.autoperitiaNormalizarEliminaciones(resultadoLectura.eliminadas);
+        metadatosRespaldo = {aplicacion:manifiesto.aplicacion,tipo:manifiesto.tipo,version:manifiesto.version};
+        eliminacionesTransferidas = window.autoperitiaNormalizarEliminaciones(manifiesto.eliminadas);
         esTransferenciaDispositivos = true;
+      } else {
+        const LIMITE_JSON_LEGADO = 64 * 1024 * 1024;
+        if (file.size > LIMITE_JSON_LEGADO) {
+          throw new Error('Este respaldo JSON pesa ' + (file.size/1048576).toFixed(1) +
+            ' MB y contiene fotografías codificadas en Base64. Para evitar que el navegador se quede sin memoria, no se importó. Abrí AutoPeritIA actualizado en el móvil y generá el nuevo archivo de transferencia .APX.');
+        }
+        const resultadoLectura = await procesarJSONProgresivo(file, async (registroOriginal, orden) => {
+          if (!validarEstructuraRegistroPericia(registroOriginal)) {
+            throw new Error('El registro ' + (orden + 1) + ' no tiene una estructura válida.');
+          }
+          let registro = registroOriginal;
+          let selloV2 = null;
+          if (registroOriginal?._integridad) {
+            const resultado = await verificarSelloIntegridadPericia(registroOriginal);
+            registro = resultado.registro;
+            if (resultado.version === 2) selloV2 = resultado.sello;
+            registrosVerificados++;
+          } else {
+            registrosHeredados++;
+          }
+          const firma = obtenerFirmaPericia(registro);
+          const paquete = await window.AutoPeritIAAdjuntosLocales.prepararRegistroParaPersistencia(
+            registro, { liberarDataUrlOrigen: true }
+          );
+          if (selloV2) verificarManifiestoAdjuntos(selloV2, paquete);
+          paquete.firma = firma;
+          paquete.registro._ordenImportacionTemporal = orden;
+          await guardarPaqueteImportacionTemporal(sesionImportacionTemporal, orden, paquete);
+          datos.push({ ...paquete.registro, _ordenImportacionTemporal: orden });
+        });
+        metadatosRespaldo = resultadoLectura.metadatos || {};
+        if (Object.keys(metadatosRespaldo).length) {
+          if (!(metadatosRespaldo.aplicacion === 'AutoPeritIA' &&
+                metadatosRespaldo.tipo === 'transferencia-dispositivos' &&
+                Number(metadatosRespaldo.version) === 1 &&
+                Array.isArray(resultadoLectura.eliminadas))) {
+            throw new Error('El formato del respaldo no es compatible con esta versión.');
+          }
+          if (typeof window.autoperitiaNormalizarEliminaciones !== 'function') {
+            throw new Error('No está disponible el validador de eliminaciones. Actualizá AutoPeritIA en ambos dispositivos.');
+          }
+          eliminacionesTransferidas = window.autoperitiaNormalizarEliminaciones(resultadoLectura.eliminadas);
+          esTransferenciaDispositivos = true;
+        }
+        if (metadatosRespaldo.cantidad != null && Number(metadatosRespaldo.cantidad) !== datos.length) {
+          throw new Error('La cantidad declarada no coincide con los registros del respaldo.');
+        }
       }
-      if (metadatosRespaldo.cantidad != null && Number(metadatosRespaldo.cantidad) !== datos.length) {
-        throw new Error('La cantidad declarada no coincide con los registros del respaldo.');
-      }
-    } else {
+else {
       // Restauraciones internas (p. ej. Drive) pueden entregar el objeto ya parseado.
       datos = event.preparsedData !== undefined
         ? event.preparsedData
