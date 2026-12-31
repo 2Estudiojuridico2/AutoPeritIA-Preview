@@ -178,8 +178,10 @@ test('la restauración desde Drive valida el respaldo y aplica sus eliminaciones
   assert.ok(inicioRestauracion >= 0 && finRestauracion > inicioRestauracion,
     'No se pudo aislar la restauración desde Drive.');
   const restauracion = source.slice(inicioRestauracion, finRestauracion);
-  assert.match(restauracion, /new File\(\[texto\]/,
-    'La restauración debe reutilizar el JSON descargado y evitar una segunda serialización integral.');
+  assert.match(restauracion, /const datos = await respuesta\.json\(\)/,
+    'La restauración debe parsear el JSON descargado una sola vez.');
+  assert.match(restauracion, /preparsedData: datos/,
+    'El importador debe reutilizar el objeto ya parseado y no repetir el parseo integral.');
   assert.match(restauracion, /await new Promise\(resolve =>[\s\S]*?onComplete: resolve/,
     'Drive debe esperar el resultado final del importador local.');
   assert.match(restauracion, /if \(!resultadoImportacion\?\.ok\)/,
@@ -473,6 +475,8 @@ test('toda importacion consulta y respeta tombstones dentro de la transaccion In
   const importar = source.slice(inicio);
   assert.match(importar, /const completar = resultado =>[\s\S]*?event\.onComplete\(resultado\)/,
     'El importador debe devolver un resultado también cuando falla antes de abrir IndexedDB.');
+  assert.match(importar, /event\.preparsedData !== undefined[\s\S]*?await leerJSONDesdeArchivo\(file\)/,
+    'El importador debe aceptar un objeto ya parseado para evitar mantener dos árboles JSON del mismo respaldo.');
   assert.match(importar, /completar\(\{ ok: false, error: mensaje \}\)/,
     'Los errores de validación y preparación deben cerrar el flujo de restauración.');
   assert.ok(importar.includes('db.transaction(["informes", "eliminaciones", "adjuntos"], "readwrite")'),
