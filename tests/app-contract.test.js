@@ -2411,7 +2411,7 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   const core = fs.readFileSync('js/core.js', 'utf8');
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
   assert.match(drive, /function puedeEjecutarSyncDriveEnSegundoPlano\(\)/);
-  assert.match(drive, /return !\(editor && !editor\.classList\.contains\('hidden'\)\) &&\s*!laboratorioIA\?\.open && !procesandoFotos;/);
+  assert.match(drive, /const seccionesDeTrabajo = \[\s*'tab-editor', 'tab-anexo', 'tab-elevacion', 'tab-plantillas',\s*'tab-herramientas', 'tab-biblioteca', 'tab-croquis'/);\n  assert.match(drive, /return !operadorTrabajando && !laboratorioIA\?\.open && !procesandoFotos;/);
   assert.match(drive, /if \(!puedeEjecutarSyncDriveEnSegundoPlano\(\) \|\| !token \|\| Date\.now\(\) >= tokenExpira - 60000\) return;/);
   assert.match(drive, /if \(puedeEjecutarSyncDriveEnSegundoPlano\(\) && !respaldoEnCurso\) sincronizarConDrive\(true\);/);
   assert.match(drive, /autoperitia:workspace-tab-changed/);
