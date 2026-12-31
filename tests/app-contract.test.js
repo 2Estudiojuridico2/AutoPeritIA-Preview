@@ -1295,7 +1295,7 @@ test('la sincronización automática respeta conectividad y cambios de red', () 
 });
 
 
-test('IndexedDB v4 prepara un almacén binario separado sin migrar ni borrar datos heredados', () => {
+test('IndexedDB v5 conserva el almacén binario y agrega staging aislado sin migrar ni borrar datos heredados', () => {
   const db = fs.readFileSync('js/db.js', 'utf8');
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
   const capa = fs.readFileSync('js/adjuntos-local.js', 'utf8');
