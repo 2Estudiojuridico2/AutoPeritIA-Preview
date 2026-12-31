@@ -2067,6 +2067,75 @@ async function compartirBackupMovil() {
   }
 }
 
+// Preparación temporal de importaciones grandes. Cada registro se persiste
+// por separado junto con sus Blob; nunca se acumula el respaldo completo en RAM.
+function crearIdSesionImportacion() {
+  if (window.crypto?.randomUUID) return 'import-' + window.crypto.randomUUID();
+  return 'import-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+}
+
+function guardarPaqueteImportacionTemporal(sesion, orden, paquete) {
+  return new Promise((resolve, reject) => {
+    if (!db?.objectStoreNames?.contains('importacionTemporal')) {
+      reject(new Error('El almacenamiento temporal de importación no está disponible. Actualizá AutoPeritIA y volvé a intentar.'));
+      return;
+    }
+    if (!sesion || !Number.isSafeInteger(orden) || orden < 0 || !paquete?.registro?.id) {
+      reject(new Error('El paquete temporal de importación no tiene una sesión, orden o registro válido.'));
+      return;
+    }
+    let tx;
+    try {
+      tx = db.transaction(['importacionTemporal'], 'readwrite');
+      tx.objectStore('importacionTemporal').put({
+        clave: String(sesion) + ':' + String(orden).padStart(12, '0'),
+        sesion: String(sesion),
+        orden,
+        creadoEn: Date.now(),
+        registro: paquete.registro,
+        adjuntos: Array.isArray(paquete.adjuntos) ? paquete.adjuntos : [],
+        firma: String(paquete.firma || '')
+      });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('No se pudo guardar una pericia en la preparación temporal.'));
+    tx.onabort = () => reject(tx.error || new Error('Se canceló la preparación temporal de la importación.'));
+  });
+}
+
+function eliminarSesionImportacionTemporal(sesion) {
+  return new Promise((resolve, reject) => {
+    if (!db?.objectStoreNames?.contains('importacionTemporal')) {
+      resolve(true);
+      return;
+    }
+    let tx;
+    try {
+      tx = db.transaction(['importacionTemporal'], 'readwrite');
+      const indice = tx.objectStore('importacionTemporal').index('sesion');
+      const cursorRequest = indice.openCursor(IDBKeyRange.only(String(sesion)));
+      cursorRequest.onsuccess = evento => {
+        const cursor = evento.target.result;
+        if (!cursor) return;
+        cursor.delete();
+        cursor.continue();
+      };
+      cursorRequest.onerror = () => {
+        try { tx.abort(); } catch (_) {}
+      };
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('No se pudo limpiar la preparación temporal.'));
+    tx.onabort = () => reject(tx.error || new Error('Se canceló la limpieza de la preparación temporal.'));
+  });
+}
+
 async function leerJSONDesdeArchivo(file) {
   // Response.json() delega el parseo al lector nativo del navegador y evita
   // crear una cadena UTF-16 gigante con FileReader.readAsText antes de JSON.parse.
