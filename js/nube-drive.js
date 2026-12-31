@@ -1764,11 +1764,11 @@
     try {
       if (!silencioso) mostrarEstado('Consultando los dispositivos vinculados y preparando la fusión segura…');
       const carpetaId = await buscarOCrearCarpeta();
-      const registrosLocalesAlmacenados = await obtenerRegistrosLocales();
-      const registrosLocales = await window.AutoPeritIAAdjuntosLocales.hidratarRegistrosDesdeAdjuntos(
-        db,
-        registrosLocalesAlmacenados
-      );
+      // La fusión compara identidades y marcas temporales: no necesita cargar
+      // fotografías ni reconstruir los Blob de todas las pericias en memoria.
+      // crearRegistrosCompactosDrive recupera los originales por pericia y solo
+      // cuando realmente debe publicar o verificar su documento en Drive.
+      const registrosLocales = await obtenerRegistrosLocales();
       const dispositivoId = obtenerIdDispositivo();
       const archivosEstado = await listarEstadosDispositivos(carpetaId);
       const estados = [];
