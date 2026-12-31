@@ -297,6 +297,7 @@ function cambiarTab(tab, btnEl) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(`tab-${tab}`).classList.remove('hidden');
   if (btnEl) btnEl.classList.add('active');
+  window.dispatchEvent(new CustomEvent('autoperitia:workspace-tab-changed', { detail: { tab } }));
  if (tab === 'croquis') {
   requestAnimationFrame(() => {
     const mapa = inicializarMapaCallejero();
