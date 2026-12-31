@@ -22,10 +22,10 @@ const APP_SCRIPTS = [
   { src: './js/croquis-vectorial.js?v=20261224-infinite-canvas-v1' },
   { src: './js/export.js?v=20261228-report-rules-v1' },
   { src: './js/adjuntos-local.js?v=20261230-memory-decode-v3' },
-  { src: './js/db.js?v=20261231-import-result-v3' },
+  { src: './js/db.js?v=20261231-preparsed-import-v4' },
   { src: './js/archivo-fotografico.js?v=20261227-pdf-render-v3' },
   { src: './js/dispositivos.js?v=20261230-transfer-por-expediente-v1' },
-  { src: './js/nube-drive.js?v=20261231-drive-restore-confirm-v4' },
+  { src: './js/nube-drive.js?v=20261231-drive-single-parse-v5' },
   { src: './js/app-inline.js?v=20261220-app-inline-v1' }
 ];
 
