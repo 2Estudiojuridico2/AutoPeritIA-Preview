@@ -2490,6 +2490,14 @@ test('la transferencia móvil usa paquetes APX con binarios separados y protege 
   assert.match(db, /LIMITE_JSON_LEGADO = 64 \* 1024 \* 1024/);
   assert.match(db, /generá el nuevo archivo de transferencia \.APX/);
   assert.match(db, /function compartirBackupMovil\(\)/);
+  const inicioIndividual = db.indexOf('async function exportarPericiaIndividual(id)');
+  const finIndividual = db.indexOf('function crearIdSesionImportacion()', inicioIndividual);
+  assert.ok(inicioIndividual >= 0 && finIndividual > inicioIndividual);
+  const exportacionIndividual = db.slice(inicioIndividual, finIndividual);
+  assert.match(exportacionIndividual, /if \(esDispositivoMovil \|\| !directorioBaseSeleccionado\)/);
+  assert.match(exportacionIndividual, /tipo:'respaldo-pericia-individual'/);
+  assert.match(exportacionIndividual, /crearArchivoAPX\(entradas\)/);
+  assert.doesNotMatch(exportacionIndividual.slice(0, exportacionIndividual.indexOf('const registro = await window.AutoPeritIAAdjuntosLocales.hidratarRegistroDesdeAdjuntos')), /hidratarRegistroDesdeAdjuntos/);
   assert.match(db, /const ruta='adjuntos\/'\+String\(ordenAdjunto\+\+\)/);
   assert.match(db, /clavesReferenciadas/);
   assert.match(db, /const mismaInstantanea=/);
