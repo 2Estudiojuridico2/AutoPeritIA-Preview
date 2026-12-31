@@ -2111,5 +2111,4 @@ test('la firma profesional se construye en dos líneas con los datos del perfil 
   assert.equal(sandbox.__firma.split('\n').length, 2);
   const exportSource = fs.readFileSync('js/export.js', 'utf8');
   assert.ok(exportSource.includes('${firmaProfesional}'));
-  assert.match(exportSource, /\\$\\{firmaProfesional\\}/);
 });
