@@ -1231,7 +1231,7 @@ test('Google Drive ofrece sincronización manual por defecto y modos automático
   assert.match(drive, /addEventListener\('click', sincronizarConDrive\)/,
     'La sincronización manual debe seguir disponible independientemente de la preferencia.');
   const gate = fs.readFileSync('js/auth-gate.js', 'utf8');
-  assert.match(gate, /nube-drive\.js\?v=20261220-user-scope-v3/);
+  assert.match(gate, /nube-drive\.js\?v=20261231-drive-restore-confirm-v4/);
 });
 
 
