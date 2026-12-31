@@ -2272,6 +2272,7 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
   let cantidad = 0;
   let eliminadas = [];
   const metadatos = {};
+  let tieneInformes = false;
   if (primero === '[') {
     cantidad = await leerArray(primero, async (registro, indice) => alLeerRegistro(registro, indice));
   } else if (primero === '{') {
@@ -2283,6 +2284,8 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
       if (await noEspacio() !== ':') throw new Error('Falta el separador de una propiedad JSON.');
       const inicioValor = await noEspacio();
       if (clave === 'informes') {
+        if (tieneInformes) throw new Error('El respaldo contiene más de una lista de informes.');
+        tieneInformes = true;
         cantidad = await leerArray(inicioValor, async (registro, indice) => alLeerRegistro(registro, indice));
       } else {
         const crudo = await valorCrudo(inicioValor);
@@ -2300,9 +2303,7 @@ async function procesarJSONProgresivo(file, alLeerRegistro) {
       c = await noEspacio();
       if (c === '}') throw new Error('El objeto JSON contiene una coma final no válida.');
     }
-    if (!Object.prototype.hasOwnProperty.call(metadatos, 'tipo') &&
-        !Object.prototype.hasOwnProperty.call(metadatos, 'version') &&
-        cantidad === 0) {
+    if (!tieneInformes) {
       throw new Error('El objeto no contiene una lista de informes reconocible.');
     }
     if (metadatos.cantidad != null && Number(metadatos.cantidad) !== cantidad) {
