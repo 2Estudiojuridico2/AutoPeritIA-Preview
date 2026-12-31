@@ -1788,7 +1788,7 @@ test('la biblioteca de conocimiento es personal, trazable y recupera solo fichas
   const auth = fs.readFileSync('js/auth-gate.js', 'utf8');
   const core = fs.readFileSync('js/core.js', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261230-library-v15/);
+  assert.match(auth, /biblioteca-conocimiento\.js\?v=20261231-methodology-v16/);
   assert.match(core, /AutoPeritIABiblioteca\?\.retrieve\?\.\(datosUsuario, 'redaccion'\)/);
   assert.match(library, /function recuperar\(texto, tarea = 'redaccion'\)/);
   assert.match(library, /categoriesAllowed = tarea === 'consulta'/);
@@ -2049,7 +2049,7 @@ test('la biblioteca y el motor IA se limitan a la función técnico-científica 
   assert.ok(library.includes('Resolución 186/2026'));
 
   assert.ok(auth.includes('ai-accidentologia-knowledge.js?v=20261230-pericial-scope-v2'));
-  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261230-library-v15'));
+  assert.ok(auth.includes('biblioteca-conocimiento.js?v=20261231-methodology-v16'));
 });
 
 
