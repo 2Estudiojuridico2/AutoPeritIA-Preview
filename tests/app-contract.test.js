@@ -2421,3 +2421,18 @@ test('Drive difiere la sincronización automática mientras el operador redacta 
   const html = fs.readFileSync('index.html', 'utf8');
   assert.match(html, /auth-gate\.js\?v=20261231-drive-idle-guard-v3/);
 });
+
+
+test('la sincronización de Drive no hidrata todos los adjuntos locales antes de fusionar', () => {
+  const drive = fs.readFileSync('js/nube-drive.js', 'utf8');
+  const inicio = drive.indexOf('async function ejecutarSincronizacionDrive(');
+  const fin = drive.indexOf('async function sincronizarConDrive(', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se pudo localizar el flujo principal de sincronización.');
+  const sincronizacion = drive.slice(inicio, fin);
+  assert.match(sincronizacion, /const registrosLocales = await obtenerRegistrosLocales\(\);/);
+  assert.doesNotMatch(sincronizacion, /hidratarRegistrosDesdeAdjuntos\s*\(/,
+    'La fusión solo necesita metadatos; los adjuntos se recuperan por pericia al publicar documentos.');
+  const publicacion = drive.slice(drive.indexOf('async function crearRegistrosCompactosDrive('), drive.indexOf('async function publicarEstadoDispositivo('));
+  assert.match(publicacion, /for \(const registroOriginal of registros\)/);
+  assert.match(publicacion, /hidratarOriginalesDeRegistroDesdeAdjuntos\(db, registro\)/);
+});
