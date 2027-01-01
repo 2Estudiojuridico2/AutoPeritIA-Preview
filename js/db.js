@@ -1263,7 +1263,7 @@ function renderizarBD(vista = 'basedatos') {
         </div>
         <div class="db-item-actions">
           <button type="button" class="btn-primary" data-accion-registro="abrir">Abrir / Continuar</button>
-          <button type="button" class="btn-success" data-accion-registro="exportar">Exportar JSON</button>
+          <button type="button" class="btn-success" data-accion-registro="exportar">Exportar pericia (.APX)</button>
           <button type="button" class="btn-success" data-accion-registro="archivo">📦 Descargar carpeta (.ZIP)</button>
           <button type="button" class="btn-danger" data-accion-registro="eliminar">Eliminar</button>
         </div>
@@ -1636,7 +1636,7 @@ async function exportarPericiaIndividual(id) {
 
   try {
     // En PC, ofrecer una estructura real de carpetas mediante el selector nativo del navegador.
-    // En móviles se conserva el flujo actual de compartir/descargar el JSON.
+    // En móviles se genera un paquete de transferencia APX para compartir o descargar.
     let directorioBaseSeleccionado = null;
     const esDispositivoMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     if (!esDispositivoMovil && window.isSecureContext &&
