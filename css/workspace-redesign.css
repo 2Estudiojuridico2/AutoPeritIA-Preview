@@ -565,3 +565,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     white-space: normal;
   }
 }
+
+/* Contraste permanente de las opciones dentro de los menús desplegables. */
+.tabs .mobile-tools-menu .mobile-tools-menu-items > .tab-btn {
+  color: #dceaf4 !important;
+  background: linear-gradient(180deg, rgba(35, 59, 77, .98), rgba(20, 39, 55, .98)) !important;
+  border: 1px solid rgba(143, 196, 210, .24) !important;
+  text-shadow: none;
+}
+.tabs .mobile-tools-menu .mobile-tools-menu-items > .tab-btn:hover:not(.active),
+.tabs .mobile-tools-menu .mobile-tools-menu-items > .tab-btn:focus-visible {
+  color: #ffffff !important;
+  background: linear-gradient(180deg, #456879, #254454) !important;
+  border-color: rgba(143, 213, 229, .72) !important;
+}
+.tabs .mobile-tools-menu .mobile-tools-menu-items > .tab-btn.active {
+  color: #fffaf0 !important;
+  background: linear-gradient(125deg, #567888, #315365 56%, #806747) !important;
+  border-color: #d5ad70 !important;
+}
