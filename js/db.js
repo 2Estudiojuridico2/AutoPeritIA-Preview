@@ -1200,8 +1200,49 @@ function renderizarBD(vista = 'basedatos') {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-AR').trim();
   const filtro = normalizarBusqueda(document.getElementById(idBuscador)?.value || '');
   const tx = db.transaction(["informes"], "readonly");
-  const req = tx.objectStore("informes").getAll();
+  // Recorrer de a un registro y conservar solo los campos necesarios para
+  // el listado. getAll() retenía simultáneamente todos los informes completos,
+  // incluidas las Data URL de fotografías de expedientes legados.
+  const registrosCapturados = [];
+  const req = tx.objectStore("informes").openCursor();
   req.onsuccess = () => {
+    const cursor = req.result;
+    if (cursor) {
+      const origen = cursor.value || {};
+      registrosCapturados.push({
+        id: origen.id,
+        numInforme: origen.numInforme,
+        sumario: origen.sumario,
+        anioNumeracionCOP: origen.anioNumeracionCOP,
+        periodoNumeracionCOP: origen.periodoNumeracionCOP,
+        fechaInformeInput: origen.fechaInformeInput,
+        fechaGuardado: origen.fechaGuardado,
+        actualizadoEn: origen.actualizadoEn,
+        fechaCreacion: origen.fechaCreacion,
+        lugarHecho: origen.lugarHecho,
+        textoFinal: origen.textoFinal,
+        caratula: origen.caratula,
+        comisaria: origen.comisaria,
+        fiscalia: origen.fiscalia,
+        fiscaliaLibre: origen.fiscaliaLibre,
+        consigna: origen.consigna,
+        ocularDetalle: origen.ocularDetalle,
+        notasExtra: origen.notasExtra,
+        estadoSync: origen.estadoSync,
+        origen: origen.origen,
+        vehiculosList: Array.isArray(origen.vehiculosList)
+          ? origen.vehiculosList.map(v => ({
+              dominio: v?.dominio, marcaModelo: v?.marcaModelo,
+              tipo: v?.tipo, danos: v?.danos, posicionFinal: v?.posicionFinal
+            }))
+          : [],
+        _cantidadFotos: Array.isArray(origen.fotos) ? origen.fotos.length : 0,
+        _cantidadMarcas: (Array.isArray(origen.croquisElementos) ? origen.croquisElementos.length : 0) +
+          (origen.croquisFijadoDataUrl ? 1 : 0)
+      });
+      cursor.continue();
+      return;
+    }
     const lista = document.getElementById(idLista);
     if (!lista) return;
     lista.innerHTML = '';
@@ -1211,7 +1252,7 @@ function renderizarBD(vista = 'basedatos') {
       const numero = Number(coincidencia[0]);
       return Number.isFinite(numero) ? numero : null;
     };
-    const registrosOrdenados = req.result.slice().sort((a, b) => {
+    const registrosOrdenados = registrosCapturados.sort((a, b) => {
       const copA = extraerNumeroCOP(a);
       const copB = extraerNumeroCOP(b);
       if (copA == null && copB != null) return 1;
@@ -1253,8 +1294,8 @@ function renderizarBD(vista = 'basedatos') {
       div.className = 'db-item';
       const anio = obtenerAnioNumeracionCOP(r);
       const fecha = r.fechaInformeInput || r.fechaGuardado || 'Fecha no consignada';
-      const cantidadFotos = Array.isArray(r.fotos) ? r.fotos.length : 0;
-      const cantidadMarcas = (Array.isArray(r.croquisElementos) ? r.croquisElementos.length : 0) + (r.croquisFijadoDataUrl ? 1 : 0);
+      const cantidadFotos = Number(r._cantidadFotos) || 0;
+      const cantidadMarcas = Number(r._cantidadMarcas) || 0;
       div.innerHTML = `
         <div class="db-info">
           <strong>Informe N° ${escaparTexto(r.numInforme || 'S/N')}/${escaparTexto(anio)} · Sumario: ${escaparTexto(r.sumario || 'N/A')}</strong>
