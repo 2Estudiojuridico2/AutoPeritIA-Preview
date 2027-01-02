@@ -26,7 +26,7 @@ const APP_SCRIPTS = [
   { src: './js/archivo-fotografico.js?v=20261231-photo-export-memory-v1' },
   { src: './js/dispositivos.js?v=20261230-transfer-por-expediente-v1' },
   { src: './js/nube-drive.js?v=20261231-drive-lazy-attachments-v1' },
-  { src: './js/app-inline.js?v=20261220-app-inline-v1' }
+  { src: './js/app-inline.js?v=20270101-menu-fix-v1' }
 ];
 
 let auth = null;
