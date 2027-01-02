@@ -316,3 +316,38 @@ function imprimirAnexoFotosSolo() {
   });
 })();
 
+// Navegación robusta de los menús desplegables principales.
+// Se controla explícitamente el estado de <details> para evitar que una
+// interacción nativa interferida por capas de estilos deje el acceso bloqueado.
+(() => {
+  if (window.__autoperitiaMainMenusBound) return;
+  window.__autoperitiaMainMenusBound = true;
+
+  document.addEventListener('click', event => {
+    const summary = event.target instanceof Element
+      ? event.target.closest('.tabs > details.mobile-tools-menu > summary')
+      : null;
+    if (!summary) return;
+
+    const menu = summary.parentElement;
+    if (!(menu instanceof HTMLDetailsElement)) return;
+
+    event.preventDefault();
+    const abrir = !menu.open;
+
+    // Mantiene un solo menú principal desplegado a la vez.
+    document.querySelectorAll('.tabs > details.mobile-tools-menu[open]').forEach(other => {
+      if (other !== menu) {
+        other.open = false;
+        other.querySelector(':scope > summary')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    menu.open = abrir;
+    summary.setAttribute('aria-expanded', String(abrir));
+  }, true);
+
+  document.querySelectorAll('.tabs > details.mobile-tools-menu > summary').forEach(summary => {
+    summary.setAttribute('aria-expanded', String(summary.parentElement?.open === true));
+  });
+})();
