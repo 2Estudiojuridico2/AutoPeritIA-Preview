@@ -2538,3 +2538,14 @@ test('el contenedor APX escribe y vuelve a leer archivos binarios sin descomprim
   );
 });
 
+test('el listado de pericias recorre IndexedDB por cursor y no retiene fotografías Base64', () => {
+  const source = fs.readFileSync('js/db.js', 'utf8');
+  const inicio = source.indexOf('function renderizarBD(vista =');
+  const fin = source.indexOf('\\nfunction ', inicio + 1);
+  assert.ok(inicio >= 0 && fin > inicio, 'No se encontró el renderizador de listados.');
+  const renderizador = source.slice(inicio, fin);
+  assert.match(renderizador, /objectStore\\(["']informes["']\\)\\.openCursor\\(\\)/);
+  assert.doesNotMatch(renderizador, /objectStore\\(["']informes["']\\)\\.getAll\\(/);
+  assert.match(renderizador, /_cantidadFotos:\\s*Array\\.isArray\\(origen\\.fotos\\)\\s*\\?\\s*origen\\.fotos\\.length/);
+  assert.doesNotMatch(renderizador, /dataUrlOriginal|blobOriginal|foto\\.dataUrl/);
+});
